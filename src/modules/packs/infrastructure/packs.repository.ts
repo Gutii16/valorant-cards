@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema, type AppDatabase } from "@/lib/db/client";
-import { NotFoundError } from "@/lib/http/errors";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  RateLimitError,
+  ValidationError,
+} from "@/lib/http/errors";
 import {
   type CardCategoryCode,
   type RarityCode,
@@ -43,9 +49,73 @@ export interface OpenedCardDto {
   };
 }
 
+export const DEFAULT_FREE_PACK_COOLDOWN_SECONDS = 720; // 12 minutes (shared between Web and !pack)
+
+export type PackOpeningMode = "PURCHASE" | "FREE_COOLDOWN" | "VOUCHER";
+
+export interface FreePackCooldownDto {
+  cooldownSeconds: number;
+  canClaim: boolean;
+  nextClaimAt: string | null;
+  remainingSeconds: number;
+}
+
+export interface PackVoucherDto {
+  id: string;
+  voucherType: string;
+  label: string;
+  allowedPackCodes: string[];
+  source: string;
+  createdAt: string;
+  expiresAt: string | null;
+}
+
+export function formatRemainingCooldownEs(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  if (mins <= 0) return `${secs}s`;
+  if (secs === 0) return `${mins}m`;
+  return `${mins}m ${secs}s`;
+}
+
+export function computeFreePackCooldownStatus(params: {
+  lastFreeOpenedAt: Date | null;
+  cooldownSeconds: number;
+  now?: Date;
+}): FreePackCooldownDto {
+  const nowMs = (params.now ?? new Date()).getTime();
+  const cooldownMs = Math.max(60, params.cooldownSeconds) * 1000;
+  if (!params.lastFreeOpenedAt) {
+    return {
+      cooldownSeconds: params.cooldownSeconds,
+      canClaim: true,
+      nextClaimAt: null,
+      remainingSeconds: 0,
+    };
+  }
+  const nextAtMs = params.lastFreeOpenedAt.getTime() + cooldownMs;
+  const remainingMs = nextAtMs - nowMs;
+  if (remainingMs <= 0) {
+    return {
+      cooldownSeconds: params.cooldownSeconds,
+      canClaim: true,
+      nextClaimAt: null,
+      remainingSeconds: 0,
+    };
+  }
+  return {
+    cooldownSeconds: params.cooldownSeconds,
+    canClaim: false,
+    nextClaimAt: new Date(nextAtMs).toISOString(),
+    remainingSeconds: Math.ceil(remainingMs / 1000),
+  };
+}
+
 export interface PackOpeningResultDto {
   openingId: string;
   replayed: boolean;
+  source?: string;
   pack: {
     id: string;
     code: string;
@@ -57,6 +127,11 @@ export interface PackOpeningResultDto {
   xpGained: number;
   newLevel: number;
   openedAt: string;
+  albumProgress?: {
+    uniqueMainCards: number;
+    totalMainCards: number;
+    completionPct: number;
+  };
   items: OpenedCardDto[];
 }
 
@@ -75,7 +150,10 @@ export interface PackOpeningHistoryItem {
 /**
  * Recomputes authoritative user_stats inside the active transaction after inventory changes.
  */
-export async function refreshUserStatsTx(tx: DbTx, userId: string): Promise<void> {
+export async function refreshUserStatsTx(
+  tx: DbTx,
+  userId: string,
+): Promise<{ uniqueMainCards: number; totalMainCards: number; completionPct: number }> {
   const [invSummary, mainCatalogSummary, mainOwnedSummary, completedCollections, packsCount] =
     await Promise.all([
       tx
@@ -179,6 +257,52 @@ export async function refreshUserStatsTx(tx: DbTx, userId: string): Promise<void
         albumCompletionBps,
       },
     });
+
+  return {
+    uniqueMainCards: ownedMainCards,
+    totalMainCards,
+    completionPct: Number((albumCompletionBps / 100).toFixed(1)),
+  };
+}
+
+export async function grantPackVouchersTx(
+  tx: DbTx,
+  params: {
+    userId: string;
+    voucherType: "WELCOME_BASIC" | "TWITCH_SUB_CHOICE" | "TWITCH_BITS_SPECIAL" | "ADMIN_GIFT";
+    label: string;
+    allowedPackCodes: string[];
+    source: "WELCOME" | "TWITCH_SUB" | "TWITCH_BITS" | "ADMIN" | "EVENT";
+    count: number;
+    idempotencyBaseKey: string;
+    expiresAt?: Date | null;
+  },
+): Promise<number> {
+  const safeCount = Math.max(1, Math.min(20, Math.floor(params.count)));
+  let created = 0;
+
+  for (let i = 0; i < safeCount; i++) {
+    const key = safeCount === 1 ? params.idempotencyBaseKey : `${params.idempotencyBaseKey}:${i + 1}`;
+    const inserted = await tx
+      .insert(schema.userPackVouchers)
+      .values({
+        userId: params.userId,
+        voucherType: params.voucherType,
+        label: params.label,
+        allowedPackCodes: params.allowedPackCodes,
+        source: params.source,
+        idempotencyKey: key,
+        expiresAt: params.expiresAt ?? null,
+      })
+      .onConflictDoNothing({ target: schema.userPackVouchers.idempotencyKey })
+      .returning({ id: schema.userPackVouchers.id });
+
+    if (inserted[0]) {
+      created += 1;
+    }
+  }
+
+  return created;
 }
 
 export class DrizzlePacksRepository {
@@ -254,12 +378,80 @@ export class DrizzlePacksRepository {
     });
   }
 
+  async getFreePackCooldownSeconds(): Promise<number> {
+    const db = getDb();
+    const rows = await db
+      .select({ value: schema.systemSettings.value })
+      .from(schema.systemSettings)
+      .where(eq(schema.systemSettings.key, "free_pack_cooldown_seconds"))
+      .limit(1);
+
+    const val = rows[0]?.value;
+    if (typeof val === "number" && Number.isInteger(val) && val >= 60 && val <= 86400) {
+      return val;
+    }
+    return DEFAULT_FREE_PACK_COOLDOWN_SECONDS;
+  }
+
+  async getFreePackCooldownStatus(userId: string): Promise<FreePackCooldownDto> {
+    const db = getDb();
+    const [cooldownSeconds, lastFreeRows] = await Promise.all([
+      this.getFreePackCooldownSeconds(),
+      db
+        .select({ openedAt: schema.packOpenings.openedAt })
+        .from(schema.packOpenings)
+        .where(
+          and(
+            eq(schema.packOpenings.userId, userId),
+            eq(schema.packOpenings.source, "FREE_COOLDOWN"),
+          ),
+        )
+        .orderBy(desc(schema.packOpenings.openedAt))
+        .limit(1),
+    ]);
+
+    return computeFreePackCooldownStatus({
+      lastFreeOpenedAt: lastFreeRows[0]?.openedAt ?? null,
+      cooldownSeconds,
+    });
+  }
+
+  async listPendingVouchers(userId: string): Promise<PackVoucherDto[]> {
+    const db = getDb();
+    const now = new Date();
+    const rows = await db
+      .select()
+      .from(schema.userPackVouchers)
+      .where(
+        and(
+          eq(schema.userPackVouchers.userId, userId),
+          isNull(schema.userPackVouchers.redeemedAt),
+        ),
+      )
+      .orderBy(asc(schema.userPackVouchers.createdAt));
+
+    return rows
+      .filter((r) => !r.expiresAt || r.expiresAt.getTime() > now.getTime())
+      .map((r) => ({
+        id: r.id,
+        voucherType: r.voucherType,
+        label: r.label,
+        allowedPackCodes: r.allowedPackCodes,
+        source: r.source,
+        createdAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
+      }));
+  }
+
   async openPackAtomically(params: {
     userId: string;
     packIdOrCode: string;
     idempotencyKey: string;
+    mode?: PackOpeningMode;
+    voucherId?: string;
   }): Promise<PackOpeningResultDto> {
     const db = getDb();
+    const mode: PackOpeningMode = params.mode ?? "PURCHASE";
     const isUuid = UUID_REGEX.test(params.packIdOrCode);
 
     return db.transaction(async (tx) => {
@@ -397,6 +589,94 @@ export class DrizzlePacksRepository {
       }
 
       assertPackAvailable(pack);
+
+      // 3b. Enforce mode-specific rules (shared 12-min free cooldown or atomic voucher lock)
+      let lockedVoucherId: string | null = null;
+      let openingSource: string = "PURCHASE";
+      let effectiveCost = pack.costGutocoins;
+
+      if (mode === "FREE_COOLDOWN") {
+        if (pack.code !== "BASIC_PACK") {
+          throw new ValidationError("El sobre gratis cada 12 minutos corresponde únicamente al Sobre Básico (3 cartas).");
+        }
+        const [settingRows, lastFreeRows] = await Promise.all([
+          tx
+            .select({ value: schema.systemSettings.value })
+            .from(schema.systemSettings)
+            .where(eq(schema.systemSettings.key, "free_pack_cooldown_seconds"))
+            .limit(1),
+          tx
+            .select({ openedAt: schema.packOpenings.openedAt })
+            .from(schema.packOpenings)
+            .where(
+              and(
+                eq(schema.packOpenings.userId, params.userId),
+                eq(schema.packOpenings.source, "FREE_COOLDOWN"),
+              ),
+            )
+            .orderBy(desc(schema.packOpenings.openedAt))
+            .limit(1),
+        ]);
+
+        const rawCooldown = settingRows[0]?.value;
+        const cooldownSeconds =
+          typeof rawCooldown === "number" && Number.isInteger(rawCooldown) && rawCooldown >= 60
+            ? rawCooldown
+            : DEFAULT_FREE_PACK_COOLDOWN_SECONDS;
+
+        const status = computeFreePackCooldownStatus({
+          lastFreeOpenedAt: lastFreeRows[0]?.openedAt ?? null,
+          cooldownSeconds,
+        });
+
+        if (!status.canClaim) {
+          const pretty = formatRemainingCooldownEs(status.remainingSeconds);
+          throw new RateLimitError(
+            `Tu próximo sobre gratis estará listo en ${pretty}.`,
+            {
+              remainingSeconds: status.remainingSeconds,
+              nextClaimAt: status.nextClaimAt,
+              cooldownSeconds,
+            },
+          );
+        }
+
+        openingSource = "FREE_COOLDOWN";
+        effectiveCost = 0;
+      } else if (mode === "VOUCHER") {
+        if (!params.voucherId || !UUID_REGEX.test(params.voucherId)) {
+          throw new ValidationError("Identificador de cupón de sobre inválido.");
+        }
+
+        const voucherRows = await tx
+          .select()
+          .from(schema.userPackVouchers)
+          .where(eq(schema.userPackVouchers.id, params.voucherId))
+          .for("update");
+
+        const voucher = voucherRows[0];
+        if (!voucher) {
+          throw new NotFoundError("Sobre gratis pendiente no encontrado.");
+        }
+        if (voucher.userId !== params.userId) {
+          throw new ForbiddenError("No puedes canjear un sobre gratis de otro usuario.");
+        }
+        if (voucher.redeemedAt !== null) {
+          throw new ConflictError("Este sobre gratis ya ha sido canjeado.");
+        }
+        if (voucher.expiresAt && voucher.expiresAt.getTime() <= Date.now()) {
+          throw new ConflictError("Este sobre gratis ha expirado.");
+        }
+        if (!voucher.allowedPackCodes.includes(pack.code)) {
+          throw new ValidationError(
+            `Este sobre gratis no puede canjearse por ${pack.name}.`,
+          );
+        }
+
+        lockedVoucherId = voucher.id;
+        openingSource = voucher.source === "WELCOME" ? "WELCOME_VOUCHER" : "TWITCH_VOUCHER";
+        effectiveCost = 0;
+      }
 
       // 4. Load active rarities, custom weights and card pool
       const [rarityRows, customWeights, poolRows] = await Promise.all([
@@ -573,14 +853,14 @@ export class DrizzlePacksRepository {
         poolCandidates: Array.from(candidateMap.values()),
       });
 
-      // 6. Atomic Gutocoins debit via ledger
+      // 6. Atomic Gutocoins debit via ledger (skipped for 0-cost free cooldown or voucher packs)
       let walletTransactionId: string | null = null;
       let balanceAfter = wallet.balance;
 
-      if (pack.costGutocoins > 0) {
+      if (effectiveCost > 0) {
         const ledgerResult = await applyWalletLedgerEntryTx(tx, {
           userId: params.userId,
-          amount: -pack.costGutocoins,
+          amount: -effectiveCost,
           txType: "PACK_PURCHASE",
           reason: `Apertura de sobre: ${pack.name}`,
           referenceType: "PACK",
@@ -598,9 +878,9 @@ export class DrizzlePacksRepository {
           userId: params.userId,
           packId: pack.id,
           idempotencyKey: params.idempotencyKey,
-          costPaid: pack.costGutocoins,
+          costPaid: effectiveCost,
           walletTransactionId,
-          source: "PURCHASE",
+          source: openingSource,
           rarityWeightsSnapshot: weightsSnapshot,
         })
         .returning({
@@ -611,6 +891,16 @@ export class DrizzlePacksRepository {
       const opening = openedRows[0];
       if (!opening) {
         throw new Error("Failed to record pack opening");
+      }
+
+      if (lockedVoucherId) {
+        await tx
+          .update(schema.userPackVouchers)
+          .set({
+            redeemedAt: new Date(),
+            redeemedOpeningId: opening.id,
+          })
+          .where(eq(schema.userPackVouchers.id, lockedVoucherId));
       }
 
       // 8. Lock & update user_inventory, inventory_movements, and pack_opening_items
@@ -738,23 +1028,25 @@ export class DrizzlePacksRepository {
         .where(eq(schema.users.id, params.userId));
 
       // 10. Recompute user_stats and evaluate automatic achievements atomically
-      await refreshUserStatsTx(tx, params.userId);
+      const albumProgress = await refreshUserStatsTx(tx, params.userId);
       await evaluateUserAchievementsTx(tx, params.userId);
 
       return {
         openingId: opening.id,
         replayed: false,
+        source: openingSource,
         pack: {
           id: pack.id,
           code: pack.code,
           name: pack.name,
           packType: pack.packType as PackType,
         },
-        costPaid: pack.costGutocoins,
+        costPaid: effectiveCost,
         balanceAfter,
         xpGained,
         newLevel: levelInfo.level,
         openedAt: opening.openedAt.toISOString(),
+        albumProgress,
         items: itemsDto,
       };
     });

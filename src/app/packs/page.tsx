@@ -4,21 +4,41 @@ import { LiveSyncOnFocus } from "@/components/shared/live-sync";
 import { requirePageAuth } from "@/modules/auth/application/guards";
 import { getWalletSnapshotService } from "@/modules/economy/application/economy.service";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
-import { listAvailablePacksService } from "@/modules/packs/application/packs.service";
+import {
+  getUserFreePackAndVouchersService,
+  listAvailablePacksService,
+} from "@/modules/packs/application/packs.service";
 import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
+import type {
+  FreePackCooldownDto,
+  PackVoucherDto,
+} from "@/modules/packs/infrastructure/packs.repository";
 import { PackShopClient } from "@/modules/packs/presentation/pack-shop-client";
 
 type PacksLoadResult =
-  | { status: "ok"; packs: PackCatalogDto[]; wallet: WalletSnapshot }
+  | {
+      status: "ok";
+      packs: PackCatalogDto[];
+      wallet: WalletSnapshot;
+      freePack: FreePackCooldownDto;
+      vouchers: PackVoucherDto[];
+    }
   | { status: "unavailable" };
 
 async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
   try {
-    const [packs, wallet] = await Promise.all([
+    const [packs, wallet, perks] = await Promise.all([
       listAvailablePacksService(),
       getWalletSnapshotService(userId),
+      getUserFreePackAndVouchersService(userId),
     ]);
-    return { status: "ok", packs, wallet };
+    return {
+      status: "ok",
+      packs,
+      wallet,
+      freePack: perks.freePack,
+      vouchers: perks.vouchers,
+    };
   } catch {
     return { status: "unavailable" };
   }
@@ -43,7 +63,12 @@ export default async function PacksPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <LiveSyncOnFocus />
-      <PackShopClient packs={result.packs} initialWallet={result.wallet} />
+      <PackShopClient
+        packs={result.packs}
+        initialWallet={result.wallet}
+        initialFreePack={result.freePack}
+        initialVouchers={result.vouchers}
+      />
     </div>
   );
 }

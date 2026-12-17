@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     });
 
     return apiOk(result, {
-      status: result.opening.replayed ? 200 : 201,
+      status: result.onCooldown || result.opening?.replayed ? 200 : 201,
       requestId: getRequestId(request),
     });
   } catch (error) {

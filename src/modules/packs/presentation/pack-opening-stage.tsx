@@ -234,6 +234,7 @@ export function PackOpeningStage({
                               src={item.card.frontImageUrl}
                               alt={item.card.name}
                               fill
+                              unoptimized={item.card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
                               sizes="(max-width: 640px) 45vw, 22vw"
                               className={cn(
                                 isFullBleedArtwork

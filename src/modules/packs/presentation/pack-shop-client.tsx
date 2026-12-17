@@ -4,7 +4,18 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Coins, Gift, PackageOpen, Shield, Sparkles } from "lucide-react";
+import {
+  Clock,
+  Coins,
+  Crown,
+  Gem,
+  Gift,
+  PackageOpen,
+  Shield,
+  Sparkles,
+  Ticket,
+  Tv,
+} from "lucide-react";
 import { ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +23,11 @@ import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-pa
 import { cn } from "@/lib/utils";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
 import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
-import type { PackOpeningResultDto } from "@/modules/packs/infrastructure/packs.repository";
+import type {
+  FreePackCooldownDto,
+  PackOpeningResultDto,
+  PackVoucherDto,
+} from "@/modules/packs/infrastructure/packs.repository";
 
 const PackOpeningStage = dynamic(
   () => import("./pack-opening-stage").then((mod) => mod.PackOpeningStage),
@@ -27,19 +42,94 @@ const PACK_ACCENTS: Record<string, string> = {
   EVENT_PACK: "border-amber-500/55",
 };
 
+const PACK_TIER_LABELS: Record<string, string> = {
+  BASIC_PACK: "Calidad Normal · 3 cartas",
+  PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
+  SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
+  LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
+  EVENT_PACK: "Edición Especial GutaCrew",
+};
+
+function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
 export function PackShopClient({
   packs,
   initialWallet,
+  initialFreePack,
+  initialVouchers,
 }: {
   packs: PackCatalogDto[];
   initialWallet: WalletSnapshot;
+  initialFreePack: FreePackCooldownDto;
+  initialVouchers: PackVoucherDto[];
 }) {
   const router = useRouter();
-  const [wallet, setWallet] = React.useState<WalletSnapshot>(initialWallet);
+  const [walletOverride, setWalletOverride] = React.useState<{
+    baseBalance: number;
+    wallet: WalletSnapshot;
+  } | null>(null);
+  const wallet =
+    walletOverride && walletOverride.baseBalance === initialWallet.balance
+      ? walletOverride.wallet
+      : initialWallet;
+
+  const [localNextClaimAt, setLocalNextClaimAt] = React.useState<string | null>(null);
+  const effectiveNextClaimAt = React.useMemo(() => {
+    const serverMs = initialFreePack.nextClaimAt ? Date.parse(initialFreePack.nextClaimAt) : 0;
+    const localMs = localNextClaimAt ? Date.parse(localNextClaimAt) : 0;
+    const maxMs = Math.max(serverMs, localMs);
+    return maxMs > 0 ? new Date(maxMs).toISOString() : null;
+  }, [initialFreePack.nextClaimAt, localNextClaimAt]);
+
+  const [nowMs, setNowMs] = React.useState<number>(() => Date.now());
+  const [redeemedIds, setRedeemedIds] = React.useState<Set<string>>(() => new Set());
+  const vouchers = React.useMemo(
+    () => initialVouchers.filter((v) => !redeemedIds.has(v.id)),
+    [initialVouchers, redeemedIds],
+  );
+  const [selectedPackByVoucher, setSelectedPackByVoucher] = React.useState<Record<string, string>>(
+    {},
+  );
   const [openingPackId, setOpeningPackId] = React.useState<string | null>(null);
+  const [claimingFree, setClaimingFree] = React.useState(false);
+  const [redeemingVoucherId, setRedeemingVoucherId] = React.useState<string | null>(null);
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
+
+  const packByCode = React.useMemo(() => new Map(packs.map((p) => [p.code, p])), [packs]);
+
+  // Live 1-second ticking clock ONLY while a cooldown target timestamp is active
+  React.useEffect(() => {
+    if (!effectiveNextClaimAt) return;
+    const targetMs = Date.parse(effectiveNextClaimAt);
+    if (Number.isNaN(targetMs) || targetMs <= Date.now()) return;
+
+    const interval = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= targetMs) {
+        window.clearInterval(interval);
+      }
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [effectiveNextClaimAt]);
+
+  const remainingSeconds = React.useMemo(() => {
+    if (!effectiveNextClaimAt) return 0;
+    const targetMs = Date.parse(effectiveNextClaimAt);
+    if (Number.isNaN(targetMs)) return 0;
+    return Math.max(0, Math.ceil((targetMs - nowMs) / 1000));
+  }, [effectiveNextClaimAt, nowMs]);
+
+  const canClaimFreeNow = remainingSeconds === 0;
+  const isAnyBusy =
+    openingPackId !== null || claimingFree || redeemingVoucherId !== null;
 
   async function handleClaimDaily() {
     if (claimingDaily || !wallet.dailyClaim.canClaim) return;
@@ -62,16 +152,19 @@ export function PackShopClient({
         throw new Error(json.error?.message ?? "No se pudo reclamar el bono diario.");
       }
 
-      setWallet((prev) => ({
-        ...prev,
-        balance: json.data!.balanceAfter,
-        lifetimeEarned: prev.lifetimeEarned + json.data!.creditedAmount,
-        dailyClaim: {
-          ...prev.dailyClaim,
-          canClaim: false,
-          nextClaimAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      setWalletOverride({
+        baseBalance: initialWallet.balance,
+        wallet: {
+          ...wallet,
+          balance: json.data.balanceAfter,
+          lifetimeEarned: wallet.lifetimeEarned + json.data.creditedAmount,
+          dailyClaim: {
+            ...wallet.dailyClaim,
+            canClaim: false,
+            nextClaimAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+          },
         },
-      }));
+      });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al reclamar Gutocoins.");
@@ -80,8 +173,90 @@ export function PackShopClient({
     }
   }
 
+  async function handleClaimFreePack() {
+    if (isAnyBusy || !canClaimFreeNow) return;
+    setClaimingFree(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/v1/packs/free-claim", {
+        method: "POST",
+        headers: {
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+      });
+      const json = (await res.json()) as {
+        data?: PackOpeningResultDto;
+        error?: {
+          message?: string;
+          details?: { remainingSeconds?: number; nextClaimAt?: string };
+        };
+      };
+
+      if (!res.ok || !json.data) {
+        if (json.error?.details?.nextClaimAt) {
+          setLocalNextClaimAt(json.error.details.nextClaimAt);
+          setNowMs(Date.now());
+        }
+        throw new Error(json.error?.message ?? "No se pudo reclamar el sobre gratis.");
+      }
+
+      const nextClaimAt = new Date(
+        Date.now() + initialFreePack.cooldownSeconds * 1000,
+      ).toISOString();
+      setLocalNextClaimAt(nextClaimAt);
+      setNowMs(Date.now());
+      setActiveOpening(json.data);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al reclamar el sobre gratis.");
+    } finally {
+      setClaimingFree(false);
+    }
+  }
+
+  async function handleRedeemVoucher(voucher: PackVoucherDto) {
+    if (isAnyBusy) return;
+    const chosenCode = selectedPackByVoucher[voucher.id] ?? voucher.allowedPackCodes[0];
+    if (!chosenCode) return;
+
+    setRedeemingVoucherId(voucher.id);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/v1/packs/vouchers/${voucher.id}/redeem`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({ packCode: chosenCode }),
+      });
+      const json = (await res.json()) as {
+        data?: PackOpeningResultDto;
+        error?: { message?: string };
+      };
+
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudo canjear el sobre gratis.");
+      }
+
+      setRedeemedIds((prev) => {
+        const next = new Set(prev);
+        next.add(voucher.id);
+        return next;
+      });
+      setActiveOpening(json.data);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al canjear el sobre.");
+    } finally {
+      setRedeemingVoucherId(null);
+    }
+  }
+
   async function handleOpenPack(pack: PackCatalogDto) {
-    if (openingPackId !== null) return;
+    if (isAnyBusy) return;
     setOpeningPackId(pack.id);
     setError(null);
 
@@ -101,11 +276,14 @@ export function PackShopClient({
         throw new Error(json.error?.message ?? "No se pudo abrir el sobre.");
       }
 
-      setWallet((prev) => ({
-        ...prev,
-        balance: json.data!.balanceAfter,
-        lifetimeSpent: prev.lifetimeSpent + json.data!.costPaid,
-      }));
+      setWalletOverride({
+        baseBalance: initialWallet.balance,
+        wallet: {
+          ...wallet,
+          balance: json.data.balanceAfter,
+          lifetimeSpent: wallet.lifetimeSpent + json.data.costPaid,
+        },
+      });
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
@@ -123,14 +301,15 @@ export function PackShopClient({
           <div>
             <Badge variant="crimson">
               <PackageOpen className="h-3 w-3" />
-              Arsenal de Sobres
+              Arsenal de Sobres · @gutaardo16_
             </Badge>
             <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
               Abrir Sobres Coleccionables
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Cada apertura es atómica, idempotente y se genera en el servidor con RNG criptográfico
-              auditable.
+              Reclama tu sobre gratis cada 12 minutos aquí o con{" "}
+              <strong className="text-crimson-300">!pack</strong> en Twitch, canjea sobres de
+              bienvenida/subs/bits o usa tus Gutocoins.
             </p>
           </div>
 
@@ -171,98 +350,367 @@ export function PackShopClient({
 
       {error ? <ErrorBanner message={error} /> : null}
 
-      {/* Booster Pack Cards Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {packs.map((pack) => {
-          const canAfford = wallet.balance >= pack.costGutocoins;
-          const isOpening = openingPackId === pack.id;
-          const disabled =
-            !pack.isAvailableNow || !canAfford || openingPackId !== null;
-
-          return (
-            <TacticalPanel
-              key={pack.id}
+      {/* Shared 12-Minute Free Pack Banner (Synced Web + !pack Twitch) */}
+      <TacticalPanel
+        className={cn(
+          "border-2 transition-colors",
+          canClaimFreeNow
+            ? "border-emerald-500/60 bg-gradient-to-r from-emerald-950/35 via-graphite-900 to-graphite-950 shadow-[0_0_30px_rgba(16,185,129,0.14)]"
+            : "border-white/15 bg-graphite-900/80",
+        )}
+      >
+        <TacticalPanelContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-start gap-4">
+            <div
               className={cn(
-                "flex flex-col justify-between transition-all",
-                PACK_ACCENTS[pack.packType] ?? "border-white/15",
+                "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border",
+                canClaimFreeNow
+                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-300"
+                  : "border-white/10 bg-obsidian text-slate-400",
               )}
             >
-              <TacticalPanelContent className="flex h-full flex-col justify-between gap-5 p-6">
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="default">{pack.cardsCount} cartas</Badge>
-                    {pack.guaranteedMinRarity && pack.guaranteedSlots > 0 ? (
-                      <Badge variant="crimson">
-                        <Sparkles className="h-3 w-3" />
-                        {pack.guaranteedSlots}x {pack.guaranteedMinRarity.name}+
-                      </Badge>
+              <Clock className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={canClaimFreeNow ? "uncommon" : "default"}>
+                  Gratis cada {Math.round(initialFreePack.cooldownSeconds / 60)} min
+                </Badge>
+                <span className="text-[11px] font-medium text-slate-400">
+                  Sincronizado con <code className="text-crimson-300">!pack</code> en Twitch
+                </span>
+              </div>
+              <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
+                Sobre Táctico Básico (3 cartas) — GRATIS
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-300">
+                Ábrelo aquí con animación completa o escribe{" "}
+                <strong className="text-white">!pack</strong> en el directo de{" "}
+                <strong className="text-purple-300">@gutaardo16_</strong>. Comparten el mismo
+                temporizador de 12 minutos.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
+            {!canClaimFreeNow ? (
+              <div className="rounded-lg border border-white/10 bg-obsidian/80 px-4 py-2 text-center">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                  Próximo gratis en
+                </p>
+                <p className="font-mono text-xl font-bold text-crimson-300">
+                  {formatClock(remainingSeconds)}
+                </p>
+              </div>
+            ) : null}
+
+            <Button
+              type="button"
+              size="lg"
+              variant={canClaimFreeNow ? "primary" : "secondary"}
+              disabled={!canClaimFreeNow || isAnyBusy}
+              onClick={handleClaimFreePack}
+              className={cn(
+                canClaimFreeNow &&
+                  "bg-emerald-600 text-white shadow-[0_0_24px_rgba(16,185,129,0.35)] hover:bg-emerald-500",
+              )}
+            >
+              <PackageOpen className="h-4 w-4" />
+              {claimingFree
+                ? "Abriendo..."
+                : canClaimFreeNow
+                  ? "Reclamar Sobre Gratis"
+                  : "En espera"}
+            </Button>
+          </div>
+        </TacticalPanelContent>
+      </TacticalPanel>
+
+      {/* Pending Free & Choice Pack Vouchers (Welcome, Twitch Sub 2x Choice, 500 Bits Special) */}
+      {vouchers.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
+                Recompensas listas para abrir
+              </p>
+              <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
+                Tus Sobres Gratis Pendientes ({vouchers.length})
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {vouchers.map((voucher) => {
+              const chosenCode =
+                selectedPackByVoucher[voucher.id] ?? voucher.allowedPackCodes[0] ?? "BASIC_PACK";
+              const isMultiChoice = voucher.allowedPackCodes.length > 1;
+              const isRedeeming = redeemingVoucherId === voucher.id;
+
+              return (
+                <TacticalPanel
+                  key={voucher.id}
+                  className="border-amber-400/50 bg-gradient-to-br from-amber-500/[0.08] via-graphite-900 to-graphite-950"
+                >
+                  <TacticalPanelContent className="flex flex-col gap-4 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                          {voucher.source === "TWITCH_SUB" ? (
+                            <Crown className="h-5 w-5" />
+                          ) : voucher.source === "TWITCH_BITS" ? (
+                            <Gem className="h-5 w-5" />
+                          ) : (
+                            <Ticket className="h-5 w-5" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-display text-base font-bold uppercase tracking-wide text-white">
+                            {voucher.label}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {isMultiChoice
+                              ? "Elige la calidad del sobre que quieres abrir gratis (0 GC)"
+                              : "Sobre gratis listo para abrir sin gastar Gutocoins (0 GC)"}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant="legendary">GRATIS</Badge>
+                    </div>
+
+                    {isMultiChoice ? (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                          Elige tu sobre:
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {voucher.allowedPackCodes.map((code) => {
+                            const packMeta = packByCode.get(code);
+                            const selected = chosenCode === code;
+                            return (
+                              <button
+                                key={code}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedPackByVoucher((prev) => ({
+                                    ...prev,
+                                    [voucher.id]: code,
+                                  }))
+                                }
+                                className={cn(
+                                  "rounded-lg border px-3 py-2 text-left transition-all cursor-pointer",
+                                  selected
+                                    ? "border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/50"
+                                    : "border-white/10 bg-obsidian/70 text-slate-300 hover:border-white/25",
+                                )}
+                              >
+                                <p className="truncate text-xs font-bold uppercase">
+                                  {packMeta?.name ?? code}
+                                </p>
+                                <p className="mt-0.5 text-[10px] text-slate-400">
+                                  {packMeta
+                                    ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
+                                    : "Sobre elegible"}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     ) : null}
-                  </div>
 
-                  {/* Pack Artwork Emblem */}
-                  <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-graphite-800 via-obsidian to-graphite-950">
-                    <div className="tactical-clip flex h-20 w-20 items-center justify-center border border-crimson-500/45 bg-graphite-900 shadow-[0_0_30px_rgba(225,29,72,0.25)]">
-                      <PackageOpen className="h-9 w-9 text-crimson-400" />
+                    <div className="flex items-center justify-end border-t border-white/10 pt-3">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        disabled={isAnyBusy}
+                        onClick={() => handleRedeemVoucher(voucher)}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        {isRedeeming
+                          ? "Canjeando..."
+                          : `Abrir ${packByCode.get(chosenCode)?.name ?? chosenCode} Gratis`}
+                      </Button>
                     </div>
-                  </div>
+                  </TacticalPanelContent>
+                </TacticalPanel>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
-                  <div>
-                    <h2 className="font-display text-xl font-black uppercase tracking-wide text-white">
-                      {pack.name}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                      {pack.description}
-                    </p>
-                  </div>
+      {/* Booster Pack Cards Grid */}
+      <div className="flex flex-col gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson-400">
+            Tienda de Gutocoins · Agrupaciones y Probabilidades
+          </p>
+          <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
+            Todos los Sobres y sus Probabilidades
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Dependiendo del tipo de sobre y la agrupación de cartas, cambian las probabilidades de
+            rareza y las cartas garantizadas. Todas las aperturas usan RNG criptográfico en servidor.
+          </p>
+        </div>
 
-                  {/* Server-authoritative drop probabilities */}
-                  <div className="flex flex-col gap-2 rounded-lg border border-white/8 bg-obsidian/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                      Probabilidades configuradas
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {pack.probabilities.map((prob) => (
-                        <span
-                          key={prob.rarityId}
-                          className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-200"
-                          style={{ borderColor: `${prob.colorHex}55` }}
-                        >
-                          {prob.name}: <strong>{prob.probabilityPct}%</strong>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {packs.map((pack) => {
+            const canAfford = wallet.balance >= pack.costGutocoins;
+            const isOpening = openingPackId === pack.id;
+            const disabled = !pack.isAvailableNow || !canAfford || isAnyBusy;
+
+            return (
+              <TacticalPanel
+                key={pack.id}
+                className={cn(
+                  "flex flex-col justify-between transition-all",
+                  PACK_ACCENTS[pack.packType] ?? "border-white/15",
+                )}
+              >
+                <TacticalPanelContent className="flex h-full flex-col justify-between gap-5 p-6">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="default">{pack.cardsCount} cartas</Badge>
+                      {pack.guaranteedMinRarity && pack.guaranteedSlots > 0 ? (
+                        <Badge variant="crimson">
+                          <Sparkles className="h-3 w-3" />
+                          {pack.guaranteedSlots}x {pack.guaranteedMinRarity.name}+ garantizada
+                        </Badge>
+                      ) : (
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {PACK_TIER_LABELS[pack.code] ?? "Estándar"}
                         </span>
-                      ))}
+                      )}
+                    </div>
+
+                    {/* Pack Artwork Emblem */}
+                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-graphite-800 via-obsidian to-graphite-950">
+                      <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-crimson-500/45 bg-graphite-900 shadow-[0_0_30px_rgba(225,29,72,0.25)]">
+                        <PackageOpen className="h-8 w-8 text-crimson-400" />
+                      </div>
+                      <span className="absolute right-2.5 bottom-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                        {pack.code.replace("_PACK", "")}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="font-display text-xl font-black uppercase tracking-wide text-white">
+                        {pack.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                        {pack.description}
+                      </p>
+                    </div>
+
+                    {/* Server-authoritative drop probabilities with visual bars */}
+                    <div className="flex flex-col gap-2 rounded-lg border border-white/8 bg-obsidian/70 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                        Probabilidades por carta
+                      </p>
+                      <div className="flex flex-col gap-1.5">
+                        {pack.probabilities.map((prob) => (
+                          <div key={prob.rarityId} className="flex items-center gap-2 text-[11px]">
+                            <span className="w-20 truncate text-slate-300">{prob.name}</span>
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.min(100, prob.probabilityPct)}%`,
+                                  backgroundColor: prob.colorHex,
+                                }}
+                              />
+                            </div>
+                            <span className="w-10 text-right font-mono font-bold text-white">
+                              {prob.probabilityPct}%
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                  <div className="flex items-center gap-1.5 font-mono text-lg font-bold text-white">
-                    <Coins className="h-4 w-4 text-crimson-400" />
-                    {pack.costGutocoins === 0
-                      ? "GRATIS"
-                      : `${pack.costGutocoins.toLocaleString("es-ES")} GC`}
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+                    <div className="flex items-center gap-1.5 font-mono text-lg font-bold text-white">
+                      <Coins className="h-4 w-4 text-crimson-400" />
+                      {pack.costGutocoins === 0
+                        ? "GRATIS"
+                        : `${pack.costGutocoins.toLocaleString("es-ES")} GC`}
+                    </div>
+
+                    <Button
+                      type="button"
+                      size="md"
+                      disabled={disabled}
+                      onClick={() => handleOpenPack(pack)}
+                    >
+                      {isOpening
+                        ? "Abriendo..."
+                        : !pack.isAvailableNow
+                          ? "No disponible"
+                          : !canAfford
+                            ? "Saldo insuficiente"
+                            : "Abrir Sobre"}
+                    </Button>
                   </div>
-
-                  <Button
-                    type="button"
-                    size="md"
-                    disabled={disabled}
-                    onClick={() => handleOpenPack(pack)}
-                  >
-                    {isOpening
-                      ? "Abriendo..."
-                      : !pack.isAvailableNow
-                        ? "No disponible"
-                        : !canAfford
-                          ? "Saldo insuficiente"
-                          : "Abrir Sobre"}
-                  </Button>
-                </div>
-              </TacticalPanelContent>
-            </TacticalPanel>
-          );
-        })}
+                </TacticalPanelContent>
+              </TacticalPanel>
+            );
+          })}
+        </div>
       </div>
 
+      {/* Twitch Community Perks Guide */}
+      <section className="rounded-xl border border-purple-500/25 bg-graphite-900/75 p-6">
+        <div className="flex items-center gap-2">
+          <Tv className="h-4 w-4 text-purple-400" />
+          <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
+            Cómo conseguir sobres gratis en el canal de @gutaardo16_
+          </h2>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+              1. Pack de Bienvenida
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Al entrar por primera vez recibes <strong>500 Gutocoins</strong> +{" "}
+              <strong>1 Sobre Normal Gratis</strong> listo para abrir.
+            </p>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-crimson-300">
+              2. Cada 12 Minutos (!pack)
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Reclama <strong>1 sobre de 3 cartas gratis cada 12 min</strong> desde aquí o usando{" "}
+              <code className="text-white">!pack</code> en el chat de Twitch.
+            </p>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-purple-300">
+              3. Suscripción Twitch
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Al suscribirte al canal de <strong>@gutaardo16_</strong> recibes{" "}
+              <strong>2 sobres gratis a elegir</strong> (calidad normal o superior).
+            </p>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
+              4. 500 Bits en Twitch
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Por cada <strong>500 Bits</strong> recibes{" "}
+              <strong>1 Sobre Protocolo Especial gratis</strong> (por encima de normal, con 1 Rara+
+              garantizada).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Fullscreen Animated Pack Opening Experience */}
       {activeOpening ? (
         <PackOpeningStage opening={activeOpening} onClose={() => setActiveOpening(null)} />
       ) : null}

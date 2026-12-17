@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { publicEnv } from "@/lib/env";
-import { AppError, ForbiddenError, UnauthorizedError } from "@/lib/http/errors";
+import { AppError, ForbiddenError, RateLimitError, UnauthorizedError } from "@/lib/http/errors";
 import { timingSafeEqualStrings } from "@/lib/security/crypto";
 import { authRepository } from "@/modules/auth/infrastructure/auth.repository";
 import { idempotencyKeySchema } from "@/modules/economy/application/economy.service";
 import {
+  formatRemainingCooldownEs,
   packsRepository,
   type PackOpeningResultDto,
 } from "@/modules/packs/infrastructure/packs.repository";
@@ -13,6 +14,8 @@ const PACK_CODE_ALIASES: Record<string, string> = {
   basic: "BASIC_PACK",
   basico: "BASIC_PACK",
   básico: "BASIC_PACK",
+  gratis: "BASIC_PACK",
+  free: "BASIC_PACK",
   premium: "PREMIUM_PACK",
   special: "SPECIAL_PACK",
   especial: "SPECIAL_PACK",
@@ -58,44 +61,65 @@ export const botOpenPackSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   avatarUrl: z.string().url().nullable().optional(),
   packCode: z.string().trim().max(40).optional(),
+  paid: z.boolean().optional(),
   messageId: z.string().trim().min(8).max(128).optional(),
 });
 
 export type BotOpenPackInput = z.infer<typeof botOpenPackSchema>;
 
+const RARITY_DOT: Record<string, string> = {
+  LEGENDARY: "🟡",
+  EPIC: "🟣",
+  RARE: "🔵",
+  UNCOMMON: "🟢",
+  COMMON: "⚪",
+};
+
+/**
+ * Simple, clean, scannable Twitch chat output for !pack.
+ */
 export function formatBotPackChatMessage(params: {
   displayName: string;
   opening: PackOpeningResultDto;
   appUrl?: string;
 }): string {
-  const rarityPrefix: Record<string, string> = {
-    LEGENDARY: "🔥LEGENDARIA",
-    EPIC: "★ÉPICA",
-    RARE: "◆Rara",
-    UNCOMMON: "Poco Común",
-    COMMON: "Común",
-  };
-
   const cardsSummary = params.opening.items
     .map((item) => {
-      const label = rarityPrefix[item.card.rarityCode] ?? item.card.rarityName;
-      const tag = item.wasNewDiscovery ? " [NUEVA]" : "";
-      return `[${label}] ${item.card.name}${tag}`;
+      const dot = RARITY_DOT[item.card.rarityCode] ?? "⚪";
+      return `${dot} ${item.card.name} (${item.card.rarityName})`;
     })
     .join(" · ");
 
-  const baseUrl = (params.appUrl ?? publicEnv.NEXT_PUBLIC_APP_URL).replace(/\/$/, "");
-  const message = `@${params.displayName} abrió ${params.opening.pack.name} (-${params.opening.costPaid} GC): ${cardsSummary} | Saldo: ${params.opening.balanceAfter} GC → ${baseUrl}/album`;
+  const newCount = params.opening.items.filter((i) => i.wasNewDiscovery).length;
+  const newTag =
+    newCount === 0
+      ? "Repetidas"
+      : newCount === 1
+        ? "✨ 1 nueva"
+        : `✨ ${newCount} nuevas`;
 
-  // Twitch chat limit is 500 chars; keep comfortably under 480
-  return message.length > 480 ? `${message.slice(0, 477)}...` : message;
+  const albumText = params.opening.albumProgress
+    ? ` | Álbum: ${params.opening.albumProgress.uniqueMainCards}/${params.opening.albumProgress.totalMainCards} (${params.opening.albumProgress.completionPct}%)`
+    : "";
+
+  const costTag = params.opening.costPaid > 0 ? ` (-${params.opening.costPaid} GC)` : "";
+  const cleanHost = (params.appUrl ?? publicEnv.NEXT_PUBLIC_APP_URL)
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "");
+
+  const message = `@${params.displayName} 🎴${costTag} ${cardsSummary} | ${newTag}${albumText} → ${cleanHost}/album`;
+
+  // Twitch chat limit is 500 chars; keep comfortably under 460
+  return message.length > 460 ? `${message.slice(0, 457)}...` : message;
 }
 
 export async function executeBotPackOpening(params: {
   rawBody: unknown;
   headerIdempotencyKey: string | null;
 }): Promise<{
-  opening: PackOpeningResultDto;
+  opening: PackOpeningResultDto | null;
+  onCooldown: boolean;
+  remainingSeconds: number;
   chatMessage: string;
   userCreated: boolean;
 }> {
@@ -103,8 +127,10 @@ export async function executeBotPackOpening(params: {
   const idempotencyKey = idempotencyKeySchema.parse(
     params.headerIdempotencyKey ?? input.messageId,
   );
-  const packCode = resolvePackCodeAlias(input.packCode);
+  const rawPackCode = input.packCode?.trim() ?? "";
+  const packCode = resolvePackCodeAlias(rawPackCode);
   const displayName = input.displayName ?? input.username;
+  const useSharedFreeCooldown = !input.paid && (rawPackCode.length === 0 || packCode === "BASIC_PACK");
 
   // Resolve or auto-register viewer by canonical Twitch ID (same account they get when logging in on web!)
   const welcomeBonus = await authRepository.getWelcomeBonusGutocoins();
@@ -122,17 +148,38 @@ export async function executeBotPackOpening(params: {
     throw new ForbiddenError("Este usuario se encuentra suspendido.");
   }
 
-  const opening = await packsRepository.openPackAtomically({
-    userId: userResult.userId,
-    packIdOrCode: packCode,
-    idempotencyKey: `bot:${idempotencyKey}`,
-  });
+  try {
+    const opening = await packsRepository.openPackAtomically({
+      userId: userResult.userId,
+      packIdOrCode: useSharedFreeCooldown ? "BASIC_PACK" : packCode,
+      idempotencyKey: `bot:${idempotencyKey}`,
+      mode: useSharedFreeCooldown ? "FREE_COOLDOWN" : "PURCHASE",
+    });
 
-  const chatMessage = formatBotPackChatMessage({ displayName, opening });
+    const chatMessage = formatBotPackChatMessage({ displayName, opening });
 
-  return {
-    opening,
-    chatMessage,
-    userCreated: userResult.isNewUser,
-  };
+    return {
+      opening,
+      onCooldown: false,
+      remainingSeconds: 0,
+      chatMessage,
+      userCreated: userResult.isNewUser,
+    };
+  } catch (error) {
+    if (error instanceof RateLimitError) {
+      const remainingSeconds = Number(error.details?.remainingSeconds ?? 0);
+      const pretty = formatRemainingCooldownEs(remainingSeconds);
+      const cleanHost = publicEnv.NEXT_PUBLIC_APP_URL
+        .replace(/^https?:\/\//, "")
+        .replace(/\/$/, "");
+      return {
+        opening: null,
+        onCooldown: true,
+        remainingSeconds,
+        chatMessage: `@${displayName} ⏳ Próximo !pack gratis en ${pretty}. Puedes abrir sobres extra en ${cleanHost}/packs`,
+        userCreated: userResult.isNewUser,
+      };
+    }
+    throw error;
+  }
 }

@@ -6,7 +6,10 @@ import { evaluateUserAchievementsTx } from "@/modules/achievements/infrastructur
 import type { AdminAuditContext } from "@/modules/admin/infrastructure/admin.repository";
 import { recordAuditLog } from "@/modules/admin/infrastructure/audit.repository";
 import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/economy.repository";
-import { refreshUserStatsTx } from "@/modules/packs/infrastructure/packs.repository";
+import {
+  grantPackVouchersTx,
+  refreshUserStatsTx,
+} from "@/modules/packs/infrastructure/packs.repository";
 import {
   adminCreateTwitchRuleSchema,
   canExecuteLiveTwitchRewards,
@@ -205,6 +208,32 @@ export async function processVerifiedEventSubNotification(params: {
           idempotencyKey: `twitch-eventsub:${params.messageId}`,
         });
       }
+    } else if (matchedRule.rewardType === "PACK_VOUCHER") {
+      const voucherType =
+        rewardConfig.voucherType === "TWITCH_BITS_SPECIAL"
+          ? "TWITCH_BITS_SPECIAL"
+          : "TWITCH_SUB_CHOICE";
+      const source = voucherType === "TWITCH_BITS_SPECIAL" ? "TWITCH_BITS" : "TWITCH_SUB";
+      const count = Math.max(1, Math.min(10, Number(rewardConfig.count ?? 1)));
+      const label =
+        typeof rewardConfig.label === "string" && rewardConfig.label.trim().length > 0
+          ? rewardConfig.label.trim()
+          : matchedRule.name;
+      const allowedPackCodes = Array.isArray(rewardConfig.allowedPackCodes)
+        ? rewardConfig.allowedPackCodes.filter((c): c is string => typeof c === "string" && c.length > 0)
+        : voucherType === "TWITCH_BITS_SPECIAL"
+          ? ["SPECIAL_PACK", "PREMIUM_PACK"]
+          : ["BASIC_PACK", "PREMIUM_PACK", "SPECIAL_PACK", "LEGENDARY_PACK"];
+
+      await grantPackVouchersTx(tx, {
+        userId: user.id,
+        voucherType,
+        label,
+        allowedPackCodes,
+        source,
+        count,
+        idempotencyBaseKey: `twitch-eventsub:${params.messageId}`,
+      });
     } else if (matchedRule.rewardType === "CARD") {
       const cardCode = String(rewardConfig.cardCode ?? "");
       const cardRows = await tx

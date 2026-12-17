@@ -145,6 +145,14 @@ export function matchesEventSubRuleConditions(
     }
   }
 
+  if (eventType === "channel.cheer") {
+    const minBits = Number(conditions.minBits ?? 0);
+    const bits = Number(eventPayload.bits ?? 0);
+    if (minBits > 0 && bits < minBits) {
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -166,11 +174,12 @@ export const adminCreateTwitchRuleSchema = z.object({
   eventType: z.enum(TWITCH_EVENTSUB_TYPES),
   name: z.string().trim().min(2).max(100),
   isEnabled: z.boolean().default(false),
-  rewardType: z.enum(["GUTOCOINS", "PACK", "CARD"]),
+  rewardType: z.enum(["GUTOCOINS", "PACK", "PACK_VOUCHER", "CARD"]),
   rewardAmount: z.coerce.number().int().min(1).max(100_000).optional(),
   cardCode: z.string().trim().optional(),
   minViewers: z.coerce.number().int().min(0).optional(),
   minTier: z.coerce.number().int().min(1000).max(3000).optional(),
+  minBits: z.coerce.number().int().min(1).max(1_000_000).optional(),
   cooldownSeconds: z.coerce.number().int().min(0).max(86400 * 30).default(0),
 });
 

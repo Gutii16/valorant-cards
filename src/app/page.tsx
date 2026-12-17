@@ -90,7 +90,7 @@ async function loadCommunityStats(): Promise<LiveCommunityStats> {
       connected: false,
       collectorsCount: 0,
       packsOpenedCount: 0,
-      activeCardsCount: 164,
+      activeCardsCount: 461,
       tradesCompletedCount: 0,
       topCollectors: [],
     };
@@ -114,22 +114,24 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="crimson">
                 <Sparkles className="h-3 w-3" />
-                Comunidad {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
+                Proyecto de @gutaardo16_ · {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
               </Badge>
-              <Badge variant="default">Usa !pack en Twitch</Badge>
+              <Badge variant="default">!pack gratis cada 12 min</Badge>
             </div>
 
             <h1 className="font-display text-4xl font-black uppercase tracking-tight text-white sm:text-5xl">
-              Colecciona el Arsenal.{" "}
+              El Álbum de VALORANT de{" "}
               <span className="bg-gradient-to-r from-crimson-500 to-crimson-300 bg-clip-text text-transparent">
-                Completa el Álbum.
+                @gutaardo16_
               </span>
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Abre sobres con <strong className="text-crimson-300">!pack</strong> en el directo de{" "}
-              <strong className="text-white">@gutaardo16_</strong> o desde la web, reúne agentes,
-              tarjetas, sprays, skins y rangos de VALORANT e intercambia duplicados.
+              Colecciona más de <strong className="text-white">{community.activeCardsCount} cartas en HD</strong>{" "}
+              (agentes, armas, skins, mapas, tarjetas, sprays, amuletos y rangos). Empieza con{" "}
+              <strong className="text-emerald-300">500 Gutocoins + 1 sobre gratis</strong> y reclama
+              un sobre de 3 cartas cada 12 minutos en la web o con{" "}
+              <strong className="text-crimson-300">!pack</strong> en Twitch.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -240,6 +242,75 @@ export default async function HomePage() {
           </TacticalPanel>
         </section>
       ) : null}
+
+      {/* Compact Rarity Probabilities & Twitch Rewards Strip */}
+      <section className="grid gap-4 lg:grid-cols-12">
+        <div className="rounded-xl border border-white/10 bg-graphite-900/75 p-5 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson-400">
+                Sistema de Rarezas y Agrupaciones
+              </p>
+              <h2 className="mt-0.5 font-display text-lg font-bold uppercase tracking-wide text-white">
+                Probabilidades según calidad del sobre
+              </h2>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/packs">Ver todos los sobres →</Link>
+            </Button>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-400">
+            En sobres básicos rigen las probabilidades base; los sobres Especiales, de Evento y
+            Legendarios garantizan cartas de mayor rareza y ajustan la agrupación de salida.
+          </p>
+          <div className="mt-4 grid grid-cols-5 gap-2">
+            {[
+              { name: "Común", pct: "50%", accent: "border-slate-500/40 text-slate-300" },
+              { name: "Poco Común", pct: "25%", accent: "border-emerald-500/45 text-emerald-300" },
+              { name: "Rara", pct: "15%", accent: "border-sky-500/45 text-sky-300" },
+              { name: "Épica", pct: "8%", accent: "border-purple-500/50 text-purple-300" },
+              { name: "Legendaria", pct: "2%", accent: "border-crimson-500/70 text-crimson-300" },
+            ].map((r) => (
+              <div
+                key={r.name}
+                className={`rounded-lg border bg-obsidian/75 px-2.5 py-2 text-center ${r.accent}`}
+              >
+                <p className="font-mono text-base font-bold text-white">{r.pct}</p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wider">
+                  {r.name}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-purple-500/25 bg-graphite-900/75 p-5 lg:col-span-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-300">
+            Recompensas del Directo
+          </p>
+          <h2 className="mt-0.5 font-display text-lg font-bold uppercase tracking-wide text-white">
+            Sobres gratis en Twitch
+          </h2>
+          <ul className="mt-3 space-y-2 text-xs text-slate-300">
+            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Bienvenida al registrarte</span>
+              <strong className="shrink-0 text-emerald-300">500 GC + 1 Sobre</strong>
+            </li>
+            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Cada 12 min (Web o !pack)</span>
+              <strong className="shrink-0 text-white">1 Sobre (3 cartas)</strong>
+            </li>
+            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Suscripción a @gutaardo16_</span>
+              <strong className="shrink-0 text-purple-300">2 Sobres a elegir</strong>
+            </li>
+            <li className="flex items-start justify-between gap-2">
+              <span>500 Bits en el canal</span>
+              <strong className="shrink-0 text-sky-300">1 Sobre Especial</strong>
+            </li>
+          </ul>
+        </div>
+      </section>
 
       {/* Hosting Support (PayPal) & Creator Socials */}
       <HostingSupportCard config={creatorConfig} />

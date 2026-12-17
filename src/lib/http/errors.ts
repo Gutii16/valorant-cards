@@ -66,8 +66,11 @@ export class ConflictError extends AppError {
 }
 
 export class RateLimitError extends AppError {
-  constructor(message = "Too many requests. Please try again shortly.") {
-    super(message, "RATE_LIMITED", 429);
+  constructor(
+    message = "Too many requests. Please try again shortly.",
+    details?: Record<string, unknown>,
+  ) {
+    super(message, "RATE_LIMITED", 429, details);
     this.name = "RateLimitError";
   }
 }

@@ -60,6 +60,9 @@ export async function Footer() {
               <Link href="/events" className="hover:text-white">
                 Eventos
               </Link>
+              <Link href="/legal" className="hover:text-white">
+                Legal &amp; Licencia
+              </Link>
               <Link href="/admin" className="hover:text-crimson-300">
                 Admin
               </Link>
@@ -67,11 +70,21 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-white/8 pt-4 text-[11px] leading-relaxed text-slate-500">
-          Proyecto fan comunitario sin ánimo de lucro creado para la comunidad{" "}
-          {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME} (@gutaardo16_). No está afiliado, patrocinado ni
-          respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Las donaciones voluntarias se
-          destinan únicamente al mantenimiento del dominio y hosting y no otorgan cartas ni ventajas.
+        <div className="flex flex-col gap-1.5 border-t border-white/8 pt-4 text-[11px] leading-relaxed text-slate-500">
+          <p>
+            Creado por <strong className="text-slate-300">@gutaardo16_</strong> ({publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}) · Código abierto bajo{" "}
+            <Link href="/legal" className="text-slate-300 underline hover:text-white">
+              Licencia MIT
+            </Link>
+            . Las donaciones voluntarias por PayPal se destinan exclusivamente al dominio y hosting
+            y no otorgan cartas ni ventajas.
+          </p>
+          <p>
+            VALORANT COLLECTION isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views
+            or opinions of Riot Games or anyone officially involved in producing or managing Riot
+            Games properties. Riot Games, and all associated properties are trademarks or registered
+            trademarks of Riot Games, Inc. Not affiliated with Twitch Interactive, Inc.
+          </p>
         </div>
       </div>
     </footer>

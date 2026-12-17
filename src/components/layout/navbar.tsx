@@ -76,8 +76,8 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
             <span className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">
               {publicEnv.NEXT_PUBLIC_APP_NAME}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-crimson-400">
-              {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME} EDITION
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-crimson-400">
+              BY @GUTAARDO16_ · {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
             </span>
           </div>
         </Link>

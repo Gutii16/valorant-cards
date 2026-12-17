@@ -121,6 +121,7 @@ export function CollectibleCard({
             src={card.frontImageUrl}
             alt={card.name}
             fill
+            unoptimized={card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
             sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 22vw"
             className={cn(
               "transition-transform duration-300 group-hover:scale-105",

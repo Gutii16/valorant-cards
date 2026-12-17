@@ -90,6 +90,7 @@ export function TacticalCardPreview({
             src={imageUrl}
             alt={name}
             fill
+            unoptimized={imageUrl.startsWith("https://media.valorant-api.com/")}
             sizes="(max-width: 640px) 45vw, 22vw"
             className={cn(
               "transition-transform duration-300 group-hover:scale-105",

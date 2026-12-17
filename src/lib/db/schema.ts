@@ -294,6 +294,24 @@ export const packOpeningItems = pgTable("pack_opening_items", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const userPackVouchers = pgTable("user_pack_vouchers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  voucherType: text("voucher_type").notNull(),
+  label: text("label").notNull(),
+  allowedPackCodes: text("allowed_pack_codes").array().notNull(),
+  source: text("source").notNull(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  redeemedOpeningId: uuid("redeemed_opening_id").references(() => packOpenings.id, {
+    onDelete: "set null",
+  }),
+  redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const userInventory = pgTable(
   "user_inventory",
   {

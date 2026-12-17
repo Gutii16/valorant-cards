@@ -125,6 +125,7 @@ export function CardInspectModal({
                           src={card.frontImageUrl}
                           alt={card.name}
                           fill
+                          unoptimized={card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
                           sizes="260px"
                           className={cn(
                             isFullBleedArtwork

@@ -3,6 +3,8 @@ export const TWITCH_EVENTSUB_TYPES = [
   "channel.follow",
   "channel.subscribe",
   "channel.subscription.message",
+  "channel.subscription.gift",
+  "channel.cheer",
   "channel.raid",
 ] as const;
 

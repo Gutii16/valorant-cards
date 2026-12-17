@@ -145,6 +145,19 @@ export class DrizzleAuthRepository implements AuthRepository {
             });
           }
         }
+
+        // Grant 1 free welcome normal pack voucher atomically on registration
+        await tx
+          .insert(schema.userPackVouchers)
+          .values({
+            userId,
+            voucherType: "WELCOME_BASIC",
+            label: "Sobre Normal de Bienvenida (Gratis)",
+            allowedPackCodes: ["BASIC_PACK"],
+            source: "WELCOME",
+            idempotencyKey: `welcome-pack:${userId}`,
+          })
+          .onConflictDoNothing({ target: schema.userPackVouchers.idempotencyKey });
       }
 
       if (options.grantAdminRole) {

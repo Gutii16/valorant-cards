@@ -3,8 +3,10 @@ import { idempotencyKeySchema } from "@/modules/economy/application/economy.serv
 import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
 import {
   packsRepository,
+  type FreePackCooldownDto,
   type PackOpeningHistoryItem,
   type PackOpeningResultDto,
+  type PackVoucherDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 
 const historyPaginationSchema = z.object({
@@ -12,8 +14,23 @@ const historyPaginationSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(15),
 });
 
+const redeemVoucherSchema = z.object({
+  packCode: z.string().trim().min(2).max(40),
+});
+
 export async function listAvailablePacksService(): Promise<PackCatalogDto[]> {
   return packsRepository.listPacksCatalog();
+}
+
+export async function getUserFreePackAndVouchersService(userId: string): Promise<{
+  freePack: FreePackCooldownDto;
+  vouchers: PackVoucherDto[];
+}> {
+  const [freePack, vouchers] = await Promise.all([
+    packsRepository.getFreePackCooldownStatus(userId),
+    packsRepository.listPendingVouchers(userId),
+  ]);
+  return { freePack, vouchers };
 }
 
 export async function openPackService(params: {
@@ -26,6 +43,37 @@ export async function openPackService(params: {
     userId: params.userId,
     packIdOrCode: params.packIdOrCode,
     idempotencyKey,
+    mode: "PURCHASE",
+  });
+}
+
+export async function claimFreeCooldownPackService(params: {
+  userId: string;
+  rawIdempotencyKey: string | null;
+}): Promise<PackOpeningResultDto> {
+  const idempotencyKey = idempotencyKeySchema.parse(params.rawIdempotencyKey);
+  return packsRepository.openPackAtomically({
+    userId: params.userId,
+    packIdOrCode: "BASIC_PACK",
+    idempotencyKey: `free:${idempotencyKey}`,
+    mode: "FREE_COOLDOWN",
+  });
+}
+
+export async function redeemPackVoucherService(params: {
+  userId: string;
+  voucherId: string;
+  rawBody: unknown;
+  rawIdempotencyKey: string | null;
+}): Promise<PackOpeningResultDto> {
+  const idempotencyKey = idempotencyKeySchema.parse(params.rawIdempotencyKey);
+  const { packCode } = redeemVoucherSchema.parse(params.rawBody);
+  return packsRepository.openPackAtomically({
+    userId: params.userId,
+    packIdOrCode: packCode,
+    idempotencyKey: `voucher:${params.voucherId}:${idempotencyKey}`,
+    mode: "VOUCHER",
+    voucherId: params.voucherId,
   });
 }
 
