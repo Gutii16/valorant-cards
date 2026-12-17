@@ -9,12 +9,25 @@ type AdminLoadResult =
   | { status: "ok"; snapshot: AdminSnapshot }
   | { status: "unavailable" };
 
+export const maxDuration = 30;
+
+const ADMIN_SNAPSHOT_TIMEOUT_MS = 20_000;
+
 async function loadAdminSnapshot(): Promise<AdminLoadResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const snapshot = await getAdminOverviewSnapshot();
+    const snapshot = await Promise.race([
+      getAdminOverviewSnapshot(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("admin_snapshot_timeout")), ADMIN_SNAPSHOT_TIMEOUT_MS);
+      }),
+    ]);
     return { status: "ok", snapshot };
-  } catch {
+  } catch (error) {
+    console.error("[admin] snapshot failed", error instanceof Error ? error.message : error);
     return { status: "unavailable" };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

@@ -22,7 +22,12 @@ export function getSqlClient(): Sql {
       ssl: env.DATABASE_SSL ? "require" : false,
       idle_timeout: 20,
       connect_timeout: 10,
+      max_lifetime: 60 * 10,
       prepare: false, // Required for Supabase Transaction Pooler (PgBouncer/Supavisor)
+      // Supavisor (transaction mode) does not handle pipelined queries reliably:
+      // with many parallel queries postgres.js would pipeline them on a single
+      // socket and the connection could desync and hang until the function timed out.
+      max_pipeline: 1,
     });
   }
 
