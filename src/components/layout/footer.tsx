@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { SocialLinksRow } from "@/components/shared/social-links";
-import { publicEnv } from "@/lib/env";
 import { getCreatorCommunityConfig } from "@/lib/site-config";
 
 export async function Footer() {
@@ -9,36 +8,45 @@ export async function Footer() {
   const showPaypal = creatorConfig.paypalEnabled && Boolean(creatorConfig.paypalUrl);
 
   return (
-    <footer className="mt-auto border-t border-white/10 bg-graphite-950/90">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 lg:px-8">
+    <footer className="mt-auto border-t border-white/10 bg-graphite-950/95">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+        {/* Single, non-duplicated Voluntary Hosting Support (PayPal) Strip */}
         {showPaypal ? (
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-sky-400/20 bg-sky-500/[0.06] px-4 py-3 sm:flex-row sm:items-center">
-            <p className="flex items-center gap-2 text-xs text-slate-200">
-              <Heart className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-              <span>{creatorConfig.paypalMessage}</span>
-            </p>
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-sky-400/25 bg-gradient-to-r from-sky-500/[0.08] via-graphite-900/90 to-graphite-900/90 px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3 sm:items-center">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/35 bg-sky-500/15 text-sky-300">
+                <Heart className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-100 sm:text-sm">
+                  {creatorConfig.paypalMessage}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  Apoyo 100% voluntario para el dominio y hosting. No vende cartas, sobres ni
+                  ventajas.
+                </p>
+              </div>
+            </div>
             <a
               href={creatorConfig.paypalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center rounded-md border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-200 transition-colors hover:bg-sky-500/25"
+              className="inline-flex shrink-0 items-center justify-center rounded-md border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-sky-200 transition-colors hover:bg-sky-500/25"
             >
-              PayPal →
+              Apoyar por PayPal →
             </a>
           </div>
         ) : null}
 
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <p className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">
-              {publicEnv.NEXT_PUBLIC_APP_NAME}{" "}
-              <span className="text-crimson-400">
-                {"//"} {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
-              </span>
+            <p className="font-display text-sm font-black uppercase tracking-[0.18em] text-white">
+              VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Álbum digital de cartas coleccionables de VALORANT conectado con Twitch. 100% gratuito
-              y sin dinero real.
+              Álbum digital de cartas HD de VALORANT creado por{" "}
+              <strong className="text-slate-200">@gutaardo16_</strong>. 100% gratuito y conectado
+              con Twitch.
             </p>
           </div>
 
@@ -72,7 +80,8 @@ export async function Footer() {
 
         <div className="flex flex-col gap-1.5 border-t border-white/8 pt-4 text-[11px] leading-relaxed text-slate-500">
           <p>
-            Creado por <strong className="text-slate-300">@gutaardo16_</strong> ({publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}) · Código abierto bajo{" "}
+            Creado por <strong className="text-slate-300">@gutaardo16_</strong> (GutaCrew) · Código
+            abierto bajo{" "}
             <Link href="/legal" className="text-slate-300 underline hover:text-white">
               Licencia MIT
             </Link>

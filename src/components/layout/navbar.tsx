@@ -77,7 +77,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
               {publicEnv.NEXT_PUBLIC_APP_NAME}
             </span>
             <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-crimson-400">
-              BY @GUTAARDO16_ · {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
+              GUTACREW · @GUTAARDO16_
             </span>
           </div>
         </Link>
@@ -147,10 +147,10 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
             </div>
           ) : (
             <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex">
-              <Link href="/login">
+              <a href="/api/v1/auth/twitch?next=%2Falbum">
                 <Tv className="h-3.5 w-3.5" />
                 Entrar con Twitch
-              </Link>
+              </a>
             </Button>
           )}
 
@@ -230,10 +230,10 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                   </>
                 ) : (
                   <Button asChild className="w-full">
-                    <Link href="/login">
+                    <a href="/api/v1/auth/twitch?next=%2Falbum">
                       <Tv className="h-4 w-4" />
                       Entrar con Twitch
-                    </Link>
+                    </a>
                   </Button>
                 )}
               </div>

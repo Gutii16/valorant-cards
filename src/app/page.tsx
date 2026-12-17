@@ -1,14 +1,25 @@
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { Layers, PackageOpen, Sparkles, Tv } from "lucide-react";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  Clock,
+  Crown,
+  Layers,
+  PackageOpen,
+  Recycle,
+  Shield,
+  Sparkles,
+  Trophy,
+  Tv,
+  Users,
+} from "lucide-react";
 import { TacticalCardPreview } from "@/components/cards/tactical-card-preview";
-import { HostingSupportCard } from "@/components/shared/social-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel } from "@/components/ui/tactical-panel";
 import { getDb, schema } from "@/lib/db/client";
-import { publicEnv } from "@/lib/env";
-import { getCreatorCommunityConfig } from "@/lib/site-config";
+import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 import { getLeaderboardService } from "@/modules/leaderboard/application/leaderboard.service";
 import type { LeaderboardEntryDto } from "@/modules/leaderboard/domain/types";
 
@@ -23,7 +34,7 @@ const SHOWCASE_CARDS = [
     fullBleed: false,
   },
   {
-    code: "VAL-PC-031",
+    code: "VAL-PC-001",
     name: "VERSUS // Phoenix + Jett",
     category: "Tarjetas",
     rarity: "legendary" as const,
@@ -32,16 +43,16 @@ const SHOWCASE_CARDS = [
     fullBleed: true,
   },
   {
-    code: "VAL-SKN-003",
-    name: "Vandal Kuronami",
+    code: "VAL-SKN-084",
+    name: "Kuronami no Yaiba",
     category: "Skins",
     rarity: "epic" as const,
     imageUrl:
-      "https://media.valorant-api.com/weaponskinchromas/3637a0be-4785-8841-9893-1198325185f2/fullrender.png",
+      "https://media.valorant-api.com/weaponskinchromas/31a9b6a5-4c0b-f7bc-f2a6-a8b5eeffb898/fullrender.png",
     fullBleed: false,
   },
   {
-    code: "VAL-SPR-031",
+    code: "VAL-SPR-011",
     name: "¡Revíveme, Jett!",
     category: "Grafitis",
     rarity: "rare" as const,
@@ -98,61 +109,98 @@ async function loadCommunityStats(): Promise<LiveCommunityStats> {
 }
 
 export default async function HomePage() {
-  const [community, creatorConfig] = await Promise.all([
+  const [community, auth] = await Promise.all([
     loadCommunityStats(),
-    getCreatorCommunityConfig(),
+    getCurrentAuthContext().catch(() => null),
   ]);
 
+  const isSignedIn = Boolean(auth && !auth.user.isBanned);
+
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      {/* Compact Hero focused on content & instant actions */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-graphite-900 via-graphite-950 to-obsidian p-6 sm:p-10">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-crimson-600/20 blur-3xl" />
+    <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      {/* Tactical Hero — Informative & Session-Aware */}
+      <section className="hud-frame relative overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-br from-graphite-900/95 via-graphite-950 to-obsidian p-6 shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:p-10">
+        <div className="pointer-events-none absolute -top-28 -right-24 h-80 w-80 rounded-full bg-crimson-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-purple-600/10 blur-3xl" />
 
         <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
           <div className="flex flex-col gap-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="crimson">
                 <Sparkles className="h-3 w-3" />
-                Proyecto de @gutaardo16_ · {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME}
+                VALORANT COLLECTION · GUTACREW
               </Badge>
-              <Badge variant="default">!pack gratis cada 12 min</Badge>
+              <Badge variant="default">Creado por @gutaardo16_</Badge>
+              {isSignedIn && auth ? (
+                <Badge variant="uncommon">
+                  Sesión activa · {auth.user.displayName} (N{auth.user.level})
+                </Badge>
+              ) : (
+                <Badge variant="default">!pack gratis cada 12 min</Badge>
+              )}
             </div>
 
-            <h1 className="font-display text-4xl font-black uppercase tracking-tight text-white sm:text-5xl">
-              El Álbum de VALORANT de{" "}
-              <span className="bg-gradient-to-r from-crimson-500 to-crimson-300 bg-clip-text text-transparent">
-                @gutaardo16_
-              </span>
+            <h1 className="font-display text-4xl font-black uppercase tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.05]">
+              Álbum Digital de{" "}
+              <span className="bg-gradient-to-r from-crimson-500 via-crimson-400 to-amber-300 bg-clip-text text-transparent">
+                VALORANT
+              </span>{" "}
+              para GutaCrew
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Colecciona más de <strong className="text-white">{community.activeCardsCount} cartas en HD</strong>{" "}
-              (agentes, armas, skins, mapas, tarjetas, sprays, amuletos y rangos). Empieza con{" "}
-              <strong className="text-emerald-300">500 Gutocoins + 1 sobre gratis</strong> y reclama
-              un sobre de 3 cartas cada 12 minutos en la web o con{" "}
+              Colecciona <strong className="text-white">{community.activeCardsCount} cartas en HD</strong>{" "}
+              (agentes, armas, skins, mapas, tarjetas, grafitis, amuletos y rangos) en la comunidad
+              de <strong className="text-white">@gutaardo16_</strong>. Al entrar recibes{" "}
+              <strong className="text-emerald-300">500 Gutocoins + 1 sobre gratis</strong> y puedes
+              reclamar un sobre de 3 cartas cada 12 minutos en la web o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <Button asChild size="lg">
-                <Link href="/login">
-                  <Tv className="h-4 w-4" />
-                  Entrar con Twitch
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="secondary">
-                <Link href="/packs">
-                  <PackageOpen className="h-4 w-4" />
-                  Abrir Sobres
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost">
-                <Link href="/collection">
-                  <Layers className="h-4 w-4" />
-                  Ver Colecciones
-                </Link>
-              </Button>
+              {isSignedIn ? (
+                <>
+                  <Button asChild size="lg">
+                    <Link href="/album">
+                      <BookOpen className="h-4 w-4" />
+                      Ir a mi Álbum
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="secondary">
+                    <Link href="/packs">
+                      <PackageOpen className="h-4 w-4" />
+                      Abrir Sobres
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="ghost">
+                    <Link href="/inventory">
+                      <Shield className="h-4 w-4" />
+                      Mi Inventario
+                    </Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button asChild size="lg">
+                    <a href="/api/v1/auth/twitch?next=%2Falbum">
+                      <Tv className="h-4 w-4" />
+                      Entrar con Twitch
+                    </a>
+                  </Button>
+                  <Button asChild size="lg" variant="secondary">
+                    <Link href="/collection">
+                      <Layers className="h-4 w-4" />
+                      Explorar Colecciones
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="ghost">
+                    <Link href="/leaderboard">
+                      <Trophy className="h-4 w-4" />
+                      Ver Ranking
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -164,39 +212,128 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Compact Live Stats Strip */}
+      {/* Live Community Telemetry Strip */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Cartas Activas", value: community.activeCardsCount.toLocaleString("es-ES") },
-          { label: "Coleccionistas", value: community.collectorsCount.toLocaleString("es-ES") },
-          { label: "Sobres Abiertos", value: community.packsOpenedCount.toLocaleString("es-ES") },
-          { label: "Intercambios", value: community.tradesCompletedCount.toLocaleString("es-ES") },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-white/10 bg-graphite-900/75 px-4 py-3.5"
-          >
-            <p className="font-mono text-2xl font-bold text-white">{stat.value}</p>
-            <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              {stat.label}
-            </p>
-          </div>
-        ))}
+          {
+            label: "Cartas HD Activas",
+            value: community.activeCardsCount.toLocaleString("es-ES"),
+            icon: Layers,
+            accent: "text-crimson-400",
+          },
+          {
+            label: "Coleccionistas",
+            value: community.collectorsCount.toLocaleString("es-ES"),
+            icon: Users,
+            accent: "text-sky-400",
+          },
+          {
+            label: "Sobres Abiertos",
+            value: community.packsOpenedCount.toLocaleString("es-ES"),
+            icon: PackageOpen,
+            accent: "text-purple-400",
+          },
+          {
+            label: "Intercambios",
+            value: community.tradesCompletedCount.toLocaleString("es-ES"),
+            icon: ArrowLeftRight,
+            accent: "text-emerald-400",
+          },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={stat.label}
+              className="group relative overflow-hidden rounded-xl border border-white/10 bg-graphite-900/80 px-4 py-4 transition-colors hover:border-crimson-500/35"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-2xl font-bold text-white">{stat.value}</p>
+                <Icon className={`h-4 w-4 shrink-0 ${stat.accent}`} />
+              </div>
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {stat.label}
+              </p>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* How It Works — 3 Clear Steps */}
+      <section className="flex flex-col gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
+            Guía Rápida
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
+            Cómo funciona VALORANT COLLECTION
+          </h2>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            {
+              step: "01",
+              title: "Conecta con Twitch",
+              icon: Tv,
+              accent: "border-purple-500/30 text-purple-300",
+              desc: "Inicia sesión en 1 clic con tu Twitch ID y recibe al instante 500 Gutocoins + 1 Sobre Normal Gratis para estrenar tu álbum.",
+            },
+            {
+              step: "02",
+              title: "Sobre Gratis cada 12 min",
+              icon: Clock,
+              accent: "border-emerald-500/30 text-emerald-300",
+              desc: "Abre un sobre de 3 cartas gratis cada 12 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con Pity Legendaria garantizada al sobre 15!",
+            },
+            {
+              step: "03",
+              title: "Recicla e Intercambia",
+              icon: Recycle,
+              accent: "border-amber-500/30 text-amber-300",
+              desc: "Convierte cartas duplicadas en Gutocoins para comprar sobres mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.step}
+                className="relative overflow-hidden rounded-xl border border-white/10 bg-graphite-900/75 p-5 transition-colors hover:border-white/20"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-lg border bg-obsidian/80 ${item.accent}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <span className="font-mono text-xs font-bold tracking-[0.2em] text-slate-600">
+                    PASO {item.step}
+                  </span>
+                </div>
+                <h3 className="mt-4 font-display text-base font-bold uppercase tracking-wide text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* Featured VALORANT Cards Strip */}
       <section className="flex flex-col gap-5">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson-400">
-              Catálogo Oficial V26
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
+              Catálogo Oficial HD · 7 Colecciones
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
               Cartas Destacadas de VALORANT
             </h2>
           </div>
           <Button asChild variant="ghost" size="sm">
-            <Link href="/album">Abrir mi Álbum →</Link>
+            <Link href={isSignedIn ? "/album" : "/collection"}>
+              {isSignedIn ? "Abrir mi Álbum →" : "Ver las 7 Colecciones →"}
+            </Link>
           </Button>
         </div>
 
@@ -207,113 +344,152 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Compact Top 5 Leaderboard when collectors exist */}
-      {community.topCollectors.length > 0 ? (
-        <section className="flex flex-col gap-4">
-          <div className="flex items-end justify-between">
-            <h2 className="font-display text-xl font-bold uppercase tracking-wide text-white">
-              Top Coleccionistas GutaCrew
-            </h2>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/leaderboard">Ver Ranking →</Link>
-            </Button>
-          </div>
-          <TacticalPanel>
-            <div className="divide-y divide-white/8">
-              {community.topCollectors.map((entry) => (
-                <Link
-                  key={entry.userId}
-                  href={`/profile/${entry.username}`}
-                  className="flex items-center justify-between px-5 py-3 transition-colors hover:bg-white/[0.03]"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 font-mono text-sm font-bold text-crimson-400">
-                      #{entry.rank}
-                    </span>
-                    <span className="font-semibold text-white">{entry.displayName}</span>
-                    <span className="font-mono text-xs text-slate-500">N{entry.level}</span>
-                  </div>
-                  <span className="font-mono text-sm font-bold text-white">
-                    {entry.uniqueCardsCount} únicas ({entry.albumCompletionPct}%)
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </TacticalPanel>
-        </section>
-      ) : null}
-
-      {/* Compact Rarity Probabilities & Twitch Rewards Strip */}
+      {/* Rarity Probabilities & Twitch Rewards Strip */}
       <section className="grid gap-4 lg:grid-cols-12">
-        <div className="rounded-xl border border-white/10 bg-graphite-900/75 p-5 lg:col-span-7">
+        <div className="rounded-xl border border-white/10 bg-graphite-900/80 p-5 sm:p-6 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson-400">
-                Sistema de Rarezas y Agrupaciones
+                Rarezas y Agrupaciones
               </p>
               <h2 className="mt-0.5 font-display text-lg font-bold uppercase tracking-wide text-white">
-                Probabilidades según calidad del sobre
+                Probabilidades por Rareza y Protección Pity
               </h2>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/packs">Ver todos los sobres →</Link>
+              <Link href="/packs">Ver sobres →</Link>
             </Button>
           </div>
-          <p className="mt-1.5 text-xs text-slate-400">
-            En sobres básicos rigen las probabilidades base; los sobres Especiales, de Evento y
-            Legendarios garantizan cartas de mayor rareza y ajustan la agrupación de salida.
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+            En sobres básicos aplican las probabilidades base; los sobres Especiales, de Evento y
+            Legendarios garantizan rarezas superiores. Además, tras 10 sobres sin Legendaria sube tu
+            probabilidad y en el 15º tienes <strong className="text-amber-300">1 Legendaria garantizada</strong>.
           </p>
-          <div className="mt-4 grid grid-cols-5 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[
-              { name: "Común", pct: "50%", accent: "border-slate-500/40 text-slate-300" },
-              { name: "Poco Común", pct: "25%", accent: "border-emerald-500/45 text-emerald-300" },
-              { name: "Rara", pct: "15%", accent: "border-sky-500/45 text-sky-300" },
-              { name: "Épica", pct: "8%", accent: "border-purple-500/50 text-purple-300" },
-              { name: "Legendaria", pct: "2%", accent: "border-crimson-500/70 text-crimson-300" },
+              { name: "Común", pct: "50%", bar: "bg-slate-400", border: "border-slate-500/35" },
+              { name: "Poco Común", pct: "25%", bar: "bg-emerald-400", border: "border-emerald-500/40" },
+              { name: "Rara", pct: "15%", bar: "bg-sky-400", border: "border-sky-500/40" },
+              { name: "Épica", pct: "8%", bar: "bg-purple-400", border: "border-purple-500/45" },
+              { name: "Legendaria", pct: "2%", bar: "bg-crimson-500", border: "border-crimson-500/70" },
             ].map((r) => (
               <div
                 key={r.name}
-                className={`rounded-lg border bg-obsidian/75 px-2.5 py-2 text-center ${r.accent}`}
+                className={`rounded-lg border bg-obsidian/80 px-3 py-2.5 text-center ${r.border}`}
               >
-                <p className="font-mono text-base font-bold text-white">{r.pct}</p>
-                <p className="truncate text-[10px] font-semibold uppercase tracking-wider">
+                <p className="font-mono text-lg font-bold text-white">{r.pct}</p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                   {r.name}
                 </p>
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className={`h-full rounded-full ${r.bar}`} style={{ width: r.pct }} />
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-xl border border-purple-500/25 bg-graphite-900/75 p-5 lg:col-span-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-300">
-            Recompensas del Directo
-          </p>
-          <h2 className="mt-0.5 font-display text-lg font-bold uppercase tracking-wide text-white">
-            Sobres gratis en Twitch
+        <div className="rounded-xl border border-purple-500/30 bg-gradient-to-b from-purple-950/20 to-graphite-900/85 p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-center gap-2">
+            <Crown className="h-4 w-4 text-purple-300" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-300">
+              Comunidad Twitch · @gutaardo16_
+            </p>
+          </div>
+          <h2 className="mt-1 font-display text-lg font-bold uppercase tracking-wide text-white">
+            Comandos y Recompensas del Chat
           </h2>
-          <ul className="mt-3 space-y-2 text-xs text-slate-300">
-            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
-              <span>Bienvenida al registrarte</span>
+          <ul className="mt-3 space-y-2.5 text-xs text-slate-300">
+            <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Pack de bienvenida</span>
               <strong className="shrink-0 text-emerald-300">500 GC + 1 Sobre</strong>
             </li>
-            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
-              <span>Cada 12 min (Web o !pack)</span>
+            <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
+              <span>
+                <code className="rounded bg-white/8 px-1.5 py-0.5 text-crimson-300">!pack</code>{" "}
+                cada 12 min
+              </span>
               <strong className="shrink-0 text-white">1 Sobre (3 cartas)</strong>
             </li>
-            <li className="flex items-start justify-between gap-2 border-b border-white/8 pb-2">
-              <span>Suscripción a @gutaardo16_</span>
+            <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Suscripción en Twitch</span>
               <strong className="shrink-0 text-purple-300">2 Sobres a elegir</strong>
             </li>
-            <li className="flex items-start justify-between gap-2">
+            <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>500 Bits en el canal</span>
               <strong className="shrink-0 text-sky-300">1 Sobre Especial</strong>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span>Consultar progreso y ranking</span>
+              <strong className="shrink-0 font-mono text-slate-200">!album · !top</strong>
             </li>
           </ul>
         </div>
       </section>
 
-      {/* Hosting Support (PayPal) & Creator Socials */}
-      <HostingSupportCard config={creatorConfig} />
+      {/* Top 5 Collectors Leaderboard */}
+      {community.topCollectors.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
+                Clasificación en Vivo
+              </p>
+              <h2 className="mt-0.5 font-display text-xl font-bold uppercase tracking-wide text-white">
+                Top Coleccionistas GutaCrew
+              </h2>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/leaderboard">Ver Ranking Completo →</Link>
+            </Button>
+          </div>
+          <TacticalPanel>
+            <div className="divide-y divide-white/8">
+              {community.topCollectors.map((entry) => {
+                const rankColor =
+                  entry.rank === 1
+                    ? "text-amber-300"
+                    : entry.rank === 2
+                      ? "text-slate-200"
+                      : entry.rank === 3
+                        ? "text-amber-600"
+                        : "text-crimson-400";
+                return (
+                  <Link
+                    key={entry.userId}
+                    href={`/profile/${entry.username}`}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.03]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className={`w-7 font-mono text-sm font-black ${rankColor}`}>
+                        #{entry.rank}
+                      </span>
+                      <span className="font-semibold text-white">{entry.displayName}</span>
+                      <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                        N{entry.level}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-white/10 sm:block">
+                        <div
+                          className="h-full rounded-full bg-crimson-500"
+                          style={{ width: `${Math.min(100, entry.albumCompletionPct)}%` }}
+                        />
+                      </div>
+                      <span className="font-mono text-sm font-bold text-white">
+                        {entry.uniqueCardsCount} únicas{" "}
+                        <span className="text-xs font-normal text-slate-400">
+                          ({entry.albumCompletionPct}%)
+                        </span>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </TacticalPanel>
+        </section>
+      ) : null}
     </div>
   );
 }
