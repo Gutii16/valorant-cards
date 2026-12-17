@@ -454,8 +454,8 @@ export class DrizzlePacksRepository {
       if (collectionIds.length > 0) {
         poolCardFilters.push(
           sql`EXISTS (
-            SELECT 1 FROM ${schema.collectionCards} cc
-            WHERE cc.card_id = ${schema.cards.id}
+            SELECT 1 FROM ${schema.collectionCards}
+            WHERE ${schema.collectionCards.cardId} = ${schema.cards.id}
               AND ${inArray(schema.collectionCards.collectionId, collectionIds)}
           )`,
         );

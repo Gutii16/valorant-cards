@@ -94,11 +94,11 @@ export class DrizzleCardsRepository {
       conditions.push(
         sql`EXISTS (
           SELECT 1
-          FROM ${schema.collectionCards} cc
-          INNER JOIN ${schema.collections} col ON col.id = cc.collection_id
-          WHERE cc.card_id = ${schema.cards.id}
-            AND col.deleted_at IS NULL
-            AND col.is_active = TRUE
+          FROM ${schema.collectionCards}
+          INNER JOIN ${schema.collections} ON ${schema.collections.id} = ${schema.collectionCards.collectionId}
+          WHERE ${schema.collectionCards.cardId} = ${schema.cards.id}
+            AND ${schema.collections.deletedAt} IS NULL
+            AND ${schema.collections.isActive} = TRUE
             AND ${colMatch}
         )`,
       );
