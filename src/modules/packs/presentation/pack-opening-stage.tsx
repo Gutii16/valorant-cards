@@ -14,6 +14,14 @@ import type {
   PackOpeningResultDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 
+const PACK_ARTWORK_BY_CODE: Record<string, string> = {
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.jpg",
+};
+
 export function PackOpeningStage({
   opening,
   onClose,
@@ -117,22 +125,43 @@ export function PackOpeningStage({
         {/* Stage A: Pack Ignition & Burst */}
         {stage === "burst" ? (
           <div className="flex min-h-[380px] flex-col items-center justify-center gap-6">
-            <motion.div
-              initial={{ scale: 0.85, rotate: -3 }}
-              animate={{
-                scale: [0.92, 1.06, 0.98, 1.18],
-                rotate: [-3, 3, -4, 0],
-              }}
-              transition={{ duration: 0.9, ease: "easeInOut" }}
-              className="relative flex h-64 w-48 flex-col items-center justify-center rounded-2xl border-2 border-crimson-500/80 bg-gradient-to-br from-graphite-800 via-graphite-950 to-obsidian shadow-[0_0_70px_rgba(255,46,76,0.45)]"
-            >
-              <div className="tactical-clip flex h-20 w-20 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 font-display text-2xl font-black text-white">
-                VC
-              </div>
-              <p className="mt-4 font-display text-sm font-bold uppercase tracking-[0.2em] text-white">
-                Desplegando...
-              </p>
-            </motion.div>
+            {(() => {
+              const packArtwork =
+                PACK_ARTWORK_BY_CODE[opening.pack.code] ??
+                PACK_ARTWORK_BY_CODE[opening.pack.packType] ??
+                null;
+              return (
+                <motion.div
+                  initial={{ scale: 0.85, rotate: -3 }}
+                  animate={{
+                    scale: [0.92, 1.07, 0.98, 1.18],
+                    rotate: [-3, 3, -4, 0],
+                  }}
+                  transition={{ duration: 0.9, ease: "easeInOut" }}
+                  className="holo-sheen relative flex aspect-[4/3] w-72 flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-crimson-500/80 bg-gradient-to-br from-graphite-800 via-graphite-950 to-obsidian shadow-[0_0_80px_rgba(255,46,76,0.5)] sm:w-88"
+                >
+                  {packArtwork ? (
+                    <Image
+                      src={packArtwork}
+                      alt={opening.pack.name}
+                      fill
+                      priority
+                      sizes="360px"
+                      className="object-cover object-center"
+                    />
+                  ) : (
+                    <div className="tactical-clip flex h-20 w-20 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 font-display text-2xl font-black text-white">
+                      VC
+                    </div>
+                  )}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/60 to-transparent px-4 py-3 text-center">
+                    <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-white">
+                      Abriendo sobre...
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })()}
           </div>
         ) : (
           <>

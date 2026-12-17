@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,6 +50,21 @@ const PACK_TIER_LABELS: Record<string, string> = {
   LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
   EVENT_PACK: "Edición Especial GutaCrew",
 };
+
+const PACK_ARTWORK_FALLBACK: Record<string, string> = {
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.jpg",
+};
+
+function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "imageUrl">): string | null {
+  if (pack.imageUrl && pack.imageUrl.trim().length > 0 && !pack.imageUrl.includes("/placeholders/")) {
+    return pack.imageUrl;
+  }
+  return PACK_ARTWORK_FALLBACK[pack.code] ?? PACK_ARTWORK_FALLBACK[pack.packType] ?? null;
+}
 
 function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
@@ -431,13 +447,29 @@ export function PackShopClient({
           <div className="flex items-start gap-4">
             <div
               className={cn(
-                "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border",
+                "relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border bg-obsidian",
                 canClaimFreeNow
-                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-300"
-                  : "border-white/10 bg-obsidian text-slate-400",
+                  ? "border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.28)]"
+                  : "border-white/15 opacity-75",
               )}
             >
-              <Clock className="h-6 w-6" />
+              <Image
+                src="/packs/basic-pack.jpg"
+                alt="Sobre Táctico Básico"
+                fill
+                sizes="80px"
+                className="object-cover object-center"
+              />
+              <span
+                className={cn(
+                  "absolute right-1 bottom-1 flex h-5 w-5 items-center justify-center rounded-md border bg-obsidian/90",
+                  canClaimFreeNow
+                    ? "border-emerald-400/60 text-emerald-300"
+                    : "border-white/15 text-slate-400",
+                )}
+              >
+                <Clock className="h-3 w-3" />
+              </span>
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -653,15 +685,33 @@ export function PackShopClient({
                       )}
                     </div>
 
-                    {/* Pack Artwork Emblem */}
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-graphite-800 via-obsidian to-graphite-950">
-                      <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-crimson-500/45 bg-graphite-900 shadow-[0_0_30px_rgba(225,29,72,0.25)]">
-                        <PackageOpen className="h-8 w-8 text-crimson-400" />
-                      </div>
-                      <span className="absolute right-2.5 bottom-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                        {pack.code.replace("_PACK", "")}
-                      </span>
-                    </div>
+                    {/* Pack 3D Foil Artwork */}
+                    {(() => {
+                      const artworkUrl = resolvePackArtwork(pack);
+                      return (
+                        <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-white/10 bg-obsidian">
+                          {artworkUrl ? (
+                            <Image
+                              src={artworkUrl}
+                              alt={pack.name}
+                              fill
+                              sizes="(max-width: 768px) 92vw, (max-width: 1200px) 46vw, 30vw"
+                              className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-graphite-800 via-obsidian to-graphite-950">
+                              <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-crimson-500/45 bg-graphite-900 shadow-[0_0_30px_rgba(225,29,72,0.25)]">
+                                <PackageOpen className="h-8 w-8 text-crimson-400" />
+                              </div>
+                            </div>
+                          )}
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-obsidian/85 via-obsidian/30 to-transparent" />
+                          <span className="absolute right-2.5 bottom-2 rounded bg-obsidian/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-300 ring-1 ring-white/10 backdrop-blur-sm">
+                            {pack.code.replace("_PACK", "")}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <div>
                       <h3 className="font-display text-xl font-black uppercase tracking-wide text-white">
