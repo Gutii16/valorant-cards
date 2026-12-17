@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { Copy, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { CardCatalogItem } from "@/modules/cards/domain/types";
+import { CardArtwork } from "./card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
 
 export interface CollectibleCardProps {
@@ -77,7 +77,8 @@ export function CollectibleCard({
   const isFullBleedArtwork =
     card.category.code === "PLAYER_CARDS" ||
     card.category.code === "MAPS" ||
-    card.category.code === "SPECIAL";
+    card.category.code === "SPECIAL" ||
+    card.category.code === "GUN_BUDDIES";
 
   return (
     <motion.button
@@ -117,20 +118,14 @@ export function CollectibleCard({
           }}
         />
         {hasCustomArtwork ? (
-          <Image
+          <CardArtwork
             src={card.frontImageUrl}
             alt={card.name}
-            fill
-            unoptimized={card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
+            categoryCode={card.category.code}
+            rarityColorHex={card.rarity.colorHex}
             sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 22vw"
-            className={cn(
-              "transition-transform duration-300 group-hover:scale-105",
-              isFullBleedArtwork
-                ? card.category.code === "MAPS"
-                  ? "object-cover object-center"
-                  : "object-cover object-top"
-                : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
-            )}
+            variant="card"
+            hoverZoom
           />
         ) : (
           <div className="relative flex flex-col items-center justify-center gap-2">

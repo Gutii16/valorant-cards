@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Database, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -64,17 +65,47 @@ export default async function CollectionsPage() {
             <TacticalPanel key={col.id} className="group border-white/12 hover:border-crimson-500/40">
               <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
                 <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="crimson">{col.season}</Badge>
-                      <Badge variant="default">
-                        {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
-                      </Badge>
+                  {col.coverImageUrl ? (
+                    <div className="relative h-36 w-full overflow-hidden rounded-xl border border-white/10 bg-obsidian">
+                      <Image
+                        src={col.coverImageUrl}
+                        alt={col.name}
+                        fill
+                        unoptimized={col.coverImageUrl.startsWith("https://media.valorant-api.com/")}
+                        sizes="(max-width: 768px) 92vw, 46vw"
+                        className={
+                          col.slug === "amuletos-valorant" ||
+                          col.slug === "arsenal-mapas-rangos" ||
+                          col.slug === "tarjetas-de-agente" ||
+                          col.slug === "edicion-radiante-gutacrew"
+                            ? "object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                            : "object-contain p-3 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_8px_18px_rgba(0,0,0,0.75)]"
+                        }
+                      />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-obsidian/90 via-obsidian/35 to-transparent" />
+                      <div className="absolute top-2.5 left-2.5 flex items-center gap-2">
+                        <Badge variant="crimson">{col.season}</Badge>
+                        <Badge variant="default" className="bg-obsidian/80 backdrop-blur-sm">
+                          {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
+                        </Badge>
+                      </div>
+                      <span className="absolute right-2.5 bottom-2 rounded bg-obsidian/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200 ring-1 ring-white/10 backdrop-blur-sm">
+                        {col.totalCards} cartas
+                      </span>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-slate-300">
-                      {col.totalCards} cartas
-                    </span>
-                  </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="crimson">{col.season}</Badge>
+                        <Badge variant="default">
+                          {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
+                        </Badge>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-slate-300">
+                        {col.totalCards} cartas
+                      </span>
+                    </div>
+                  )}
 
                   <div>
                     <h2 className="font-display text-2xl font-black uppercase tracking-wide text-white transition-colors group-hover:text-crimson-300">

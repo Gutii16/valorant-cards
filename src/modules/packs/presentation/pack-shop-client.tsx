@@ -586,6 +586,9 @@ export function PackShopClient({
                         <div className="grid grid-cols-2 gap-2">
                           {voucher.allowedPackCodes.map((code) => {
                             const packMeta = packByCode.get(code);
+                            const thumbUrl = packMeta
+                              ? resolvePackArtwork(packMeta)
+                              : (PACK_ARTWORK_FALLBACK[code] ?? null);
                             const selected = chosenCode === code;
                             return (
                               <button
@@ -598,20 +601,33 @@ export function PackShopClient({
                                   }))
                                 }
                                 className={cn(
-                                  "rounded-lg border px-3 py-2 text-left transition-all cursor-pointer",
+                                  "flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer",
                                   selected
                                     ? "border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/50"
                                     : "border-white/10 bg-obsidian/70 text-slate-300 hover:border-white/25",
                                 )}
                               >
-                                <p className="truncate text-xs font-bold uppercase">
-                                  {packMeta?.name ?? code}
-                                </p>
-                                <p className="mt-0.5 text-[10px] text-slate-400">
-                                  {packMeta
-                                    ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
-                                    : "Sobre elegible"}
-                                </p>
+                                {thumbUrl ? (
+                                  <div className="relative h-10 w-12 shrink-0 overflow-hidden rounded border border-white/10 bg-obsidian">
+                                    <Image
+                                      src={thumbUrl}
+                                      alt={packMeta?.name ?? code}
+                                      fill
+                                      sizes="48px"
+                                      className="object-cover object-center"
+                                    />
+                                  </div>
+                                ) : null}
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold uppercase">
+                                    {packMeta?.name ?? code}
+                                  </p>
+                                  <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                    {packMeta
+                                      ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
+                                      : "Sobre elegible"}
+                                  </p>
+                                </div>
                               </button>
                             );
                           })}

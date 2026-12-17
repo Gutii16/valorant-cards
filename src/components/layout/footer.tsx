@@ -80,10 +80,10 @@ export async function Footer() {
 
         <div className="flex flex-col gap-1.5 border-t border-white/8 pt-4 text-[11px] leading-relaxed text-slate-500">
           <p>
-            Creado por <strong className="text-slate-300">@gutaardo16_</strong> (GutaCrew) · Código
-            abierto bajo{" "}
+            © 2026 <strong className="text-slate-300">@gutaardo16_</strong> (GutaCrew) · Software
+            privado ·{" "}
             <Link href="/legal" className="text-slate-300 underline hover:text-white">
-              Licencia MIT
+              Todos los derechos reservados
             </Link>
             . Las donaciones voluntarias por PayPal se destinan exclusivamente al dominio y hosting
             y no otorgan cartas ni ventajas.

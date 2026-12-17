@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, Sparkles } from "lucide-react";
 import type { ObsOverlayPullEvent } from "@/app/api/v1/overlay/events/route";
+import { CardArtwork } from "@/components/cards/card-artwork";
 import { cn } from "@/lib/utils";
 
 const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
@@ -164,10 +164,6 @@ export function ObsOverlayClient({
   }, [active]);
 
   const isLegendary = active?.card.rarityCode === "LEGENDARY";
-  const isFullBleed =
-    active?.card.categoryCode === "PLAYER_CARDS" ||
-    active?.card.categoryCode === "MAPS" ||
-    active?.card.categoryCode === "SPECIAL";
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-8">
@@ -221,19 +217,13 @@ export function ObsOverlayClient({
                   background: `radial-gradient(circle at 50% 45%, ${active.card.rarityColorHex}, transparent 70%)`,
                 }}
               />
-              <Image
+              <CardArtwork
                 src={active.card.frontImageUrl}
                 alt={active.card.name}
-                fill
-                unoptimized={active.card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
+                categoryCode={active.card.categoryCode}
+                rarityColorHex={active.card.rarityColorHex}
                 sizes="192px"
-                className={cn(
-                  isFullBleed
-                    ? active.card.categoryCode === "MAPS"
-                      ? "object-cover object-center"
-                      : "object-cover object-top"
-                    : "object-contain p-3 drop-shadow-[0_10px_24px_rgba(0,0,0,0.8)]",
-                )}
+                variant="overlay"
               />
               {active.wasNewDiscovery ? (
                 <span className="absolute top-2 right-2 rounded bg-emerald-500/90 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-obsidian">

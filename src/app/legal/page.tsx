@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Scale, ShieldCheck, Code2, Heart } from "lucide-react";
+import { Heart, Lock, Scale, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 
 export const metadata: Metadata = {
-  title: "Aviso Legal, Licencia Open Source y Privacidad",
+  title: "Aviso Legal, Licencia Privada y Privacidad",
   description:
-    "Licencia MIT de código abierto de @gutaardo16_, aviso legal de Riot Games (Legal Jibber Jabber), cumplimiento con Twitch y política de donaciones voluntarias.",
+    "Software privado con todos los derechos reservados de @gutaardo16_, aviso legal de Riot Games (Legal Jibber Jabber), cumplimiento con Twitch y política de donaciones voluntarias.",
 };
 
 export default function LegalPage() {
@@ -16,43 +16,38 @@ export default function LegalPage() {
       <div>
         <Badge variant="crimson">
           <Scale className="h-3 w-3" />
-          Transparencia y Cumplimiento
+          Propiedad y Cumplimiento
         </Badge>
         <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
           Aviso Legal, Licencia y Privacidad
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Información oficial sobre la propiedad del código abierto, las normas de Riot Games y
-          Twitch, y el uso de datos en VALORANT COLLECTION (@gutaardo16_ // GutaCrew).
+          Información oficial sobre la propiedad privada del software, las normas de Riot Games y
+          Twitch, y el uso de datos en VALORANT COLLECTION | GUTACREW (@gutaardo16_).
         </p>
       </div>
 
       <TacticalPanel>
         <TacticalPanelContent className="flex flex-col gap-3 p-6">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-wider text-white">
-            <Code2 className="h-5 w-5 text-crimson-400" />
-            1. Proyecto de Código Abierto — Licencia MIT (@gutaardo16_)
+            <Lock className="h-5 w-5 text-crimson-400" />
+            1. Software Privado — Todos los Derechos Reservados (@gutaardo16_)
           </h2>
           <p className="text-sm leading-relaxed text-slate-300">
-            El código fuente original de <strong>VALORANT COLLECTION</strong> es propiedad de{" "}
-            <strong className="text-white">Diego (@gutaardo16_ / GutaCrew)</strong> y se publica
-            como software libre bajo la{" "}
-            <strong className="text-crimson-300">Licencia MIT</strong>. Cualquier persona puede
-            consultar, auditar o reutilizar el código respetando el aviso de copyright y la licencia
-            original del repositorio en{" "}
-            <a
-              href="https://github.com/Gutii16/valorant-cards"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-crimson-300 underline hover:text-crimson-200"
-            >
-              github.com/Gutii16/valorant-cards
-            </a>
-            .
+            El código fuente, arquitectura, diseño, lógica, base de datos y artes propios de{" "}
+            <strong>VALORANT COLLECTION | GUTACREW</strong> son propiedad privada y exclusiva de{" "}
+            <strong className="text-white">Diego (@gutaardo16_ / GutaCrew)</strong>.{" "}
+            <strong className="text-crimson-300">Todos los derechos reservados (© 2026).</strong>
+          </p>
+          <p className="text-sm leading-relaxed text-slate-300">
+            Queda estrictamente prohibida la copia, reproducción, distribución, modificación,
+            despliegue, ingeniería inversa o uso total o parcial del código fuente o de sus
+            recursos originales sin autorización previa y por escrito de su propietario.
           </p>
           <p className="text-xs text-slate-400">
-            La licencia MIT cubre únicamente el código fuente de la aplicación web. Las imágenes,
-            nombres y recursos del universo de VALORANT pertenecen exclusivamente a Riot Games, Inc.
+            Esta reserva de derechos aplica exclusivamente al software y artes originales creados
+            para la plataforma. Las imágenes, nombres y recursos del universo de VALORANT pertenecen
+            exclusivamente a Riot Games, Inc.
           </p>
         </TacticalPanelContent>
       </TacticalPanel>
@@ -97,13 +92,15 @@ export default function LegalPage() {
             <li>
               <strong>Donaciones Voluntarias (PayPal):</strong> Si decides apoyar voluntariamente el
               coste del dominio y hosting mediante el enlace de PayPal, tu aportación es una
-              donación sin contraprestación. <strong>No otorga cartas, sobres, Gutocoins ni
-              ventajas</strong> en el álbum ni en el ranking.
+              donación sin contraprestación.{" "}
+              <strong>No otorga cartas, sobres, Gutocoins ni ventajas</strong> en el álbum ni en el
+              ranking.
             </li>
             <li>
-              <strong>Privacidad mínima:</strong> Solo almacenamos tu identificador numérico de
-              Twitch, tu nombre de usuario y tu avatar público para asociar tu álbum. Puedes cerrar
-              todas tus sesiones en cualquier momento desde{" "}
+              <strong>Privacidad y Eliminación de Cuenta:</strong> Solo almacenamos tu identificador
+              numérico de Twitch, tu nombre de usuario y tu avatar público para asociar tu álbum.
+              Puedes cerrar sesiones o eliminar definitivamente tu perfil y tus datos en cualquier
+              momento desde{" "}
               <Link href="/profile" className="text-crimson-300 underline hover:text-crimson-200">
                 tu perfil
               </Link>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
+import { CardArtwork } from "@/components/cards/card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,8 @@ export function PackOpeningStage({
                 const isFullBleedArtwork =
                   item.card.categoryCode === "PLAYER_CARDS" ||
                   item.card.categoryCode === "MAPS" ||
-                  item.card.categoryCode === "SPECIAL";
+                  item.card.categoryCode === "SPECIAL" ||
+                  item.card.categoryCode === "GUN_BUDDIES";
 
                 return (
                   <motion.div
@@ -259,19 +261,13 @@ export function PackOpeningStage({
                             }}
                           />
                           {hasCustomArtwork ? (
-                            <Image
+                            <CardArtwork
                               src={item.card.frontImageUrl}
                               alt={item.card.name}
-                              fill
-                              unoptimized={item.card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
+                              categoryCode={item.card.categoryCode}
+                              rarityColorHex={item.card.rarityColorHex}
                               sizes="(max-width: 640px) 45vw, 22vw"
-                              className={cn(
-                                isFullBleedArtwork
-                                  ? item.card.categoryCode === "MAPS"
-                                    ? "object-cover object-center"
-                                    : "object-cover object-top"
-                                  : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
-                              )}
+                              variant="card"
                             />
                           ) : (
                             <>

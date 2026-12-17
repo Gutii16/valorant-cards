@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CollectionSlotItem } from "@/modules/collections/domain/types";
+import { CardArtwork } from "./card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
 
 export function CardInspectModal({
@@ -36,7 +36,8 @@ export function CardInspectModal({
   const isFullBleedArtwork =
     card.category.code === "PLAYER_CARDS" ||
     card.category.code === "MAPS" ||
-    card.category.code === "SPECIAL";
+    card.category.code === "SPECIAL" ||
+    card.category.code === "GUN_BUDDIES";
 
   return (
     <Dialog.Root open={Boolean(entry)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -121,19 +122,13 @@ export function CardInspectModal({
                         }}
                       />
                       {hasCustomArtwork ? (
-                        <Image
+                        <CardArtwork
                           src={card.frontImageUrl}
                           alt={card.name}
-                          fill
-                          unoptimized={card.frontImageUrl.startsWith("https://media.valorant-api.com/")}
+                          categoryCode={card.category.code}
+                          rarityColorHex={card.rarity.colorHex}
                           sizes="260px"
-                          className={cn(
-                            isFullBleedArtwork
-                              ? card.category.code === "MAPS"
-                                ? "object-cover object-center"
-                                : "object-cover object-top"
-                              : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
-                          )}
+                          variant="modal"
                         />
                       ) : (
                         <div className="relative flex flex-col items-center gap-3">
