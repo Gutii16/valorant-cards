@@ -35,7 +35,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `PATCH` | `/api/v1/users/me/preferences` | `USER` | Actualiza `isProfilePublic` y `bio` (<= 300 chars). |
+| `PATCH` | `/api/v1/users/me/preferences` | `USER` | Actualiza `isProfilePublic`, `bio`, `favoriteAgent`, `favoriteRole` y `collectorTitle` (avatar y nickname siempre sincronizados con Twitch). |
 | `DELETE` | `/api/v1/users/me` | `USER` | Eliminación definitiva de cuenta propia y datos asociados (GDPR; bloqueada para `ADMIN` para evitar auto-lockout). |
 | `GET` | `/api/v1/profiles/[username]` | Pública* | Perfil público y estadísticas (`403` si es privado y no es dueño ni `ADMIN`). |
 
@@ -75,7 +75,8 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/trades/[id]/reject` | `USER` | Rechaza oferta y libera escrow (solo destinatario). |
 | `POST` | `/api/v1/trades/[id]/cancel` | `USER` | Cancela oferta y libera escrow (solo creador). |
 | `GET` | `/api/v1/leaderboard` | Pública | 5 clasificaciones (`unique_cards`, `completion_pct`, `legendaries`, `completed_collections`, `level`). |
-| `GET` | `/api/v1/achievements` | `USER` | Catálogo de logros y progreso actual del usuario. |
+| `GET` | `/api/v1/achievements` | `USER` | Catálogo de los 27 logros y progreso en vivo del usuario. |
+| `POST` | `/api/v1/achievements/sync` | `USER` | Comprueba y desbloquea idempotentemente logros pendientes acreditando sus Gutocoins y XP. |
 | `GET` | `/api/v1/events` | Pública* | Eventos temporales (`UPCOMING`, `LIVE`, `ENDED`) y recompensas. |
 | `POST` | `/api/v1/events/[id]/claim` | `USER` | **(Idempotency-Key)** Reclamo atómico de recompensa de evento. |
 

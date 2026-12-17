@@ -44,6 +44,9 @@ function makeAuthContext(overrides?: Partial<AuthContext["user"]>): AuthContext 
       displayName: "GutaFan",
       avatarUrl: null,
       bio: "",
+      favoriteAgent: "",
+      favoriteRole: "",
+      collectorTitle: "",
       isProfilePublic: true,
       level: 2,
       xp: 120,
@@ -251,6 +254,9 @@ describe("Server-side RBAC guards & Anti-IDOR profiles", () => {
       displayName: "SecretPlayer",
       avatarUrl: null,
       bio: "Top secret",
+      favoriteAgent: "Jett",
+      favoriteRole: "Duelista",
+      collectorTitle: "Main Jett",
       isProfilePublic: false,
       level: 5,
       xp: 1200,
@@ -269,7 +275,13 @@ describe("Server-side RBAC guards & Anti-IDOR profiles", () => {
       findProfileByUsername: vi.fn().mockImplementation(async (name: string) =>
         name.toLowerCase() === "secretplayer" ? privateStored : null,
       ),
-      updatePreferences: vi.fn().mockResolvedValue({ isProfilePublic: false, bio: "Updated" }),
+      updatePreferences: vi.fn().mockResolvedValue({
+        isProfilePublic: false,
+        bio: "Updated",
+        favoriteAgent: "Jett",
+        favoriteRole: "Duelista",
+        collectorTitle: "Cazador de Legendarias",
+      }),
     };
 
     // Anonymous blocked
@@ -303,13 +315,25 @@ describe("Server-side RBAC guards & Anti-IDOR profiles", () => {
     // Non-existent returns 404
     await expect(getVisibleProfileByUsername("nobody", null, repo)).rejects.toThrow(NotFoundError);
 
-    // Preferences update validation
+    // Preferences update validation (avatarUrl & nickname cannot be overridden by client)
     await expect(updateOwnPreferences("owner-1", {}, repo)).rejects.toThrow();
     const updated = await updateOwnPreferences(
       "owner-1",
-      { isProfilePublic: false, bio: "Updated" },
+      {
+        isProfilePublic: false,
+        bio: "Updated",
+        favoriteAgent: "Jett",
+        favoriteRole: "Duelista",
+        collectorTitle: "Cazador de Legendarias",
+      },
       repo,
     );
-    expect(updated).toEqual({ isProfilePublic: false, bio: "Updated" });
+    expect(updated).toEqual({
+      isProfilePublic: false,
+      bio: "Updated",
+      favoriteAgent: "Jett",
+      favoriteRole: "Duelista",
+      collectorTitle: "Cazador de Legendarias",
+    });
   });
 });

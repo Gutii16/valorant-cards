@@ -1,8 +1,10 @@
 export const ACHIEVEMENT_RULE_TYPES = [
   "UNIQUE_CARDS_COUNT",
   "LEGENDARY_CARDS_COUNT",
+  "PACKS_OPENED_COUNT",
   "COMPLETED_COLLECTIONS_COUNT",
   "COMPLETE_CATEGORY",
+  "LEVEL_REACHED",
 ] as const;
 
 export type AchievementRuleType = (typeof ACHIEVEMENT_RULE_TYPES)[number];
@@ -14,6 +16,8 @@ export interface AchievementRuleEvaluationInput {
     uniqueCardsCount: number;
     legendaryCardsCount: number;
     completedCollectionsCount: number;
+    packsOpenedCount?: number;
+    level?: number;
   };
   categoryProgress: Record<string, { owned: number; total: number }>;
 }
@@ -62,9 +66,27 @@ export function evaluateAchievementRule(
         isCompleted: progress >= target,
       };
     }
+    case "PACKS_OPENED_COUNT": {
+      const target = Math.max(1, Number(cfg.threshold ?? 1));
+      const progress = Math.max(0, input.stats.packsOpenedCount ?? 0);
+      return {
+        progressValue: Math.min(progress, target),
+        targetValue: target,
+        isCompleted: progress >= target,
+      };
+    }
     case "COMPLETED_COLLECTIONS_COUNT": {
       const target = Math.max(1, Number(cfg.threshold ?? 1));
       const progress = Math.max(0, input.stats.completedCollectionsCount);
+      return {
+        progressValue: Math.min(progress, target),
+        targetValue: target,
+        isCompleted: progress >= target,
+      };
+    }
+    case "LEVEL_REACHED": {
+      const target = Math.max(1, Number(cfg.threshold ?? 1));
+      const progress = Math.max(1, input.stats.level ?? 1);
       return {
         progressValue: Math.min(progress, target),
         targetValue: target,

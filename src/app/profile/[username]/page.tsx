@@ -1,16 +1,33 @@
 import Link from "next/link";
-import { Calendar, Lock, Settings, Sparkles, UserX } from "lucide-react";
+import {
+  Award,
+  Calendar,
+  CheckCircle2,
+  Crosshair,
+  Lock,
+  Settings,
+  Sparkles,
+  Tv,
+  UserX,
+} from "lucide-react";
+import { EmptyState } from "@/components/feedback/states";
+import { TwitchAvatar } from "@/components/shared/twitch-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
-import { EmptyState } from "@/components/feedback/states";
+import {
+  TacticalPanel,
+  TacticalPanelContent,
+  TacticalPanelHeader,
+} from "@/components/ui/tactical-panel";
 import { ForbiddenError, NotFoundError } from "@/lib/http/errors";
+import type { UserAchievementDto } from "@/modules/achievements/domain/types";
+import { listUserAchievements } from "@/modules/achievements/infrastructure/achievements.repository";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 import { getVisibleProfileByUsername } from "@/modules/users/application/profile.service";
 import type { PublicProfileDto } from "@/modules/users/domain/profile";
 
 type ProfileLoadResult =
-  | { status: "ok"; profile: PublicProfileDto }
+  | { status: "ok"; profile: PublicProfileDto; achievements: UserAchievementDto[] }
   | { status: "private" }
   | { status: "not_found" }
   | { status: "unavailable" };
@@ -19,7 +36,8 @@ async function loadProfile(username: string): Promise<ProfileLoadResult> {
   const viewer = await getCurrentAuthContext();
   try {
     const profile = await getVisibleProfileByUsername(username, viewer);
-    return { status: "ok", profile };
+    const achievements = await listUserAchievements(profile.id);
+    return { status: "ok", profile, achievements };
   } catch (error) {
     if (error instanceof ForbiddenError) {
       return { status: "private" };
@@ -85,16 +103,19 @@ export default async function PublicProfilePage({
     );
   }
 
-  const { profile } = result;
+  const { profile, achievements } = result;
+  const unlockedAchievements = achievements.filter((a) => a.unlockedAt !== null);
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
       <TacticalPanel className="border-crimson-500/30">
         <TacticalPanelContent className="flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="tactical-clip flex h-16 w-16 shrink-0 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 font-display text-2xl font-black text-white">
-              {profile.displayName.slice(0, 2).toUpperCase()}
-            </div>
+            <TwitchAvatar
+              avatarUrl={profile.avatarUrl}
+              displayName={profile.displayName}
+              size="xl"
+            />
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-2xl font-black uppercase tracking-wide text-white">
@@ -102,8 +123,24 @@ export default async function PublicProfilePage({
                 </h1>
                 <Badge variant="crimson">Nivel {profile.level}</Badge>
                 {!profile.isProfilePublic ? <Badge variant="default">Privado</Badge> : null}
+                {profile.favoriteAgent ? (
+                  <Badge variant="default">
+                    <Crosshair className="h-3 w-3 text-crimson-400" />
+                    Main {profile.favoriteAgent}
+                  </Badge>
+                ) : null}
+                {profile.favoriteRole ? (
+                  <Badge variant="rare">{profile.favoriteRole}</Badge>
+                ) : null}
               </div>
-              <p className="mt-1 font-mono text-xs text-slate-400">@{profile.username}</p>
+              <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-purple-300">
+                <Tv className="h-3 w-3" />@{profile.username}
+              </p>
+              {profile.collectorTitle ? (
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  {profile.collectorTitle}
+                </p>
+              ) : null}
               {profile.bio ? (
                 <p className="mt-2 max-w-xl text-sm text-slate-300">{profile.bio}</p>
               ) : null}
@@ -118,7 +155,7 @@ export default async function PublicProfilePage({
             <Button asChild variant="secondary" size="sm">
               <Link href="/profile">
                 <Settings className="h-3.5 w-3.5" />
-                Configurar mi perfil
+                Editar mi perfil
               </Link>
             </Button>
           ) : null}
@@ -145,6 +182,48 @@ export default async function PublicProfilePage({
           </TacticalPanel>
         ))}
       </div>
+
+      {/* Unlocked Achievements Showcase */}
+      <TacticalPanel>
+        <TacticalPanelHeader className="flex-row items-center justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-wider text-white">
+              <Award className="h-5 w-5 text-crimson-400" />
+              Logros Desbloqueados
+            </h2>
+            <p className="text-xs text-slate-400">
+              Insignias conseguidas en VALORANT COLLECTION | GUTACREW.
+            </p>
+          </div>
+          <Badge variant="crimson">
+            {unlockedAchievements.length} / {achievements.length}
+          </Badge>
+        </TacticalPanelHeader>
+        <TacticalPanelContent>
+          {unlockedAchievements.length === 0 ? (
+            <p className="text-xs text-slate-400">
+              Este coleccionista todavía no ha desbloqueado logros.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {unlockedAchievements.map((ach) => (
+                <div
+                  key={ach.id}
+                  className="flex flex-col justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-950/20 p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-display text-sm font-bold uppercase text-white">
+                      {ach.name}
+                    </p>
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  </div>
+                  <p className="text-xs text-slate-400">{ach.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </TacticalPanelContent>
+      </TacticalPanel>
     </div>
   );
 }

@@ -72,11 +72,13 @@ describe("P2P Trade escrow, lock ordering & validation", () => {
 });
 
 describe("Achievements, Temporal Events & Leaderboard rules", () => {
-  it("evaluates all 4 achievement rule types accurately", () => {
+  it("evaluates all 6 achievement rule types accurately", () => {
     const baseStats = {
       uniqueCardsCount: 100,
       legendaryCardsCount: 2,
       completedCollectionsCount: 1,
+      packsOpenedCount: 25,
+      level: 10,
     };
 
     expect(
@@ -91,11 +93,11 @@ describe("Achievements, Temporal Events & Leaderboard rules", () => {
     expect(
       evaluateAchievementRule({
         ruleType: "UNIQUE_CARDS_COUNT",
-        ruleConfig: { threshold: 500 },
+        ruleConfig: { threshold: 450 },
         stats: baseStats,
         categoryProgress: {},
       }),
-    ).toEqual({ progressValue: 100, targetValue: 500, isCompleted: false });
+    ).toEqual({ progressValue: 100, targetValue: 450, isCompleted: false });
 
     expect(
       evaluateAchievementRule({
@@ -105,6 +107,24 @@ describe("Achievements, Temporal Events & Leaderboard rules", () => {
         categoryProgress: {},
       }).isCompleted,
     ).toBe(true);
+
+    expect(
+      evaluateAchievementRule({
+        ruleType: "PACKS_OPENED_COUNT",
+        ruleConfig: { threshold: 25 },
+        stats: baseStats,
+        categoryProgress: {},
+      }),
+    ).toEqual({ progressValue: 25, targetValue: 25, isCompleted: true });
+
+    expect(
+      evaluateAchievementRule({
+        ruleType: "LEVEL_REACHED",
+        ruleConfig: { threshold: 25 },
+        stats: baseStats,
+        categoryProgress: {},
+      }),
+    ).toEqual({ progressValue: 10, targetValue: 25, isCompleted: false });
 
     expect(
       evaluateAchievementRule({

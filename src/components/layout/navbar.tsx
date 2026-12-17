@@ -17,9 +17,9 @@ import {
   ShieldAlert,
   Trophy,
   Tv,
-  User,
   X,
 } from "lucide-react";
+import { TwitchAvatar } from "@/components/shared/twitch-avatar";
 import { Button } from "@/components/ui/button";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
@@ -124,9 +124,14 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 </Button>
               ) : null}
 
-              <Button asChild size="sm" variant="ghost" className="border border-white/10">
+              <Button asChild size="sm" variant="ghost" className="border border-white/10 pl-1.5">
                 <Link href="/profile">
-                  <User className="h-3.5 w-3.5 text-crimson-400" />
+                  <TwitchAvatar
+                    avatarUrl={user.avatarUrl}
+                    displayName={user.displayName}
+                    size="xs"
+                    className="rounded-md"
+                  />
                   <span className="max-w-[110px] truncate">{user.displayName}</span>
                   <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                     N{user.level}
@@ -202,7 +207,13 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 {user ? (
                   <>
                     <div className="flex items-center justify-between rounded-md border border-white/10 bg-obsidian/70 px-3 py-2 text-xs">
-                      <span className="font-semibold text-white">
+                      <span className="flex items-center gap-2 font-semibold text-white">
+                        <TwitchAvatar
+                          avatarUrl={user.avatarUrl}
+                          displayName={user.displayName}
+                          size="xs"
+                          className="rounded-md"
+                        />
                         {user.displayName} (Nivel {user.level})
                       </span>
                       <span className="font-mono font-bold text-crimson-300">

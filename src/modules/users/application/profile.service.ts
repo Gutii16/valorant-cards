@@ -5,6 +5,7 @@ import {
   canViewUserProfile,
   updateProfilePreferencesSchema,
   type PublicProfileDto,
+  type UpdatedProfilePreferences,
 } from "@/modules/users/domain/profile";
 import {
   usersRepository,
@@ -28,10 +29,14 @@ export async function getVisibleProfileByUsername(
   const levelInfo = computeLevelFromXp(stored.xp);
 
   return {
+    id: stored.id,
     username: stored.username,
     displayName: stored.displayName,
     avatarUrl: stored.avatarUrl,
     bio: stored.bio,
+    favoriteAgent: stored.favoriteAgent,
+    favoriteRole: stored.favoriteRole,
+    collectorTitle: stored.collectorTitle,
     isProfilePublic: stored.isProfilePublic,
     isOwner: viewer?.user.id === stored.id,
     joinedAt: stored.createdAt.toISOString(),
@@ -57,7 +62,7 @@ export async function updateOwnPreferences(
   userId: string,
   rawPayload: unknown,
   repo: UsersRepository = usersRepository,
-): Promise<{ isProfilePublic: boolean; bio: string }> {
+): Promise<UpdatedProfilePreferences> {
   const input = updateProfilePreferencesSchema.parse(rawPayload);
   const updated = await repo.updatePreferences(userId, input);
   if (!updated) {

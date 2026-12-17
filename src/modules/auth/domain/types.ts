@@ -15,6 +15,9 @@ export interface SessionUser {
   displayName: string;
   avatarUrl: string | null;
   bio: string;
+  favoriteAgent: string;
+  favoriteRole: string;
+  collectorTitle: string;
   isProfilePublic: boolean;
   level: number;
   xp: number;

@@ -1,17 +1,86 @@
 import { z } from "zod";
 import { isAdmin, type AuthContext } from "@/modules/auth/domain/types";
 
+export const VALORANT_AGENT_OPTIONS = [
+  "",
+  "Astra",
+  "Breach",
+  "Brimstone",
+  "Chamber",
+  "Clove",
+  "Cypher",
+  "Deadlock",
+  "Fade",
+  "Gekko",
+  "Harbor",
+  "Iso",
+  "Jett",
+  "KAY/O",
+  "Killjoy",
+  "Neon",
+  "Omen",
+  "Phoenix",
+  "Raze",
+  "Reyna",
+  "Sage",
+  "Skye",
+  "Sova",
+  "Tejo",
+  "Veto",
+  "Viper",
+  "Vyse",
+  "Waylay",
+  "Yoru",
+] as const;
+
+export const VALORANT_ROLE_OPTIONS = [
+  "",
+  "Duelista",
+  "Iniciador",
+  "Controlador",
+  "Centinela",
+  "Flex",
+] as const;
+
 export const updateProfilePreferencesSchema = z
   .object({
     isProfilePublic: z.boolean().optional(),
     bio: z.string().trim().max(300, "La biografía no puede superar los 300 caracteres").optional(),
+    favoriteAgent: z
+      .string()
+      .trim()
+      .max(40, "El agente favorito no puede superar 40 caracteres")
+      .optional(),
+    favoriteRole: z
+      .enum(VALORANT_ROLE_OPTIONS, {
+        error: "Rol no válido (Duelista, Iniciador, Controlador, Centinela o Flex)",
+      })
+      .optional(),
+    collectorTitle: z
+      .string()
+      .trim()
+      .max(48, "El título de coleccionista no puede superar los 48 caracteres")
+      .optional(),
   })
   .refine(
-    (data) => data.isProfilePublic !== undefined || data.bio !== undefined,
+    (data) =>
+      data.isProfilePublic !== undefined ||
+      data.bio !== undefined ||
+      data.favoriteAgent !== undefined ||
+      data.favoriteRole !== undefined ||
+      data.collectorTitle !== undefined,
     "Debe enviarse al menos un campo para actualizar",
   );
 
 export type UpdateProfilePreferencesInput = z.infer<typeof updateProfilePreferencesSchema>;
+
+export interface UpdatedProfilePreferences {
+  isProfilePublic: boolean;
+  bio: string;
+  favoriteAgent: string;
+  favoriteRole: string;
+  collectorTitle: string;
+}
 
 export interface StoredUserProfile {
   id: string;
@@ -19,6 +88,9 @@ export interface StoredUserProfile {
   displayName: string;
   avatarUrl: string | null;
   bio: string;
+  favoriteAgent: string;
+  favoriteRole: string;
+  collectorTitle: string;
   isProfilePublic: boolean;
   level: number;
   xp: number;
@@ -34,10 +106,14 @@ export interface StoredUserProfile {
 }
 
 export interface PublicProfileDto {
+  id: string;
   username: string;
   displayName: string;
   avatarUrl: string | null;
   bio: string;
+  favoriteAgent: string;
+  favoriteRole: string;
+  collectorTitle: string;
   isProfilePublic: boolean;
   isOwner: boolean;
   joinedAt: string;

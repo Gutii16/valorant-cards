@@ -2,11 +2,31 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, Globe, Laptop, LogOut, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { TacticalPanel, TacticalPanelContent, TacticalPanelHeader } from "@/components/ui/tactical-panel";
-import { Badge } from "@/components/ui/badge";
+import {
+  Check,
+  Eye,
+  EyeOff,
+  Globe,
+  Laptop,
+  Lock,
+  LogOut,
+  RefreshCw,
+  Trash2,
+  Tv,
+} from "lucide-react";
 import { ErrorBanner } from "@/components/feedback/states";
+import { TwitchAvatar } from "@/components/shared/twitch-avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  TacticalPanel,
+  TacticalPanelContent,
+  TacticalPanelHeader,
+} from "@/components/ui/tactical-panel";
+import {
+  VALORANT_AGENT_OPTIONS,
+  VALORANT_ROLE_OPTIONS,
+} from "@/modules/users/domain/profile";
 
 interface SessionItem {
   id: string;
@@ -18,17 +38,32 @@ interface SessionItem {
 }
 
 export function ProfileSettingsClient({
+  twitchIdentity,
   initialIsPublic,
   initialBio,
+  initialFavoriteAgent,
+  initialFavoriteRole,
+  initialCollectorTitle,
   initialSessions,
 }: {
+  twitchIdentity: {
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
   initialIsPublic: boolean;
   initialBio: string;
+  initialFavoriteAgent: string;
+  initialFavoriteRole: string;
+  initialCollectorTitle: string;
   initialSessions: SessionItem[];
 }) {
   const router = useRouter();
   const [isProfilePublic, setIsProfilePublic] = React.useState(initialIsPublic);
   const [bio, setBio] = React.useState(initialBio);
+  const [favoriteAgent, setFavoriteAgent] = React.useState(initialFavoriteAgent);
+  const [favoriteRole, setFavoriteRole] = React.useState(initialFavoriteRole);
+  const [collectorTitle, setCollectorTitle] = React.useState(initialCollectorTitle);
   const [saving, setSaving] = React.useState(false);
   const [savedOk, setSavedOk] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -72,7 +107,13 @@ export function ProfileSettingsClient({
       const res = await fetch("/api/v1/users/me/preferences", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isProfilePublic, bio }),
+        body: JSON.stringify({
+          isProfilePublic,
+          bio,
+          favoriteAgent,
+          favoriteRole,
+          collectorTitle,
+        }),
       });
 
       if (!res.ok) {
@@ -123,19 +164,139 @@ export function ProfileSettingsClient({
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <TacticalPanel className="lg:col-span-6">
+      <TacticalPanel className="lg:col-span-7">
         <TacticalPanelHeader>
           <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-            Privacidad y Perfil Público
+            Editar Perfil de Coleccionista
           </h2>
           <p className="text-xs text-slate-400">
-            Controla si otros miembros de la comunidad pueden consultar tus estadísticas y perfil.
+            Personaliza tu perfil público. Tu foto de perfil y tu nickname se sincronizan siempre con
+            tu cuenta de Twitch.
           </p>
         </TacticalPanelHeader>
         <TacticalPanelContent>
           <form onSubmit={handleSavePreferences} className="flex flex-col gap-5">
             {error ? <ErrorBanner message={error} /> : null}
 
+            {/* Locked Twitch Identity Block */}
+            <div className="flex flex-col justify-between gap-4 rounded-lg border border-purple-500/30 bg-purple-950/20 p-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3.5">
+                <TwitchAvatar
+                  avatarUrl={twitchIdentity.avatarUrl}
+                  displayName={twitchIdentity.displayName}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate font-display text-base font-bold uppercase text-white">
+                      {twitchIdentity.displayName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-200 ring-1 ring-purple-400/35">
+                      <Lock className="h-2.5 w-2.5" />
+                      Twitch
+                    </span>
+                  </div>
+                  <p className="font-mono text-xs text-slate-400">@{twitchIdentity.username}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Avatar y nickname sincronizados automáticamente con Twitch (no editables aquí).
+                  </p>
+                </div>
+              </div>
+
+              <Button asChild type="button" size="sm" variant="secondary" className="shrink-0">
+                <a href="/api/v1/auth/twitch?next=%2Fprofile">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Actualizar de Twitch
+                </a>
+              </Button>
+            </div>
+
+            {/* Editable Collector Title */}
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="collector-title"
+                className="text-xs font-semibold uppercase tracking-wider text-slate-300"
+              >
+                Título o lema de perfil ({collectorTitle.length}/48)
+              </label>
+              <input
+                id="collector-title"
+                type="text"
+                maxLength={48}
+                value={collectorTitle}
+                onChange={(e) => setCollectorTitle(e.target.value)}
+                placeholder="Ej. Main Jett · Cazador de Legendarias"
+                className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500/70"
+              />
+            </div>
+
+            {/* Editable Favorite VALORANT Agent & Role */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="favorite-agent"
+                  className="text-xs font-semibold uppercase tracking-wider text-slate-300"
+                >
+                  Agente favorito de VALORANT
+                </label>
+                <select
+                  id="favorite-agent"
+                  value={favoriteAgent}
+                  onChange={(e) => setFavoriteAgent(e.target.value)}
+                  className="h-10 w-full rounded-md border border-white/15 bg-obsidian px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500/70"
+                >
+                  <option value="">Sin especificar</option>
+                  {VALORANT_AGENT_OPTIONS.filter(Boolean).map((agent) => (
+                    <option key={agent} value={agent}>
+                      {agent}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="favorite-role"
+                  className="text-xs font-semibold uppercase tracking-wider text-slate-300"
+                >
+                  Rol principal
+                </label>
+                <select
+                  id="favorite-role"
+                  value={favoriteRole}
+                  onChange={(e) => setFavoriteRole(e.target.value)}
+                  className="h-10 w-full rounded-md border border-white/15 bg-obsidian px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500/70"
+                >
+                  <option value="">Sin especificar</option>
+                  {VALORANT_ROLE_OPTIONS.filter(Boolean).map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Editable Bio */}
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="profile-bio"
+                className="text-xs font-semibold uppercase tracking-wider text-slate-300"
+              >
+                Biografía de coleccionista ({bio.length}/300)
+              </label>
+              <textarea
+                id="profile-bio"
+                rows={3}
+                maxLength={300}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Ej. Buscando cartas Legendarias de Agentes e intercambiando duplicados en GutaCrew..."
+                className="w-full rounded-md border border-white/15 bg-obsidian/80 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500/70"
+              />
+            </div>
+
+            {/* Public/Private Visibility Toggle */}
             <div className="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-obsidian/70 p-4">
               <div className="flex items-start gap-3">
                 {isProfilePublic ? (
@@ -149,7 +310,7 @@ export function ProfileSettingsClient({
                   </p>
                   <p className="mt-0.5 text-xs text-slate-400">
                     {isProfilePublic
-                      ? "Cualquier visitante puede ver tus estadísticas en tu enlace público."
+                      ? "Cualquier miembro puede ver tu perfil, agente favorito, logros y estadísticas."
                       : "Solo tú y la administración podéis acceder a tu página de perfil."}
                   </p>
                 </div>
@@ -166,32 +327,14 @@ export function ProfileSettingsClient({
               </Button>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="profile-bio"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-300"
-              >
-                Biografía de coleccionista ({bio.length}/300)
-              </label>
-              <textarea
-                id="profile-bio"
-                rows={3}
-                maxLength={300}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Ej. Buscando cartas Legendarias de la Temporada 01 en GutaCrew..."
-                className="w-full rounded-md border border-white/15 bg-obsidian/80 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500/70"
-              />
-            </div>
-
             <div className="flex items-center gap-3">
               <Button type="submit" disabled={saving}>
-                {saving ? "Guardando..." : "Guardar preferencias"}
+                {saving ? "Guardando..." : "Guardar perfil"}
               </Button>
               {savedOk ? (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
                   <Check className="h-4 w-4" />
-                  Cambios guardados
+                  Perfil actualizado
                 </span>
               ) : null}
             </div>
@@ -199,7 +342,7 @@ export function ProfileSettingsClient({
         </TacticalPanelContent>
       </TacticalPanel>
 
-      <TacticalPanel className="lg:col-span-6">
+      <TacticalPanel className="lg:col-span-5">
         <TacticalPanelHeader className="flex-row items-center justify-between">
           <div>
             <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
@@ -252,6 +395,17 @@ export function ProfileSettingsClient({
               ) : null}
             </div>
           ))}
+
+          <div className="mt-2 rounded-lg border border-white/8 bg-obsidian/50 p-3 text-[11px] text-slate-400">
+            <p className="flex items-center gap-1.5 font-semibold text-slate-300">
+              <Tv className="h-3.5 w-3.5 text-purple-400" />
+              ¿Cambiaste tu foto o nick en Twitch?
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Pulsa <strong>Actualizar de Twitch</strong> para sincronizar inmediatamente tu nuevo
+              avatar y nombre visible sin perder ninguna carta.
+            </p>
+          </div>
         </TacticalPanelContent>
       </TacticalPanel>
 

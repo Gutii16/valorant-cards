@@ -18,49 +18,28 @@ export interface UnlockedAchievementSummary {
   rewardXp: number;
 }
 
-/**
- * Evaluates all active achievements inside an open SQL transaction.
- * Idempotently unlocks completed achievements and grants Gutocoins/XP rewards once.
- */
-export async function evaluateUserAchievementsTx(
-  tx: DbTx,
+async function fetchCategoryProgress(
+  executor: Pick<AppDatabase, "execute"> | Pick<DbTx, "execute">,
   userId: string,
-): Promise<UnlockedAchievementSummary[]> {
-  const [activeAchievements, existingRows, statsRows, categoryRows] = await Promise.all([
-    tx
-      .select()
-      .from(schema.achievements)
-      .where(and(eq(schema.achievements.isActive, true), isNull(schema.achievements.deletedAt))),
-    tx
-      .select()
-      .from(schema.userAchievements)
-      .where(eq(schema.userAchievements.userId, userId)),
-    tx
-      .select()
-      .from(schema.userStats)
-      .where(eq(schema.userStats.userId, userId))
-      .limit(1),
-    tx.execute<{ category_code: string; total_cards: number; owned_cards: number }>(sql`
-      SELECT
-        cc.code AS category_code,
-        COUNT(c.id)::int AS total_cards,
-        COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0)::int AS owned_cards
-      FROM public.card_categories cc
-      INNER JOIN public.cards c ON c.category_id = cc.id
-      LEFT JOIN public.user_inventory ui
-        ON ui.card_id = c.id AND ui.user_id = ${userId}::uuid
-      WHERE cc.is_active = TRUE
-        AND c.is_active = TRUE
-        AND c.deleted_at IS NULL
-      GROUP BY cc.code
-    `),
-  ]);
-
-  const stats = statsRows[0] ?? {
-    uniqueCardsCount: 0,
-    legendaryCardsCount: 0,
-    completedCollectionsCount: 0,
-  };
+): Promise<Record<string, { owned: number; total: number }>> {
+  const categoryRows = await executor.execute<{
+    category_code: string;
+    total_cards: number;
+    owned_cards: number;
+  }>(sql`
+    SELECT
+      cc.code AS category_code,
+      COUNT(c.id)::int AS total_cards,
+      COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0)::int AS owned_cards
+    FROM public.card_categories cc
+    INNER JOIN public.cards c ON c.category_id = cc.id
+    LEFT JOIN public.user_inventory ui
+      ON ui.card_id = c.id AND ui.user_id = ${userId}::uuid
+    WHERE cc.is_active = TRUE
+      AND c.is_active = TRUE
+      AND c.deleted_at IS NULL
+    GROUP BY cc.code
+  `);
 
   const categoryProgress: Record<string, { owned: number; total: number }> = {};
   for (const row of categoryRows) {
@@ -69,6 +48,47 @@ export async function evaluateUserAchievementsTx(
       total: row.total_cards,
     };
   }
+  return categoryProgress;
+}
+
+/**
+ * Evaluates all active achievements inside an open SQL transaction.
+ * Idempotently unlocks completed achievements and grants Gutocoins/XP rewards once.
+ */
+export async function evaluateUserAchievementsTx(
+  tx: DbTx,
+  userId: string,
+): Promise<UnlockedAchievementSummary[]> {
+  const [activeAchievements, existingRows, statsRows, userLevelRows, categoryProgress] =
+    await Promise.all([
+      tx
+        .select()
+        .from(schema.achievements)
+        .where(and(eq(schema.achievements.isActive, true), isNull(schema.achievements.deletedAt))),
+      tx
+        .select()
+        .from(schema.userAchievements)
+        .where(eq(schema.userAchievements.userId, userId)),
+      tx
+        .select()
+        .from(schema.userStats)
+        .where(eq(schema.userStats.userId, userId))
+        .limit(1),
+      tx
+        .select({ level: schema.users.level })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId))
+        .limit(1),
+      fetchCategoryProgress(tx, userId),
+    ]);
+
+  const stats = statsRows[0] ?? {
+    uniqueCardsCount: 0,
+    legendaryCardsCount: 0,
+    completedCollectionsCount: 0,
+    packsOpenedCount: 0,
+  };
+  const currentLevel = userLevelRows[0]?.level ?? 1;
 
   const existingMap = new Map(existingRows.map((row) => [row.achievementId, row]));
   const newlyUnlocked: UnlockedAchievementSummary[] = [];
@@ -90,6 +110,8 @@ export async function evaluateUserAchievementsTx(
         uniqueCardsCount: stats.uniqueCardsCount,
         legendaryCardsCount: stats.legendaryCardsCount,
         completedCollectionsCount: stats.completedCollectionsCount,
+        packsOpenedCount: stats.packsOpenedCount,
+        level: currentLevel,
       },
       categoryProgress,
     });
@@ -156,21 +178,58 @@ export async function evaluateUserAchievementsTx(
   return newlyUnlocked;
 }
 
+/**
+ * Runs an idempotent transaction to evaluate and reward any eligible achievements for a user.
+ */
+export async function syncUserAchievements(
+  userId: string,
+): Promise<{
+  newlyUnlocked: UnlockedAchievementSummary[];
+  totalGutocoinsAwarded: number;
+  totalXpAwarded: number;
+}> {
+  const db = getDb();
+  const newlyUnlocked = await db.transaction(async (tx) => evaluateUserAchievementsTx(tx, userId));
+  const totalGutocoinsAwarded = newlyUnlocked.reduce((acc, item) => acc + item.rewardGutocoins, 0);
+  const totalXpAwarded = newlyUnlocked.reduce((acc, item) => acc + item.rewardXp, 0);
+
+  return { newlyUnlocked, totalGutocoinsAwarded, totalXpAwarded };
+}
+
 export async function listUserAchievements(userId: string): Promise<UserAchievementDto[]> {
   const db = getDb();
-  const [allAchievements, userProgressRows] = await Promise.all([
-    db
-      .select()
-      .from(schema.achievements)
-      .where(and(eq(schema.achievements.isActive, true), isNull(schema.achievements.deletedAt)))
-      .orderBy(asc(schema.achievements.rewardGutocoins), asc(schema.achievements.name)),
-    db
-      .select()
-      .from(schema.userAchievements)
-      .where(eq(schema.userAchievements.userId, userId)),
-  ]);
+  const [allAchievements, userProgressRows, statsRows, userRows, categoryProgress] =
+    await Promise.all([
+      db
+        .select()
+        .from(schema.achievements)
+        .where(and(eq(schema.achievements.isActive, true), isNull(schema.achievements.deletedAt)))
+        .orderBy(asc(schema.achievements.rewardGutocoins), asc(schema.achievements.name)),
+      db
+        .select()
+        .from(schema.userAchievements)
+        .where(eq(schema.userAchievements.userId, userId)),
+      db
+        .select()
+        .from(schema.userStats)
+        .where(eq(schema.userStats.userId, userId))
+        .limit(1),
+      db
+        .select({ level: schema.users.level })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId))
+        .limit(1),
+      fetchCategoryProgress(db, userId),
+    ]);
 
   const progressMap = new Map(userProgressRows.map((p) => [p.achievementId, p]));
+  const stats = statsRows[0] ?? {
+    uniqueCardsCount: 0,
+    legendaryCardsCount: 0,
+    completedCollectionsCount: 0,
+    packsOpenedCount: 0,
+  };
+  const currentLevel = userRows[0]?.level ?? 1;
 
   return allAchievements.map((ach) => {
     const prog = progressMap.get(ach.id);
@@ -178,8 +237,20 @@ export async function listUserAchievements(userId: string): Promise<UserAchievem
       ach.ruleConfig && typeof ach.ruleConfig === "object"
         ? (ach.ruleConfig as Record<string, unknown>)
         : {};
-    const targetValue =
-      ach.ruleType === "COMPLETE_CATEGORY" ? Math.max(1, prog?.progressValue ?? 1) : Number(cfg.threshold ?? 1);
+    const liveEval = evaluateAchievementRule({
+      ruleType: ach.ruleType as AchievementRuleType,
+      ruleConfig: cfg,
+      stats: {
+        uniqueCardsCount: stats.uniqueCardsCount,
+        legendaryCardsCount: stats.legendaryCardsCount,
+        completedCollectionsCount: stats.completedCollectionsCount,
+        packsOpenedCount: stats.packsOpenedCount,
+        level: currentLevel,
+      },
+      categoryProgress,
+    });
+
+    const unlocked = prog?.unlockedAt ? prog.unlockedAt.toISOString() : null;
 
     return {
       id: ach.id,
@@ -188,11 +259,11 @@ export async function listUserAchievements(userId: string): Promise<UserAchievem
       description: ach.description,
       icon: ach.icon,
       ruleType: ach.ruleType as AchievementRuleType,
-      progressValue: prog?.progressValue ?? 0,
-      targetValue,
+      progressValue: unlocked ? liveEval.targetValue : Math.max(prog?.progressValue ?? 0, liveEval.progressValue),
+      targetValue: liveEval.targetValue,
       rewardGutocoins: ach.rewardGutocoins,
       rewardXp: ach.rewardXp,
-      unlockedAt: prog?.unlockedAt ? prog.unlockedAt.toISOString() : null,
+      unlockedAt: unlocked,
     };
   });
 }
