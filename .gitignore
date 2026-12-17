@@ -1,5 +1,5 @@
-# Dependencies
-/node_modules
+# Dependencies (root and subpackages like twitch-bot/)
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -29,10 +29,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Local env files
+# Local env files (anywhere in the repo)
 .env
+**/.env
 .env.local
+**/.env.local
 .env.*.local
+**/.env.*.local
 
 # TypeScript
 *.tsbuildinfo

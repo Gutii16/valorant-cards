@@ -1,4 +1,4 @@
-# Referencia de API v1 — VALORANT COLLECTION (GutaCrew)
+# Referencia de API v1 — VALORANT COLLECTION | GUTACREW
 
 Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandarizado:
 
@@ -24,7 +24,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `GET` | `/api/v1/auth/twitch` | Pública | Inicia Twitch OAuth 2.0 Authorization Code + PKCE (`S256`) y `state` firmado. |
-| `GET` | `/api/v1/auth/twitch/callback` | Pública | Valida `state`, intercambia `code`, identifica por `twitch_id`, crea sesión en BD. |
+| `GET` | `/api/v1/auth/twitch/callback` | Pública | Valida `state`, intercambia `code`, identifica por `twitch_id`, provisiona bono de bienvenida (`500 GC + 1 sobre gratis`) si es nuevo y crea sesión en BD. |
 | `POST` | `/api/v1/auth/logout` | `USER` | Revoca la sesión actual y limpia la cookie. |
 | `POST` | `/api/v1/auth/logout-all` | `USER` | Revoca todas las sesiones activas del usuario. |
 | `GET` | `/api/v1/auth/me` | `USER` | Usuario actual, roles, saldo Gutocoins y estadísticas. |
@@ -36,6 +36,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `PATCH` | `/api/v1/users/me/preferences` | `USER` | Actualiza `isProfilePublic` y `bio` (<= 300 chars). |
+| `DELETE` | `/api/v1/users/me` | `USER` | Eliminación definitiva de cuenta propia y datos asociados (GDPR; bloqueada para `ADMIN` para evitar auto-lockout). |
 | `GET` | `/api/v1/profiles/[username]` | Pública* | Perfil público y estadísticas (`403` si es privado y no es dueño ni `ADMIN`). |
 
 ## Catálogo, Colecciones y Álbum
@@ -44,18 +45,21 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 |---|---|---|---|
 | `GET` | `/api/v1/cards` | Pública | Catálogo paginado (`category`, `rarity`, `collection`, `q`, `sort`, `order`, `page`, `pageSize`). |
 | `GET` | `/api/v1/cards/[id]` | Pública | Detalle de carta y colecciones a las que pertenece. |
-| `GET` | `/api/v1/collections` | Pública* | Colecciones activas (+ progreso si hay sesión). |
+| `GET` | `/api/v1/collections` | Pública* | Las 7 colecciones activas (+ progreso si hay sesión). |
 | `GET` | `/api/v1/collections/[id]` | Pública* | Detalle de colección por UUID o `slug` con slots ordenados. |
 | `GET` | `/api/v1/album` | `USER` | Álbum personal con filtros, búsqueda, ordenación, paginación, siluetas y duplicados. |
 
-## Sobres, Inventario y Economía
+## Sobres, Vouchers, Pity, Inventario y Economía
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `GET` | `/api/v1/packs` | Pública | Sobres activos con probabilidades calculadas en servidor. |
-| `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, ledger y actualización de stats/logros. |
+| `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, protección Pity (soft 10 / hard 15), ledger y actualización de stats/logros. |
+| `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del sobre gratis de 3 cartas cada 12 min (cooldown compartido con `!pack`). |
+| `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción a elegir o 500+ bits) a coste `0 GC`. |
 | `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de sobres abiertos. |
 | `GET` | `/api/v1/inventory` | `USER` | Cartas poseídas, duplicados y copias reservadas (solo lectura). |
+| `POST` | `/api/v1/inventory/recycle` | `USER` | **(Idempotency-Key)** Recicla duplicados por Gutocoins (`10/25/50/120/300 GC`) protegiendo la copia del álbum y bloqueos de trades. |
 | `GET` | `/api/v1/inventory/history` | `USER` | Historial append-only `inventory_movements`. |
 | `GET` | `/api/v1/wallet` | `USER` | Saldo Gutocoins, acumulados y disponibilidad de bono diario. |
 | `GET` | `/api/v1/wallet/transactions` | `USER` | Ledger contable paginado `wallet_transactions`. |
@@ -75,18 +79,29 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `GET` | `/api/v1/events` | Pública* | Eventos temporales (`UPCOMING`, `LIVE`, `ENDED`) y recompensas. |
 | `POST` | `/api/v1/events/[id]/claim` | `USER` | **(Idempotency-Key)** Reclamo atómico de recompensa de evento. |
 
-## Twitch EventSub Webhook
+## Bot de Twitch (`Authorization: Bearer <TWITCH_BOT_API_KEY>`)
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
+| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 12 min o de pago con Gutocoins) y devuelve `chatMessage` formateado. |
+| `GET` | `/api/v1/bot/users/[twitchId]/summary` | `Bot Bearer` | Respuesta para `!album` / `!saldo` con cartas únicas, porcentaje, saldo GC y Pity (`X/15`). |
+| `GET` | `/api/v1/bot/leaderboard` | `Bot Bearer` | Respuesta para `!top` con el Top 5 del canal. |
+| `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos por suscripción (2 sobres a elegir) o cheer >= 500 bits (1 Sobre Especial cada 500 bits). |
+
+## OBS Overlay y Twitch EventSub
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| `GET` | `/api/v1/overlay/events` | Query `token` | Feed en tiempo real de aperturas **Épicas** y **Legendarias** para la fuente de navegador `/overlay` en OBS (validado con `timingSafeEqual` contra `obs_overlay_token`). |
 | `POST` | `/api/v1/webhooks/twitch/eventsub` | HMAC-SHA256 | Verifica firma sobre raw body, timestamp <= 10 min, deduplica `Twitch-Eventsub-Message-Id`. Modo `DRY_RUN` hasta activar live switch. |
 
 ## Administración (`/api/v1/admin/*` — Solo rol `ADMIN`)
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/api/v1/admin/dashboard` | KPIs, tablas operativas, configuración y `audit_logs`. |
+| `GET` | `/api/v1/admin/dashboard` | KPIs, tablas operativas, configuración (incl. token OBS y redes/PayPal) y `audit_logs`. |
 | `PATCH` | `/api/v1/admin/users` | Suspender/reactivar cuentas o gestionar rol `ADMIN` (anti self-lockout). |
+| `DELETE` | `/api/v1/admin/users/[id]` | Eliminación completa y atómica de un perfil de usuario con liberación de escrow y auditoría. |
 | `POST` | `/api/v1/admin/cards` | Crea carta y opcionalmente la asigna a una colección. |
 | `PATCH` / `DELETE` | `/api/v1/admin/cards/[id]` | Edita, activa/desactiva o elimina lógicamente (`deleted_at`). |
 | `POST` | `/api/v1/admin/categories` | Crea nueva categoría. |
@@ -99,4 +114,4 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/admin/events` | Crea evento temporal y recompensa asociada. |
 | `POST` | `/api/v1/admin/achievements` | Crea logro configurable. |
 | `GET` / `POST` / `PATCH` | `/api/v1/admin/twitch/rules` | Consulta, crea y activa/desactiva reglas EventSub. |
-| `PUT` | `/api/v1/admin/settings` | Actualiza claves en `system_settings`. |
+| `PUT` | `/api/v1/admin/settings` | Actualiza claves en `system_settings` (redes, PayPal, cooldown, rotación de `obs_overlay_token`, etc.) e invalida caché local. |

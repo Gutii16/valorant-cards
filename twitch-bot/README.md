@@ -1,10 +1,10 @@
-# Bot de Twitch Oficial — VALORANT COLLECTION (`@gutaardo16_` // GutaCrew)
+# Bot de Twitch Oficial — VALORANT COLLECTION | GUTACREW (`@gutaardo16_`)
 
 Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta dedicada (estilo `bot_gutaardo16` o `bot_gutacrew`, con insignia de Moderador) gestione **todos los comandos y recompensas del chat** sin depender de Streamer.bot ni responder desde tu cuenta principal.
 
 ## Qué gestiona automáticamente
 
-- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack legendario`): abre el sobre gratis cada 12 minutos (sincronizado con la web) o un sobre con Gutocoins y muestra las cartas con colores de rareza y progreso del álbum.
+- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack legendario`): abre el sobre gratis cada 12 minutos (sincronizado con la web) o un sobre con Gutocoins y muestra las cartas con indicadores de rareza y progreso del álbum.
 - **`!album`** (y `!cartas`, `!saldo`): muestra cartas únicas, porcentaje de álbum, legendarias, saldo de Gutocoins y contador de Pity (`X/15`).
 - **`!top`** (y `!ranking`): muestra el Top 5 de coleccionistas del canal.
 - **`!ayuda`** (y `!valorant`): explica rápidamente los comandos y recompensas del canal.
@@ -16,8 +16,8 @@ Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta 
 ### Paso 1: Crea la cuenta del bot en Twitch
 1. Crea una cuenta secundaria de Twitch (por ejemplo **`bot_gutaardo16`** o **`bot_gutacrew`**).
    - *Tip*: en Twitch → Configuración → Seguridad de tu cuenta principal, activa *"Permitir cuentas adicionales con el mismo correo"* para reutilizar tu email.
-2. En el chat de tu canal principal (`gutaardo16_`), dale moderador para que no tenga límite de mensajes:
-   ```
+2. En el chat de tu canal principal (`gutaardo16_`), dale moderador para que no tenga límite lento de mensajes:
+   ```text
    /mod bot_gutaardo16
    ```
 
@@ -26,17 +26,26 @@ Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta 
 2. Entra en **https://twitchtokengenerator.com/** y pulsa **Bot Chat Token** (permisos `chat:read` y `chat:edit`).
 3. Copia el **Access Token** y añade el prefijo `oauth:` (ej. `oauth:abc123...`).
 
-### Paso 3A: Ejecutarlo en tu PC cuando hagas directo
-1. Copia `twitch-bot/.env.example` a `twitch-bot/.env` y rellena tus 4 valores.
-2. Ejecuta:
-   ```bash
+### Paso 3: Configura `TWITCH_BOT_API_KEY` (clave compartida con Vercel)
+`TWITCH_BOT_API_KEY` es una contraseña aleatoria creada por ti para que solo tu bot pueda hablar con `valorantcards.com`. Si en Vercel está marcada como *Secret* (no se puede leer tras guardarla), genera una nueva en 5 segundos:
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+Pega **el mismo valor exacto** en:
+1. **Vercel → Settings → Environment Variables → `TWITCH_BOT_API_KEY` → Save** (y haz **Redeploy** de Production).
+2. **`twitch-bot/.env`** → `TWITCH_BOT_API_KEY=...`.
+
+### Paso 4A: Ejecutarlo en tu PC cuando hagas directo
+1. Copia `twitch-bot/.env.example` a `twitch-bot/.env` y rellena los 5 valores.
+2. Ejecuta (no hace falta `npm install`):
+   ```powershell
    cd twitch-bot
    npm start
    ```
 
-### Paso 3B: Dejarlo encendido 24/7 en la nube (gratis o ~\$2/mes)
-Este bot incluye un `Dockerfile` y endpoint `/health` listos para subir en 2 minutos a **Koyeb**, **Railway**, **Render** o **Fly.io**:
-- Conecta tu repo `Gutii16/valorant-cards`.
+### Paso 4B: Dejarlo encendido 24/7 en la nube (gratis o ~\$2/mes)
+Este bot incluye `Dockerfile` y endpoint `/health` listos para **Koyeb**, **Railway**, **Render** o **Fly.io**:
+- Conecta tu repo privado `Gutii16/valorant-cards`.
 - **Root Directory**: `twitch-bot`.
 - Añade las 5 variables de `.env.example` en el panel del hosting.
 - ¡Listo! Tu bot estará en tu chat 24/7 aunque tengas el PC apagado.
