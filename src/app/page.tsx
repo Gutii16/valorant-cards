@@ -55,10 +55,42 @@ const RARITY_TIERS = [
 ] as const;
 
 const SHOWCASE_CARDS = [
-  { code: "GC-S01-001", name: "Vanguard Alpha", category: "AGENTS", rarity: "legendary" as const },
-  { code: "GC-S01-008", name: "Carmesí Protocolo", category: "WEAPON_SKINS", rarity: "epic" as const },
-  { code: "GC-S01-011", name: "Sector Obsidiana", category: "MAPS", rarity: "rare" as const },
-  { code: "GC-S01-024", name: "Emblema GutaCrew", category: "SPECIAL", rarity: "uncommon" as const },
+  {
+    code: "VAL-AGT-013",
+    name: "Jett",
+    category: "Agentes",
+    rarity: "legendary" as const,
+    imageUrl:
+      "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+    fullBleed: false,
+  },
+  {
+    code: "VAL-PC-031",
+    name: "VERSUS // Phoenix + Jett",
+    category: "Tarjetas",
+    rarity: "legendary" as const,
+    imageUrl:
+      "https://media.valorant-api.com/playercards/3432dc3d-47da-4675-67ae-53adb1fdad5e/largeart.png",
+    fullBleed: true,
+  },
+  {
+    code: "VAL-SKN-003",
+    name: "Vandal Kuronami",
+    category: "Skins",
+    rarity: "epic" as const,
+    imageUrl:
+      "https://media.valorant-api.com/weaponskinchromas/3637a0be-4785-8841-9893-1198325185f2/fullrender.png",
+    fullBleed: false,
+  },
+  {
+    code: "VAL-SPR-031",
+    name: "¡Revíveme, Jett!",
+    category: "Grafitis",
+    rarity: "rare" as const,
+    imageUrl:
+      "https://media.valorant-api.com/sprays/0acc3505-4e1a-7d1f-2340-90b199ab81f4/fulltransparenticon.png",
+    fullBleed: false,
+  },
 ] as const;
 
 interface LiveCommunityStats {
@@ -284,7 +316,7 @@ export default async function HomePage() {
               Identidad Visual Original
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
-              Cartas Coleccionables Tácticas (Temporada 01)
+              Cartas Destacadas de VALORANT (Edición V26)
             </h2>
           </div>
           <Button asChild variant="ghost" size="sm">

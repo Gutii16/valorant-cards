@@ -74,6 +74,10 @@ export function CollectibleCard({
 
   const hasCustomArtwork =
     Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg";
+  const isFullBleedArtwork =
+    card.category.code === "PLAYER_CARDS" ||
+    card.category.code === "MAPS" ||
+    card.category.code === "SPECIAL";
 
   return (
     <motion.button
@@ -100,32 +104,42 @@ export function CollectibleCard({
       </div>
 
       {/* Central Visual Artwork Frame */}
-      <div className="relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/75 p-3">
+      <div
+        className={cn(
+          "relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
+          isFullBleedArtwork ? "p-0" : "p-2.5",
+        )}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 opacity-25"
+          style={{
+            background: `radial-gradient(circle at 50% 45%, ${card.rarity.colorHex}, transparent 72%)`,
+          }}
+        />
         {hasCustomArtwork ? (
           <Image
             src={card.frontImageUrl}
             alt={card.name}
             fill
             sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 22vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className={cn(
+              "transition-transform duration-300 group-hover:scale-105",
+              isFullBleedArtwork
+                ? card.category.code === "MAPS"
+                  ? "object-cover object-center"
+                  : "object-cover object-top"
+                : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
+            )}
           />
         ) : (
-          <>
-            <div
-              className="pointer-events-none absolute inset-0 opacity-20"
-              style={{
-                background: `radial-gradient(circle at 50% 45%, ${card.rarity.colorHex}, transparent 70%)`,
-              }}
-            />
-            <div className="relative flex flex-col items-center justify-center gap-2">
-              <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-white/15 bg-graphite-900/90 shadow-inner">
-                <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
-              </div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                {card.code}
-              </span>
+          <div className="relative flex flex-col items-center justify-center gap-2">
+            <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-white/15 bg-graphite-900/90 shadow-inner">
+              <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
             </div>
-          </>
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+              {card.code}
+            </span>
+          </div>
         )}
 
         {quantity > 0 ? (

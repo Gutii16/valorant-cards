@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
@@ -142,6 +143,13 @@ export function PackOpeningStage({
                 const rarityStyle = RARITY_VISUALS[item.card.rarityCode];
                 const categoryStyle = CATEGORY_VISUALS[item.card.categoryCode];
                 const CategoryIcon = categoryStyle.icon;
+                const hasCustomArtwork =
+                  Boolean(item.card.frontImageUrl) &&
+                  item.card.frontImageUrl !== "/placeholders/card-emblem.svg";
+                const isFullBleedArtwork =
+                  item.card.categoryCode === "PLAYER_CARDS" ||
+                  item.card.categoryCode === "MAPS" ||
+                  item.card.categoryCode === "SPECIAL";
 
                 return (
                   <motion.div
@@ -209,13 +217,42 @@ export function PackOpeningStage({
                           )}
                         </div>
 
-                        <div className="relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-white/10 bg-obsidian/75 p-3">
-                          <div className="tactical-clip flex h-14 w-14 items-center justify-center border border-white/15 bg-graphite-900">
-                            <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
-                          </div>
-                          <span className="font-mono text-[10px] text-slate-400">
-                            {item.card.code}
-                          </span>
+                        <div
+                          className={cn(
+                            "relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
+                            isFullBleedArtwork ? "p-0" : "p-2.5",
+                          )}
+                        >
+                          <div
+                            className="pointer-events-none absolute inset-0 opacity-25"
+                            style={{
+                              background: `radial-gradient(circle at 50% 45%, ${item.card.rarityColorHex}, transparent 72%)`,
+                            }}
+                          />
+                          {hasCustomArtwork ? (
+                            <Image
+                              src={item.card.frontImageUrl}
+                              alt={item.card.name}
+                              fill
+                              sizes="(max-width: 640px) 45vw, 22vw"
+                              className={cn(
+                                isFullBleedArtwork
+                                  ? item.card.categoryCode === "MAPS"
+                                    ? "object-cover object-center"
+                                    : "object-cover object-top"
+                                  : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
+                              )}
+                            />
+                          ) : (
+                            <>
+                              <div className="tactical-clip flex h-14 w-14 items-center justify-center border border-white/15 bg-graphite-900">
+                                <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
+                              </div>
+                              <span className="font-mono text-[10px] text-slate-400">
+                                {item.card.code}
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         <div className="relative z-10 border-t border-white/10 pt-2">

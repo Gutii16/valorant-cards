@@ -56,7 +56,7 @@ export function proxy(request: NextRequest): NextResponse {
       "default-src 'self'",
       scriptSrc,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://static-cdn.jtvnw.net https://*.supabase.co",
+      "img-src 'self' data: blob: https://static-cdn.jtvnw.net https://*.supabase.co https://media.valorant-api.com",
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-ancestors 'none'",

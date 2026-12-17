@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,12 @@ export function CardInspectModal({
   const categoryStyle = CATEGORY_VISUALS[card.category.code];
   const CategoryIcon = categoryStyle.icon;
   const metadataEntries = Object.entries(card.metadata ?? {});
+  const hasCustomArtwork =
+    Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg";
+  const isFullBleedArtwork =
+    card.category.code === "PLAYER_CARDS" ||
+    card.category.code === "MAPS" ||
+    card.category.code === "SPECIAL";
 
   return (
     <Dialog.Root open={Boolean(entry)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -101,16 +108,45 @@ export function CardInspectModal({
                       <span className="font-mono text-[10px] text-slate-400">{card.code}</span>
                       <span className="font-mono text-[10px] text-crimson-300">{card.season}</span>
                     </div>
-                    <div className="relative z-10 my-auto flex flex-col items-center gap-3">
-                      <div className="tactical-clip flex h-24 w-24 items-center justify-center border border-white/15 bg-obsidian/85">
-                        <CategoryIcon className={cn("h-10 w-10", categoryStyle.accentClass)} />
-                      </div>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">
-                        {card.subcategory ?? card.category.name}
-                      </span>
+                    <div
+                      className={cn(
+                        "relative z-10 my-2.5 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
+                        isFullBleedArtwork ? "p-0" : "p-2.5",
+                      )}
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-25"
+                        style={{
+                          background: `radial-gradient(circle at 50% 45%, ${card.rarity.colorHex}, transparent 72%)`,
+                        }}
+                      />
+                      {hasCustomArtwork ? (
+                        <Image
+                          src={card.frontImageUrl}
+                          alt={card.name}
+                          fill
+                          sizes="260px"
+                          className={cn(
+                            isFullBleedArtwork
+                              ? card.category.code === "MAPS"
+                                ? "object-cover object-center"
+                                : "object-cover object-top"
+                              : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
+                          )}
+                        />
+                      ) : (
+                        <div className="relative flex flex-col items-center gap-3">
+                          <div className="tactical-clip flex h-24 w-24 items-center justify-center border border-white/15 bg-obsidian/85">
+                            <CategoryIcon className={cn("h-10 w-10", categoryStyle.accentClass)} />
+                          </div>
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                            {card.subcategory ?? card.category.name}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="relative z-10 border-t border-white/10 pt-3">
-                      <p className="font-display text-base font-bold uppercase text-white">
+                      <p className="truncate font-display text-base font-bold uppercase text-white">
                         {card.name}
                       </p>
                     </div>

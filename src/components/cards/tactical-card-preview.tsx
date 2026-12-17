@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -47,13 +48,17 @@ export function TacticalCardPreview({
   name,
   category,
   rarity,
-  season = "S01",
+  season = "V26",
+  imageUrl,
+  fullBleed = false,
 }: {
   code: string;
   name: string;
   category: string;
   rarity: PreviewRarity;
   season?: string;
+  imageUrl?: string;
+  fullBleed?: boolean;
 }) {
   const style = RARITY_STYLES[rarity];
 
@@ -73,14 +78,34 @@ export function TacticalCardPreview({
         <Badge variant={rarity}>{style.label}</Badge>
       </div>
 
-      {/* Original geometric tactical placeholder emblem */}
-      <div className="relative z-10 my-auto flex items-center justify-center py-4">
-        <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-obsidian/70">
-          <div className="absolute inset-2 rotate-45 rounded-sm border border-crimson-500/30 transition-transform duration-500 group-hover:rotate-90" />
-          <div className="tactical-clip flex h-14 w-14 items-center justify-center bg-gradient-to-br from-white/15 to-white/5 text-center font-display text-lg font-black tracking-widest text-white">
-            {name.slice(0, 2).toUpperCase()}
+      {/* Card Artwork Frame */}
+      <div
+        className={cn(
+          "relative z-10 my-2.5 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
+          fullBleed ? "p-0" : "p-2",
+        )}
+      >
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={name}
+            fill
+            sizes="(max-width: 640px) 45vw, 22vw"
+            className={cn(
+              "transition-transform duration-300 group-hover:scale-105",
+              fullBleed
+                ? "object-cover object-top"
+                : "object-contain p-2 drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]",
+            )}
+          />
+        ) : (
+          <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-obsidian/70">
+            <div className="absolute inset-2 rotate-45 rounded-sm border border-crimson-500/30 transition-transform duration-500 group-hover:rotate-90" />
+            <div className="tactical-clip flex h-14 w-14 items-center justify-center bg-gradient-to-br from-white/15 to-white/5 text-center font-display text-lg font-black tracking-widest text-white">
+              {name.slice(0, 2).toUpperCase()}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="relative z-10 border-t border-white/10 pt-3">
