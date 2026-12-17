@@ -11,9 +11,11 @@ import {
   Crown,
   Gem,
   Gift,
+  Layers,
   PackageOpen,
   Shield,
   Sparkles,
+  Tag,
   Ticket,
   Tv,
 } from "lucide-react";
@@ -23,7 +25,13 @@ import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
-import type { PackCatalogDto, PityStatusDto } from "@/modules/packs/domain/pack-engine";
+import {
+  computePackBundlePricing,
+  PACK_BUNDLE_TIERS,
+  type PackBundleQuantity,
+  type PackCatalogDto,
+  type PityStatusDto,
+} from "@/modules/packs/domain/pack-engine";
 import type {
   FreePackCooldownDto,
   PackOpeningResultDto,
@@ -106,14 +114,44 @@ export function PackShopClient({
 
   const [nowMs, setNowMs] = React.useState<number>(() => Date.now());
   const [redeemedIds, setRedeemedIds] = React.useState<Set<string>>(() => new Set());
-  const vouchers = React.useMemo(
-    () => initialVouchers.filter((v) => !redeemedIds.has(v.id)),
-    [initialVouchers, redeemedIds],
-  );
+  const [addedVouchers, setAddedVouchers] = React.useState<PackVoucherDto[]>([]);
+  const vouchers = React.useMemo(() => {
+    const byId = new Map<string, PackVoucherDto>();
+    for (const v of addedVouchers) {
+      if (!redeemedIds.has(v.id)) byId.set(v.id, v);
+    }
+    for (const v of initialVouchers) {
+      if (!redeemedIds.has(v.id) && !byId.has(v.id)) byId.set(v.id, v);
+    }
+    return Array.from(byId.values());
+  }, [addedVouchers, initialVouchers, redeemedIds]);
+
+  // Group identical single-pack vouchers (e.g., 10x Basic Pack from a bundle) into stacked cards
+  const groupedVouchers = React.useMemo(() => {
+    const singleStacks = new Map<string, PackVoucherDto[]>();
+    const multiChoice: PackVoucherDto[] = [];
+    for (const v of vouchers) {
+      if (v.allowedPackCodes.length === 1) {
+        const key = `${v.source}:${v.allowedPackCodes[0]}`;
+        const list = singleStacks.get(key) ?? [];
+        list.push(v);
+        singleStacks.set(key, list);
+      } else {
+        multiChoice.push(v);
+      }
+    }
+    return {
+      multiChoice,
+      singleStacks: Array.from(singleStacks.values()),
+    };
+  }, [vouchers]);
+
   const [selectedPackByVoucher, setSelectedPackByVoucher] = React.useState<Record<string, string>>(
     {},
   );
   const [openingPackId, setOpeningPackId] = React.useState<string | null>(null);
+  const [buyingBundleKey, setBuyingBundleKey] = React.useState<string | null>(null);
+  const [bundleNotice, setBundleNotice] = React.useState<string | null>(null);
   const [claimingFree, setClaimingFree] = React.useState(false);
   const [redeemingVoucherId, setRedeemingVoucherId] = React.useState<string | null>(null);
   const [claimingDaily, setClaimingDaily] = React.useState(false);
@@ -154,7 +192,10 @@ export function PackShopClient({
 
   const canClaimFreeNow = remainingSeconds === 0;
   const isAnyBusy =
-    openingPackId !== null || claimingFree || redeemingVoucherId !== null;
+    openingPackId !== null ||
+    buyingBundleKey !== null ||
+    claimingFree ||
+    redeemingVoucherId !== null;
 
   async function handleClaimDaily() {
     if (claimingDaily || !wallet.dailyClaim.canClaim) return;
@@ -286,6 +327,58 @@ export function PackShopClient({
     }
   }
 
+  async function handleBuyBundle(pack: PackCatalogDto, quantity: PackBundleQuantity) {
+    if (isAnyBusy) return;
+    const key = `${pack.id}:${quantity}`;
+    setBuyingBundleKey(key);
+    setError(null);
+    setBundleNotice(null);
+
+    try {
+      const res = await fetch(`/api/v1/packs/${pack.id}/buy-bundle`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({ quantity }),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          quantity: number;
+          discountPct: number;
+          costPaid: number;
+          savings: number;
+          balanceAfter: number;
+          vouchers: PackVoucherDto[];
+        };
+        error?: { message?: string };
+      };
+
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudo comprar el lote de sobres.");
+      }
+
+      setWalletOverride({
+        baseBalance: initialWallet.balance,
+        wallet: {
+          ...wallet,
+          balance: json.data.balanceAfter,
+          lifetimeSpent: wallet.lifetimeSpent + json.data.costPaid,
+        },
+      });
+      setAddedVouchers((prev) => [...json.data!.vouchers, ...prev]);
+      setBundleNotice(
+        `¡Lote x${json.data.quantity} de ${pack.name} comprado por ${json.data.costPaid.toLocaleString("es-ES")} GC (ahorraste ${json.data.savings.toLocaleString("es-ES")} GC · -${json.data.discountPct}%)! Ya los tienes arriba listos para abrir.`,
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al comprar el lote.");
+    } finally {
+      setBuyingBundleKey(null);
+    }
+  }
+
   async function handleOpenPack(pack: PackCatalogDto) {
     if (isAnyBusy) return;
     setOpeningPackId(pack.id);
@@ -383,6 +476,12 @@ export function PackShopClient({
       </TacticalPanel>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {bundleNotice ? (
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/35 px-4 py-3 text-sm font-medium text-emerald-200">
+          <Tag className="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{bundleNotice}</span>
+        </div>
+      ) : null}
 
       {/* Legendary Pity Protection Progress Strip */}
       <div
@@ -526,25 +625,108 @@ export function PackShopClient({
         </TacticalPanelContent>
       </TacticalPanel>
 
-      {/* Pending Free & Choice Pack Vouchers (Welcome, Twitch Sub 2x Choice, 500 Bits Special) */}
+      {/* Pending Free, Bundle & Choice Pack Vouchers */}
       {vouchers.length > 0 ? (
         <section className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-                Recompensas listas para abrir
+                Recompensas y lotes listos para abrir
               </p>
               <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
-                Tus Sobres Gratis Pendientes ({vouchers.length})
+                Tus Sobres Listos para Abrir ({vouchers.length})
               </h2>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            {vouchers.map((voucher) => {
+            {/* Stacked Single-Pack Vouchers (Welcome, 500 Bits, Discounted x5/x10 Bundles) */}
+            {groupedVouchers.singleStacks.map((stack) => {
+              const nextVoucher = stack[0]!;
+              const packCode = nextVoucher.allowedPackCodes[0] ?? "BASIC_PACK";
+              const packMeta = packByCode.get(packCode);
+              const thumbUrl = packMeta
+                ? resolvePackArtwork(packMeta)
+                : (PACK_ARTWORK_FALLBACK[packCode] ?? null);
+              const isRedeeming = redeemingVoucherId === nextVoucher.id;
+              const isBundle = nextVoucher.source === "BUNDLE_PURCHASE";
+
+              return (
+                <TacticalPanel
+                  key={`${nextVoucher.source}:${packCode}`}
+                  className={cn(
+                    isBundle
+                      ? "border-crimson-500/50 bg-gradient-to-br from-crimson-500/[0.09] via-graphite-900 to-graphite-950"
+                      : "border-amber-400/50 bg-gradient-to-br from-amber-500/[0.08] via-graphite-900 to-graphite-950",
+                  )}
+                >
+                  <TacticalPanelContent className="flex flex-col justify-between gap-4 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        {thumbUrl ? (
+                          <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-obsidian">
+                            <Image
+                              src={thumbUrl}
+                              alt={packMeta?.name ?? packCode}
+                              fill
+                              sizes="64px"
+                              className="object-cover object-center"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                            {nextVoucher.source === "TWITCH_BITS" ? (
+                              <Gem className="h-5 w-5" />
+                            ) : isBundle ? (
+                              <Layers className="h-5 w-5 text-crimson-300" />
+                            ) : (
+                              <Ticket className="h-5 w-5" />
+                            )}
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-display text-base font-bold uppercase tracking-wide text-white">
+                            {packMeta?.name ?? nextVoucher.label}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {isBundle
+                              ? `Comprado con descuento · ${stack.length} sobre${stack.length > 1 ? "s" : ""} listo${stack.length > 1 ? "s" : ""} para abrir`
+                              : nextVoucher.label}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant={isBundle ? "crimson" : "legendary"}>
+                        x{stack.length} {isBundle ? "LOTE" : "GRATIS"}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                      <span className="font-mono text-xs text-slate-400">
+                        {packMeta ? `${packMeta.cardsCount} cartas por sobre` : "Listo para abrir"}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        disabled={isAnyBusy}
+                        onClick={() => handleRedeemVoucher(nextVoucher)}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        {isRedeeming
+                          ? "Abriendo..."
+                          : stack.length > 1
+                            ? `Abrir 1 sobre (quedan ${stack.length})`
+                            : "Abrir sobre ahora"}
+                      </Button>
+                    </div>
+                  </TacticalPanelContent>
+                </TacticalPanel>
+              );
+            })}
+
+            {/* Multi-Choice Vouchers (Twitch Sub 2x Choice Packs) */}
+            {groupedVouchers.multiChoice.map((voucher) => {
               const chosenCode =
                 selectedPackByVoucher[voucher.id] ?? voucher.allowedPackCodes[0] ?? "BASIC_PACK";
-              const isMultiChoice = voucher.allowedPackCodes.length > 1;
               const isRedeeming = redeemingVoucherId === voucher.id;
 
               return (
@@ -558,8 +740,6 @@ export function PackShopClient({
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
                           {voucher.source === "TWITCH_SUB" ? (
                             <Crown className="h-5 w-5" />
-                          ) : voucher.source === "TWITCH_BITS" ? (
-                            <Gem className="h-5 w-5" />
                           ) : (
                             <Ticket className="h-5 w-5" />
                           )}
@@ -569,71 +749,67 @@ export function PackShopClient({
                             {voucher.label}
                           </p>
                           <p className="text-xs text-slate-400">
-                            {isMultiChoice
-                              ? "Elige la calidad del sobre que quieres abrir gratis (0 GC)"
-                              : "Sobre gratis listo para abrir sin gastar Gutocoins (0 GC)"}
+                            Elige la calidad del sobre que quieres abrir gratis (0 GC)
                           </p>
                         </div>
                       </div>
                       <Badge variant="legendary">GRATIS</Badge>
                     </div>
 
-                    {isMultiChoice ? (
-                      <div className="flex flex-col gap-2">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                          Elige tu sobre:
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {voucher.allowedPackCodes.map((code) => {
-                            const packMeta = packByCode.get(code);
-                            const thumbUrl = packMeta
-                              ? resolvePackArtwork(packMeta)
-                              : (PACK_ARTWORK_FALLBACK[code] ?? null);
-                            const selected = chosenCode === code;
-                            return (
-                              <button
-                                key={code}
-                                type="button"
-                                onClick={() =>
-                                  setSelectedPackByVoucher((prev) => ({
-                                    ...prev,
-                                    [voucher.id]: code,
-                                  }))
-                                }
-                                className={cn(
-                                  "flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer",
-                                  selected
-                                    ? "border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/50"
-                                    : "border-white/10 bg-obsidian/70 text-slate-300 hover:border-white/25",
-                                )}
-                              >
-                                {thumbUrl ? (
-                                  <div className="relative h-10 w-12 shrink-0 overflow-hidden rounded border border-white/10 bg-obsidian">
-                                    <Image
-                                      src={thumbUrl}
-                                      alt={packMeta?.name ?? code}
-                                      fill
-                                      sizes="48px"
-                                      className="object-cover object-center"
-                                    />
-                                  </div>
-                                ) : null}
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold uppercase">
-                                    {packMeta?.name ?? code}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-[10px] text-slate-400">
-                                    {packMeta
-                                      ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
-                                      : "Sobre elegible"}
-                                  </p>
+                    <div className="flex flex-col gap-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                        Elige tu sobre:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {voucher.allowedPackCodes.map((code) => {
+                          const packMeta = packByCode.get(code);
+                          const thumbUrl = packMeta
+                            ? resolvePackArtwork(packMeta)
+                            : (PACK_ARTWORK_FALLBACK[code] ?? null);
+                          const selected = chosenCode === code;
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              onClick={() =>
+                                setSelectedPackByVoucher((prev) => ({
+                                  ...prev,
+                                  [voucher.id]: code,
+                                }))
+                              }
+                              className={cn(
+                                "flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer",
+                                selected
+                                  ? "border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/50"
+                                  : "border-white/10 bg-obsidian/70 text-slate-300 hover:border-white/25",
+                              )}
+                            >
+                              {thumbUrl ? (
+                                <div className="relative h-10 w-12 shrink-0 overflow-hidden rounded border border-white/10 bg-obsidian">
+                                  <Image
+                                    src={thumbUrl}
+                                    alt={packMeta?.name ?? code}
+                                    fill
+                                    sizes="48px"
+                                    className="object-cover object-center"
+                                  />
                                 </div>
-                              </button>
-                            );
-                          })}
-                        </div>
+                              ) : null}
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold uppercase">
+                                  {packMeta?.name ?? code}
+                                </p>
+                                <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                  {packMeta
+                                    ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
+                                    : "Sobre elegible"}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                    ) : null}
+                    </div>
 
                     <div className="flex items-center justify-end border-t border-white/10 pt-3">
                       <Button
@@ -765,28 +941,84 @@ export function PackShopClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                    <div className="flex items-center gap-1.5 font-mono text-lg font-bold text-white">
-                      <Coins className="h-4 w-4 text-crimson-400" />
-                      {pack.costGutocoins === 0
-                        ? "GRATIS"
-                        : `${pack.costGutocoins.toLocaleString("es-ES")} GC`}
+                  <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5 font-mono text-lg font-bold text-white">
+                        <Coins className="h-4 w-4 text-crimson-400" />
+                        {pack.costGutocoins === 0
+                          ? "GRATIS"
+                          : `${pack.costGutocoins.toLocaleString("es-ES")} GC`}
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="md"
+                        disabled={disabled}
+                        onClick={() => handleOpenPack(pack)}
+                      >
+                        {isOpening
+                          ? "Abriendo..."
+                          : !pack.isAvailableNow
+                            ? "No disponible"
+                            : !canAfford
+                              ? "Saldo insuficiente"
+                              : "Abrir 1 Sobre"}
+                      </Button>
                     </div>
 
-                    <Button
-                      type="button"
-                      size="md"
-                      disabled={disabled}
-                      onClick={() => handleOpenPack(pack)}
-                    >
-                      {isOpening
-                        ? "Abriendo..."
-                        : !pack.isAvailableNow
-                          ? "No disponible"
-                          : !canAfford
-                            ? "Saldo insuficiente"
-                            : "Abrir Sobre"}
-                    </Button>
+                    {/* Discounted Pack Bundles (x5 -10% & x10 -20%) */}
+                    {pack.costGutocoins > 0 ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        {PACK_BUNDLE_TIERS.map((tier) => {
+                          const pricing = computePackBundlePricing(pack.costGutocoins, tier.quantity);
+                          const canAffordBundle = wallet.balance >= pricing.finalTotal;
+                          const bundleKey = `${pack.id}:${tier.quantity}`;
+                          const isBuyingThis = buyingBundleKey === bundleKey;
+                          const bundleDisabled = !pack.isAvailableNow || !canAffordBundle || isAnyBusy;
+
+                          return (
+                            <button
+                              key={tier.quantity}
+                              type="button"
+                              disabled={bundleDisabled}
+                              onClick={() => handleBuyBundle(pack, tier.quantity)}
+                              className={cn(
+                                "flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-all",
+                                bundleDisabled
+                                  ? "cursor-not-allowed border-white/8 bg-obsidian/45 opacity-50"
+                                  : tier.quantity === 10
+                                    ? "cursor-pointer border-amber-400/45 bg-amber-500/10 hover:border-amber-300 hover:bg-amber-500/20"
+                                    : "cursor-pointer border-white/15 bg-obsidian/75 hover:border-crimson-400/60 hover:bg-white/[0.06]",
+                              )}
+                            >
+                              <div className="flex w-full items-center justify-between gap-1">
+                                <span className="font-display text-xs font-black uppercase text-white">
+                                  {isBuyingThis ? "Comprando..." : `Lote x${tier.quantity}`}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "rounded px-1 py-0.5 font-mono text-[9px] font-extrabold",
+                                    tier.quantity === 10
+                                      ? "bg-amber-400/20 text-amber-300"
+                                      : "bg-emerald-500/20 text-emerald-300",
+                                  )}
+                                >
+                                  -{tier.discountPct}%
+                                </span>
+                              </div>
+                              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+                                <span className="text-[10px] text-slate-500 line-through">
+                                  {pricing.originalTotal.toLocaleString("es-ES")}
+                                </span>
+                                <span className="text-xs font-bold text-white">
+                                  {pricing.finalTotal.toLocaleString("es-ES")} GC
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 </TacticalPanelContent>
               </TacticalPanel>

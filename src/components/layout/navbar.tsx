@@ -69,8 +69,11 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="group flex items-center gap-3">
-          <div className="tactical-clip flex h-9 w-9 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
+          <div className="tactical-clip flex h-10 w-10 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
             <span className="font-display text-sm font-black tracking-tighter text-white">VC</span>
+            <span className="mt-0.5 rounded-xs bg-obsidian/80 px-1 py-[1px] font-mono text-[8px] font-extrabold tracking-[0.14em] text-crimson-300">
+              GTD
+            </span>
           </div>
           <div className="flex flex-col leading-none">
             <span className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">

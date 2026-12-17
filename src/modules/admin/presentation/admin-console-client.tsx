@@ -155,6 +155,12 @@ export function AdminConsoleClient({
     ? `https://valorantcards.com/overlay?token=${obsOverlayToken}`
     : "";
 
+  const initialDiscordWebhook = React.useMemo(() => {
+    const row = snapshot.settings.find((s) => s.key === "discord_webhook_url");
+    return typeof row?.value === "string" ? row.value : "";
+  }, [snapshot.settings]);
+  const [discordWebhookUrl, setDiscordWebhookUrl] = React.useState(initialDiscordWebhook);
+
   async function runAdminRequest(
     url: string,
     options: RequestInit,
@@ -1446,6 +1452,66 @@ export function AdminConsoleClient({
                       Rotar Token
                     </Button>
                   </div>
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              <TacticalPanel className="border-indigo-500/35">
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Integración con Discord (Webhook de Legendarias)
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent>
+                  <form
+                    className="flex flex-col gap-3"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const clean = discordWebhookUrl.trim();
+                      if (
+                        clean &&
+                        !clean.startsWith("https://discord.com/api/webhooks/") &&
+                        !clean.startsWith("https://discordapp.com/api/webhooks/")
+                      ) {
+                        setError(
+                          "La URL del Webhook debe empezar por https://discord.com/api/webhooks/",
+                        );
+                        return;
+                      }
+                      await runAdminRequest(
+                        "/api/v1/admin/settings",
+                        {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            key: "discord_webhook_url",
+                            value: clean,
+                            description:
+                              "URL de Webhook de Discord para anunciar cartas Legendarias en el servidor de la comunidad.",
+                            reason: "Configuración de Webhook de Discord desde /admin",
+                          }),
+                        },
+                        clean
+                          ? "Webhook de Discord guardado. Cada carta Legendaria se anunciará en tu servidor."
+                          : "Webhook de Discord desactivado.",
+                      );
+                    }}
+                  >
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      Crea un Webhook en tu canal de Discord (<strong>Editar Canal → Integraciones → Webhooks → Nuevo Webhook → Copiar URL</strong>) y pégalo aquí. Cada vez que alguien saque una carta <strong>Legendaria</strong>, se publicará automáticamente un embed con su avatar de Twitch y la carta HD.
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="url"
+                        value={discordWebhookUrl}
+                        onChange={(e) => setDiscordWebhookUrl(e.target.value)}
+                        placeholder="https://discord.com/api/webhooks/..."
+                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200 placeholder:text-slate-500"
+                      />
+                      <Button type="submit" size="sm" disabled={busy}>
+                        Guardar Webhook
+                      </Button>
+                    </div>
+                  </form>
                 </TacticalPanelContent>
               </TacticalPanel>
 

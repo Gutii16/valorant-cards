@@ -14,11 +14,13 @@ import {
 } from "@/modules/inventory/domain/types";
 import {
   assertPackAvailable,
+  computePackBundlePricing,
   isPackAvailableAt,
   renormalizeWeightsTo10000,
   rollPackSlots,
   type PoolCardCandidate,
 } from "@/modules/packs/domain/pack-engine";
+import { isValidDiscordWebhookUrl } from "@/modules/twitch/infrastructure/discord-webhook";
 
 const STANDARD_WEIGHTS: RarityWeightEntry[] = [
   { rarityId: "r-1", code: "COMMON", rankOrder: 1, weightBps: 5000 },
@@ -365,5 +367,36 @@ describe("Inventory summary, duplicates & filtering", () => {
     });
     expect(res.items).toHaveLength(1);
     expect(res.items[0]?.card.id).toBe("c1");
+  });
+
+  it("computes discounted pack bundle totals (-10% x5, -20% x10) accurately", () => {
+    // 10 Basic packs (100 GC each) with -20% = 800 GC (200 GC savings)
+    expect(computePackBundlePricing(100, 10)).toEqual({
+      quantity: 10,
+      discountPct: 20,
+      originalTotal: 1000,
+      finalTotal: 800,
+      savings: 200,
+    });
+
+    // 5 Basic packs (100 GC each) with -10% = 450 GC (50 GC savings)
+    expect(computePackBundlePricing(100, 5)).toEqual({
+      quantity: 5,
+      discountPct: 10,
+      originalTotal: 500,
+      finalTotal: 450,
+      savings: 50,
+    });
+
+    // 10 Legendary packs (750 GC each) with -20% = 6000 GC
+    expect(computePackBundlePricing(750, 10).finalTotal).toBe(6000);
+    expect(() => computePackBundlePricing(0, 10)).toThrow(AppError);
+  });
+
+  it("validates Discord webhook URLs strictly to prevent SSRF", () => {
+    expect(isValidDiscordWebhookUrl("https://discord.com/api/webhooks/123456/abcdef")).toBe(true);
+    expect(isValidDiscordWebhookUrl("https://discordapp.com/api/webhooks/123456/abcdef")).toBe(true);
+    expect(isValidDiscordWebhookUrl("https://evil.example/api/webhooks/123/abc")).toBe(false);
+    expect(isValidDiscordWebhookUrl("http://localhost:3000/api")).toBe(false);
   });
 });

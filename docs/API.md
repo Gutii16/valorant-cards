@@ -55,6 +55,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 |---|---|---|---|
 | `GET` | `/api/v1/packs` | Pública | Sobres activos con probabilidades calculadas en servidor. |
 | `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, protección Pity (soft 10 / hard 15), ledger y actualización de stats/logros. |
+| `POST` | `/api/v1/packs/[id]/buy-bundle` | `USER` | **(Idempotency-Key)** Compra atómica de lote con descuento (`x5 -10%` o `x10 -20%`, ej. 10 Básicos por 800 GC) acreditando sobres listos para abrir. |
 | `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del sobre gratis de 3 cartas cada 15 min (cooldown compartido con `!pack`). |
 | `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción a elegir o 500+ bits) a coste `0 GC`. |
 | `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de sobres abiertos. |

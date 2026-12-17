@@ -16,14 +16,17 @@ import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/econo
 import { evaluateUserAchievementsTx } from "@/modules/achievements/infrastructure/achievements.repository";
 import {
   assertPackAvailable,
+  computePackBundlePricing,
   computePityStatus,
   isPackAvailableAt,
   rollPackSlots,
+  type PackBundleQuantity,
   type PackCatalogDto,
   type PityStatusDto,
   type PoolCardCandidate,
 } from "@/modules/packs/domain/pack-engine";
 import type { PackType } from "@/modules/packs/domain/types";
+import { notifyDiscordLegendaryPull } from "@/modules/twitch/infrastructure/discord-webhook";
 import { computeLevelFromXp } from "@/modules/users/domain/level";
 
 type DbTx = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
@@ -688,7 +691,12 @@ export class DrizzlePacksRepository {
         }
 
         lockedVoucherId = voucher.id;
-        openingSource = voucher.source === "WELCOME" ? "WELCOME_VOUCHER" : "TWITCH_VOUCHER";
+        openingSource =
+          voucher.source === "WELCOME"
+            ? "WELCOME_VOUCHER"
+            : voucher.source === "BUNDLE_PURCHASE"
+              ? "BUNDLE_VOUCHER"
+              : "TWITCH_VOUCHER";
         effectiveCost = 0;
       }
 
@@ -1062,7 +1070,7 @@ export class DrizzlePacksRepository {
 
       const pityStatus = computePityStatus(nextPityCounter);
 
-      return {
+      const openingResult: PackOpeningResultDto = {
         openingId: opening.id,
         replayed: false,
         source: openingSource,
@@ -1083,6 +1091,159 @@ export class DrizzlePacksRepository {
           wasHardPityTriggered,
         },
         items: itemsDto,
+      };
+
+      const legendaryItems = itemsDto.filter((it) => it.card.rarityCode === "LEGENDARY");
+      if (legendaryItems.length > 0) {
+        const collectorRows = await tx
+          .select({
+            username: schema.users.username,
+            displayName: schema.users.displayName,
+            avatarUrl: schema.users.avatarUrl,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, params.userId))
+          .limit(1);
+        const collector = collectorRows[0];
+        if (collector) {
+          for (const leg of legendaryItems) {
+            void notifyDiscordLegendaryPull({
+              collectorDisplayName: collector.displayName,
+              collectorUsername: collector.username,
+              collectorAvatarUrl: collector.avatarUrl,
+              packName: pack.name,
+              cardName: leg.card.name,
+              cardCategory: leg.card.categoryName,
+              cardImageUrl: leg.card.frontImageUrl,
+              wasNewDiscovery: leg.wasNewDiscovery,
+            });
+          }
+        }
+      }
+
+      return openingResult;
+    });
+  }
+
+  async buyPackBundleAtomically(params: {
+    userId: string;
+    packId: string;
+    quantity: PackBundleQuantity;
+    idempotencyKey: string;
+  }): Promise<{
+    replayed: boolean;
+    pack: { id: string; code: string; name: string };
+    quantity: PackBundleQuantity;
+    discountPct: number;
+    costPaid: number;
+    savings: number;
+    balanceAfter: number;
+    vouchers: PackVoucherDto[];
+  }> {
+    const db = getDb();
+    const keyPrefix = `bundle:${params.userId}:${params.idempotencyKey}`;
+
+    return db.transaction(async (tx) => {
+      // Lock wallet row first to serialize concurrent bundle purchases
+      const walletRows = await tx
+        .select({ balance: schema.walletAccounts.balance })
+        .from(schema.walletAccounts)
+        .where(eq(schema.walletAccounts.userId, params.userId))
+        .for("update");
+
+      const packWhere = UUID_REGEX.test(params.packId)
+        ? eq(schema.packs.id, params.packId)
+        : eq(schema.packs.code, params.packId.trim().toUpperCase());
+
+      const packRows = await tx
+        .select()
+        .from(schema.packs)
+        .where(and(packWhere, isNull(schema.packs.deletedAt)))
+        .limit(1);
+
+      const pack = packRows[0];
+      if (!pack) {
+        throw new NotFoundError("Sobre no encontrado.");
+      }
+
+      assertPackAvailable(pack);
+      const pricing = computePackBundlePricing(pack.costGutocoins, params.quantity);
+
+      // Idempotent replay check
+      const existingVouchers = await tx
+        .select()
+        .from(schema.userPackVouchers)
+        .where(
+          and(
+            eq(schema.userPackVouchers.userId, params.userId),
+            sql`${schema.userPackVouchers.idempotencyKey} LIKE ${`${keyPrefix}:%`}`,
+          ),
+        )
+        .orderBy(asc(schema.userPackVouchers.createdAt));
+
+      if (existingVouchers.length > 0) {
+        return {
+          replayed: true,
+          pack: { id: pack.id, code: pack.code, name: pack.name },
+          quantity: pricing.quantity,
+          discountPct: pricing.discountPct,
+          costPaid: pricing.finalTotal,
+          savings: pricing.savings,
+          balanceAfter: walletRows[0]?.balance ?? 0,
+          vouchers: existingVouchers.map((v) => ({
+            id: v.id,
+            voucherType: v.voucherType,
+            label: v.label,
+            allowedPackCodes: v.allowedPackCodes,
+            source: v.source,
+            createdAt: v.createdAt.toISOString(),
+            expiresAt: v.expiresAt ? v.expiresAt.toISOString() : null,
+          })),
+        };
+      }
+
+      // Debit discounted total via immutable wallet ledger
+      const debitResult = await applyWalletLedgerEntryTx(tx, {
+        userId: params.userId,
+        amount: -pricing.finalTotal,
+        txType: "PACK_PURCHASE",
+        reason: `Lote x${pricing.quantity} (-${pricing.discountPct}%) — ${pack.name}`,
+        referenceType: "PACK_BUNDLE",
+        referenceId: pack.id,
+        idempotencyKey: keyPrefix,
+      });
+
+      const inserted = await tx
+        .insert(schema.userPackVouchers)
+        .values(
+          Array.from({ length: pricing.quantity }, (_, idx) => ({
+            userId: params.userId,
+            voucherType: "BUNDLE_PACK",
+            label: `Lote x${pricing.quantity} (-${pricing.discountPct}%) — ${pack.name}`,
+            allowedPackCodes: [pack.code],
+            source: "BUNDLE_PURCHASE",
+            idempotencyKey: `${keyPrefix}:${idx + 1}`,
+          })),
+        )
+        .returning();
+
+      return {
+        replayed: false,
+        pack: { id: pack.id, code: pack.code, name: pack.name },
+        quantity: pricing.quantity,
+        discountPct: pricing.discountPct,
+        costPaid: pricing.finalTotal,
+        savings: pricing.savings,
+        balanceAfter: debitResult.balanceAfter,
+        vouchers: inserted.map((v) => ({
+          id: v.id,
+          voucherType: v.voucherType,
+          label: v.label,
+          allowedPackCodes: v.allowedPackCodes,
+          source: v.source,
+          createdAt: v.createdAt.toISOString(),
+          expiresAt: v.expiresAt ? v.expiresAt.toISOString() : null,
+        })),
       };
     });
   }

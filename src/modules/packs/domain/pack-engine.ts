@@ -378,3 +378,44 @@ export function rollPackSlots(params: {
     wasHardPityTriggered,
   };
 }
+
+export const PACK_BUNDLE_TIERS = [
+  { quantity: 5, discountPct: 10 },
+  { quantity: 10, discountPct: 20 },
+] as const;
+
+export type PackBundleQuantity = (typeof PACK_BUNDLE_TIERS)[number]["quantity"];
+
+export interface PackBundlePricing {
+  quantity: PackBundleQuantity;
+  discountPct: number;
+  originalTotal: number;
+  finalTotal: number;
+  savings: number;
+}
+
+export function computePackBundlePricing(
+  unitCostGutocoins: number,
+  quantity: PackBundleQuantity,
+): PackBundlePricing {
+  const tier = PACK_BUNDLE_TIERS.find((t) => t.quantity === quantity);
+  if (!tier) {
+    throw new AppError("Cantidad de lote no soportada (solo x5 o x10).", "VALIDATION_ERROR", 400);
+  }
+  if (!Number.isInteger(unitCostGutocoins) || unitCostGutocoins <= 0) {
+    throw new AppError(
+      "Este sobre no admite compra por lote con Gutocoins.",
+      "VALIDATION_ERROR",
+      400,
+    );
+  }
+  const originalTotal = unitCostGutocoins * tier.quantity;
+  const finalTotal = Math.round((originalTotal * (100 - tier.discountPct)) / 100);
+  return {
+    quantity: tier.quantity,
+    discountPct: tier.discountPct,
+    originalTotal,
+    finalTotal,
+    savings: originalTotal - finalTotal,
+  };
+}
