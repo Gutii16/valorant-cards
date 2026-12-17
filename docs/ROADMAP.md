@@ -12,6 +12,6 @@
 - [x] **Fase 9 (Producción & Comunidad GutaCrew)**:
   - Despliegue productivo en **`https://valorantcards.com`** (Vercel + Supabase Cloud `eu-west-3` + optimización Supavisor `max_pipeline: 1` + Vercel Web Analytics).
   - Catálogo ampliado a **461 cartas HD** en español (`es-ES`) en 7 colecciones + vitrina táctica HD 1:1 para Amuletos + portada HD propia de Amuletos + **5 portadas 3D metalizadas** propias para sobres.
-  - Pack de bienvenida (`500 GC + 1 sobre gratis`), sobre gratis de 3 cartas cada 12 min sincronizado web + `!pack`, vouchers por Suscripción (2 sobres a elegir) y 500+ Bits (1 Sobre Especial).
+  - Pack de bienvenida (`500 GC + 1 sobre gratis`), sobre gratis de 3 cartas cada 15 min sincronizado web + `!pack`, vouchers por Suscripción (2 sobres a elegir) y 500+ Bits (1 Sobre Especial).
   - **Protección Pity Legendaria** (soft 10 / hard 15), **reciclaje atómico de duplicados**, **OBS Overlay (`/overlay`)**, **bot autónomo de Twitch (`twitch-bot/`)** y eliminación de perfil (GDPR).
   - Licencia privada (*Todos los derechos reservados © 2026 `@gutaardo16_`*), cumplimiento Riot Games *Legal Jibber Jabber* y enlace único de PayPal voluntario + redes sociales en footer.

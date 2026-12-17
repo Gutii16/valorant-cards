@@ -341,7 +341,7 @@ export function PackShopClient({
               Abrir Sobres Coleccionables
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Reclama tu sobre gratis cada 12 minutos aquí o con{" "}
+              Reclama tu sobre gratis cada 15 minutos aquí o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch, canjea sobres de
               bienvenida/subs/bits o usa tus Gutocoins.
             </p>
@@ -487,7 +487,7 @@ export function PackShopClient({
                 Ábrelo aquí con animación completa o escribe{" "}
                 <strong className="text-white">!pack</strong> en el directo de{" "}
                 <strong className="text-purple-300">@gutaardo16_</strong>. Comparten el mismo
-                temporizador de 12 minutos.
+                temporizador de 15 minutos.
               </p>
             </div>
           </div>
@@ -815,10 +815,10 @@ export function PackShopClient({
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-crimson-300">
-              2. Cada 12 Minutos (!pack)
+              2. Cada 15 Minutos (!pack)
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Reclama <strong>1 sobre de 3 cartas gratis cada 12 min</strong> desde aquí o usando{" "}
+              Reclama <strong>1 sobre de 3 cartas gratis cada 15 min</strong> desde aquí o usando{" "}
               <code className="text-white">!pack</code> en el chat de Twitch.
             </p>
           </div>

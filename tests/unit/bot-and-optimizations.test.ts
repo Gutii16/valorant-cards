@@ -131,12 +131,12 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(msg).toContain("valorantcards.com/album");
   });
 
-  it("computes shared 12-minute free pack cooldown accurately", () => {
+  it("computes shared 15-minute free pack cooldown accurately", () => {
     const now = new Date("2026-12-17T22:00:00.000Z");
 
     const neverOpened = computeFreePackCooldownStatus({
       lastFreeOpenedAt: null,
-      cooldownSeconds: 720,
+      cooldownSeconds: 900,
       now,
     });
     expect(neverOpened.canClaim).toBe(true);
@@ -145,17 +145,17 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000);
     const activeCooldown = computeFreePackCooldownStatus({
       lastFreeOpenedAt: fiveMinAgo,
-      cooldownSeconds: 720,
+      cooldownSeconds: 900,
       now,
     });
     expect(activeCooldown.canClaim).toBe(false);
-    expect(activeCooldown.remainingSeconds).toBe(420);
-    expect(formatRemainingCooldownEs(activeCooldown.remainingSeconds)).toBe("7m");
+    expect(activeCooldown.remainingSeconds).toBe(600);
+    expect(formatRemainingCooldownEs(activeCooldown.remainingSeconds)).toBe("10m");
 
-    const thirteenMinAgo = new Date(now.getTime() - 13 * 60 * 1000);
+    const sixteenMinAgo = new Date(now.getTime() - 16 * 60 * 1000);
     const readyAgain = computeFreePackCooldownStatus({
-      lastFreeOpenedAt: thirteenMinAgo,
-      cooldownSeconds: 720,
+      lastFreeOpenedAt: sixteenMinAgo,
+      cooldownSeconds: 900,
       now,
     });
     expect(readyAgain.canClaim).toBe(true);

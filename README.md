@@ -16,7 +16,7 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 - **Sobres 3D, RNG Criptográfico, Pity y Economía (`/packs`, `/inventory`)**:
   - 5 sobres con portadas 3D metalizadas propias (`BASIC_PACK`, `PREMIUM_PACK`, `SPECIAL_PACK`, `LEGENDARY_PACK`, `EVENT_PACK`) y probabilidades verificadas en servidor (`10000` bps = `100%`).
   - **Pack de Bienvenida**: `500 Gutocoins + 1 Sobre Normal Gratis` al registrarse.
-  - **Sobre Gratis cada 12 minutos**: compartido y sincronizado entre la web (`/packs`) y **`!pack`** en el chat de Twitch.
+  - **Sobre Gratis cada 15 minutos**: compartido y sincronizado entre la web (`/packs`) y **`!pack`** en el chat de Twitch.
   - **Protección Pity Legendaria**: Soft Pity desde el sobre 10 (+5% por sobre) y **Legendaria 100% garantizada** en el sobre 15.
   - **Reciclaje de Duplicados**: convierte copias sobrantes en Gutocoins (`10 / 25 / 50 / 120 / 300 GC` según rareza) sin tocar nunca la última copia del álbum ni cartas bloqueadas en intercambios.
   - **Ledger inmutable** de Gutocoins e inventario, aperturas atómicas e idempotentes con `node:crypto.randomInt` y animaciones Framer Motion.

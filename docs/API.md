@@ -55,7 +55,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 |---|---|---|---|
 | `GET` | `/api/v1/packs` | Pública | Sobres activos con probabilidades calculadas en servidor. |
 | `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, protección Pity (soft 10 / hard 15), ledger y actualización de stats/logros. |
-| `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del sobre gratis de 3 cartas cada 12 min (cooldown compartido con `!pack`). |
+| `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del sobre gratis de 3 cartas cada 15 min (cooldown compartido con `!pack`). |
 | `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción a elegir o 500+ bits) a coste `0 GC`. |
 | `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de sobres abiertos. |
 | `GET` | `/api/v1/inventory` | `USER` | Cartas poseídas, duplicados y copias reservadas (solo lectura). |
@@ -83,7 +83,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 12 min o de pago con Gutocoins) y devuelve `chatMessage` formateado. |
+| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 15 min o de pago con Gutocoins) y devuelve `chatMessage` formateado. |
 | `GET` | `/api/v1/bot/users/[twitchId]/summary` | `Bot Bearer` | Respuesta para `!album` / `!saldo` con cartas únicas, porcentaje, saldo GC y Pity (`X/15`). |
 | `GET` | `/api/v1/bot/leaderboard` | `Bot Bearer` | Respuesta para `!top` con el Top 5 del canal. |
 | `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos por suscripción (2 sobres a elegir) o cheer >= 500 bits (1 Sobre Especial cada 500 bits). |

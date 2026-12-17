@@ -39,7 +39,7 @@ Guía operativa del entorno real en producción (**`https://valorantcards.com`**
 
 El bot autónomo (`twitch-bot/`) gestiona todo desde una cuenta dedicada de Twitch (con insignia de Moderador):
 
-- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack legendario`): sobre gratis de 3 cartas cada **12 minutos** (mismo cooldown que la web) o apertura con Gutocoins.
+- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack legendario`): sobre gratis de 3 cartas cada **15 minutos** (mismo cooldown que la web) o apertura con Gutocoins.
 - **`!album`** (y `!cartas`, `!saldo`): progreso del álbum, legendarias, saldo de Gutocoins y contador **Pity** (`X/15`).
 - **`!top`** (y `!ranking`): Top 5 coleccionistas del canal.
 - **`!ayuda`** (y `!valorant`): ayuda rápida de comandos.

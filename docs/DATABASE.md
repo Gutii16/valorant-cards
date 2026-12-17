@@ -16,6 +16,7 @@ Todas las migraciones son idempotentes y compatibles con **Supabase Cloud Postgr
 10. `0010_pity_recycle_overlay_and_delete.sql`: `user_stats.pity_legendary_counter`, tipo `DUPLICATE_RECYCLE` en `wallet_transactions` e `inventory_movements`, índice `idx_pack_openings_opened_at_desc` para el overlay OBS y clave `obs_overlay_token` en `system_settings`.
 11. `0011_pack_artwork_urls.sql`: Asignación de las 5 portadas 3D metalizadas propias (`/packs/*.jpg`) a `public.packs.image_url`.
 12. `0012_amuletos_cover_hd.sql`: Asignación de la portada HD 16:9 propia (`/collections/amuletos-cover.jpg`) a la colección `amuletos-valorant`.
+13. `0013_cooldown_15m.sql`: Ajuste del cooldown compartido del sobre gratis (web + `!pack`) a 900 segundos (15 minutos).
 
 ## Invariantes Críticos
 

@@ -51,7 +51,7 @@ export interface OpenedCardDto {
   };
 }
 
-export const DEFAULT_FREE_PACK_COOLDOWN_SECONDS = 720; // 12 minutes (shared between Web and !pack)
+export const DEFAULT_FREE_PACK_COOLDOWN_SECONDS = 900; // 15 minutes (shared between Web and !pack)
 
 export type PackOpeningMode = "PURCHASE" | "FREE_COOLDOWN" | "VOUCHER";
 
@@ -604,14 +604,14 @@ export class DrizzlePacksRepository {
 
       assertPackAvailable(pack);
 
-      // 3b. Enforce mode-specific rules (shared 12-min free cooldown or atomic voucher lock)
+      // 3b. Enforce mode-specific rules (shared 15-min free cooldown or atomic voucher lock)
       let lockedVoucherId: string | null = null;
       let openingSource: string = "PURCHASE";
       let effectiveCost = pack.costGutocoins;
 
       if (mode === "FREE_COOLDOWN") {
         if (pack.code !== "BASIC_PACK") {
-          throw new ValidationError("El sobre gratis cada 12 minutos corresponde únicamente al Sobre Básico (3 cartas).");
+          throw new ValidationError("El sobre gratis cada 15 minutos corresponde únicamente al Sobre Básico (3 cartas).");
         }
         const [settingRows, lastFreeRows] = await Promise.all([
           tx

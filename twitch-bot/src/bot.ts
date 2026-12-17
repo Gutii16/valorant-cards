@@ -139,7 +139,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 12m) · !album (tu progreso y saldo) · !top (ranking) | Subs = 2 sobres a elegir · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 15m) · !album (tu progreso y saldo) · !top (ranking) | Subs = 2 sobres a elegir · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
     );
     return;
   }
