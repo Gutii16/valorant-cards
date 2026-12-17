@@ -29,6 +29,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TacticalPanel, TacticalPanelContent, TacticalPanelHeader } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
+import {
+  CREATOR_LINKS_SETTING_KEY,
+  parseCreatorCommunityConfig,
+  sanitizeHttpsUrl,
+} from "@/lib/creator-config";
 import type { getAdminOverviewSnapshot } from "@/modules/admin/infrastructure/admin.repository";
 
 type AdminSnapshot = Awaited<ReturnType<typeof getAdminOverviewSnapshot>>;
@@ -125,6 +130,19 @@ export function AdminConsoleClient({
   const [achCode, setAchCode] = React.useState("");
   const [achName, setAchName] = React.useState("");
   const [achThreshold, setAchThreshold] = React.useState("10");
+
+  // Creator PayPal & Social Links form state
+  const initialCreatorLinks = React.useMemo(() => {
+    const row = snapshot.settings.find((s) => s.key === CREATOR_LINKS_SETTING_KEY);
+    return parseCreatorCommunityConfig(row?.value);
+  }, [snapshot.settings]);
+  const [paypalEnabled, setPaypalEnabled] = React.useState(initialCreatorLinks.paypalEnabled);
+  const [paypalUrl, setPaypalUrl] = React.useState(initialCreatorLinks.paypalUrl);
+  const [paypalMessage, setPaypalMessage] = React.useState(initialCreatorLinks.paypalMessage);
+  const [twitchUrl, setTwitchUrl] = React.useState(initialCreatorLinks.twitchUrl);
+  const [instagramUrl, setInstagramUrl] = React.useState(initialCreatorLinks.instagramUrl);
+  const [tiktokUrl, setTiktokUrl] = React.useState(initialCreatorLinks.tiktokUrl);
+  const [twitterUrl, setTwitterUrl] = React.useState(initialCreatorLinks.twitterUrl);
 
   async function runAdminRequest(
     url: string,
@@ -1288,27 +1306,167 @@ export function AdminConsoleClient({
 
           {/* 13. SETTINGS */}
           {section === "settings" ? (
-            <TacticalPanel>
-              <TacticalPanelHeader>
-                <h2 className="font-display text-lg font-bold uppercase text-white">
-                  Configuración Global del Sistema
-                </h2>
-              </TacticalPanelHeader>
-              <TacticalPanelContent className="flex flex-col gap-3">
-                {snapshot.settings.map((s) => (
-                  <div
-                    key={s.key}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 bg-obsidian/70 p-3.5 text-xs"
+            <div className="flex flex-col gap-6">
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Apoyo al Hosting (PayPal) y Redes Sociales
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent>
+                  <form
+                    className="grid gap-4 sm:grid-cols-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const cleanPaypal = sanitizeHttpsUrl(paypalUrl);
+                      if (paypalUrl.trim() && !cleanPaypal) {
+                        setError("El enlace de PayPal debe empezar por https:// (ej. https://paypal.me/tuusuario).");
+                        return;
+                      }
+                      await runAdminRequest(
+                        "/api/v1/admin/settings",
+                        {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            key: CREATOR_LINKS_SETTING_KEY,
+                            value: {
+                              paypalEnabled,
+                              paypalUrl: cleanPaypal,
+                              paypalMessage: paypalMessage.trim(),
+                              twitchUrl: sanitizeHttpsUrl(twitchUrl),
+                              instagramUrl: sanitizeHttpsUrl(instagramUrl),
+                              tiktokUrl: sanitizeHttpsUrl(tiktokUrl),
+                              twitterUrl: sanitizeHttpsUrl(twitterUrl),
+                            },
+                            description:
+                              "Enlaces de PayPal (apoyo voluntario al hosting) y redes sociales del creador",
+                            reason: "Actualización de PayPal y redes sociales desde /admin",
+                          }),
+                        },
+                        "Enlaces de PayPal y redes sociales actualizados en toda la web.",
+                      );
+                    }}
                   >
-                    <div>
-                      <p className="font-mono font-bold text-white">{s.key}</p>
-                      <p className="mt-0.5 text-slate-400">{s.description}</p>
+                    <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-200 sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={paypalEnabled}
+                        onChange={(e) => setPaypalEnabled(e.target.checked)}
+                        className="h-4 w-4 rounded border-white/20 bg-obsidian accent-crimson-500"
+                      />
+                      Mostrar bloque de apoyo voluntario al hosting (PayPal)
+                    </label>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Enlace de PayPal (https://paypal.me/... o enlace de donación)
+                      </label>
+                      <input
+                        type="url"
+                        value={paypalUrl}
+                        onChange={(e) => setPaypalUrl(e.target.value)}
+                        placeholder="https://paypal.me/gutaardo16"
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white placeholder:text-slate-500"
+                      />
                     </div>
-                    <Badge variant="default">{JSON.stringify(s.value)}</Badge>
-                  </div>
-                ))}
-              </TacticalPanelContent>
-            </TacticalPanel>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Texto del bloque de apoyo al hosting
+                      </label>
+                      <input
+                        type="text"
+                        value={paypalMessage}
+                        onChange={(e) => setPaypalMessage(e.target.value)}
+                        maxLength={240}
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Twitch URL
+                      </label>
+                      <input
+                        type="url"
+                        value={twitchUrl}
+                        onChange={(e) => setTwitchUrl(e.target.value)}
+                        placeholder="https://www.twitch.tv/gutaardo16_"
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Instagram URL
+                      </label>
+                      <input
+                        type="url"
+                        value={instagramUrl}
+                        onChange={(e) => setInstagramUrl(e.target.value)}
+                        placeholder="https://www.instagram.com/gutaardo16_"
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        TikTok URL
+                      </label>
+                      <input
+                        type="url"
+                        value={tiktokUrl}
+                        onChange={(e) => setTiktokUrl(e.target.value)}
+                        placeholder="https://www.tiktok.com/@gutaardo16_"
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        X / Twitter URL
+                      </label>
+                      <input
+                        type="url"
+                        value={twitterUrl}
+                        onChange={(e) => setTwitterUrl(e.target.value)}
+                        placeholder="https://x.com/gutaardo16_"
+                        className="w-full rounded-md border border-white/15 bg-obsidian px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <Button type="submit" disabled={busy}>
+                        Guardar PayPal y Redes Sociales
+                      </Button>
+                    </div>
+                  </form>
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Configuración Global del Sistema
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="flex flex-col gap-3">
+                  {snapshot.settings.map((s) => (
+                    <div
+                      key={s.key}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 bg-obsidian/70 p-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-mono font-bold text-white">{s.key}</p>
+                        <p className="mt-0.5 text-slate-400">{s.description}</p>
+                      </div>
+                      <Badge variant="default">{JSON.stringify(s.value)}</Badge>
+                    </div>
+                  ))}
+                </TacticalPanelContent>
+              </TacticalPanel>
+            </div>
           ) : null}
 
           {/* 14. AUDIT LOGS */}
