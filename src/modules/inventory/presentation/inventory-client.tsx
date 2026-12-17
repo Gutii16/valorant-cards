@@ -1,0 +1,427 @@
+"use client";
+
+import * as React from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Coins, Copy, History, Lock, PackageOpen, Search, Shield } from "lucide-react";
+import { CollectibleCard } from "@/components/cards/collectible-card";
+
+const CardInspectModal = dynamic(
+  () => import("@/components/cards/card-inspect-modal").then((mod) => mod.CardInspectModal),
+  { ssr: false },
+);
+import { EmptyState } from "@/components/feedback/states";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
+import { cn } from "@/lib/utils";
+import {
+  CARD_CATEGORIES,
+  RARITY_CODES,
+  type CardCategoryCode,
+  type RarityCode,
+} from "@/modules/cards/domain/rarities";
+import type { CollectionSlotItem } from "@/modules/collections/domain/types";
+import type { WalletSnapshot, WalletTransactionDto } from "@/modules/economy/domain/types";
+import {
+  queryInventoryEntries,
+  type InventoryCardEntry,
+  type InventoryMovementDto,
+  type InventoryQuery,
+} from "@/modules/inventory/domain/types";
+
+const MOVEMENT_LABELS: Record<string, string> = {
+  PACK_OPEN: "Apertura de Sobre",
+  TRADE_IN: "Intercambio Recibido",
+  TRADE_OUT: "Intercambio Entregado",
+  EVENT_REWARD: "Recompensa de Evento",
+  ADMIN_GRANT: "Entrega Administrativa",
+  ADMIN_REVOKE: "Retirada Administrativa",
+};
+
+const WALLET_TX_LABELS: Record<string, string> = {
+  WELCOME_BONUS: "Bono de Bienvenida",
+  DAILY_BONUS: "Bono Diario",
+  PACK_PURCHASE: "Compra de Sobre",
+  ACHIEVEMENT_REWARD: "Logro Desbloqueado",
+  EVENT_REWARD: "Evento Comunitario",
+  TWITCH_REWARD: "Recompensa Twitch",
+  ADMIN_CREDIT: "Ajuste Admin (+)",
+  ADMIN_DEBIT: "Ajuste Admin (-)",
+};
+
+export function InventoryClient({
+  entries,
+  movements,
+  wallet,
+  walletTransactions,
+}: {
+  entries: InventoryCardEntry[];
+  movements: InventoryMovementDto[];
+  wallet: WalletSnapshot;
+  walletTransactions: WalletTransactionDto[];
+}) {
+  const [tab, setTab] = React.useState<"cards" | "acquisitions" | "wallet">("cards");
+  const [search, setSearch] = React.useState("");
+  const [category, setCategory] = React.useState<CardCategoryCode | "">("");
+  const [rarity, setRarity] = React.useState<RarityCode | "">("");
+  const [duplicatesOnly, setDuplicatesOnly] = React.useState(false);
+  const [sort, setSort] = React.useState<InventoryQuery["sort"]>("acquired_at");
+  const [order, setOrder] = React.useState<InventoryQuery["order"]>("desc");
+  const [selected, setSelected] = React.useState<CollectionSlotItem | null>(null);
+
+  const result = React.useMemo(
+    () =>
+      queryInventoryEntries(entries, {
+        category: category || undefined,
+        rarity: rarity || undefined,
+        duplicatesOnly,
+        q: search || undefined,
+        sort,
+        order,
+        page: 1,
+        pageSize: 48,
+      }),
+    [entries, category, rarity, duplicatesOnly, search, sort, order],
+  );
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Header & KPI Strip */}
+      <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
+        <div>
+          <Badge variant="crimson">
+            <Shield className="h-3 w-3" />
+            Inventario Verificado en Servidor
+          </Badge>
+          <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white sm:text-4xl">
+            Mi Inventario y Economía
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Consulta tus cartas únicas, duplicados disponibles para intercambio e historial
+            inmutable de adquisiciones y Gutocoins.
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/packs">
+            <PackageOpen className="h-4 w-4" />
+            Abrir Sobres
+          </Link>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <TacticalPanel>
+          <TacticalPanelContent className="p-4">
+            <p className="font-mono text-2xl font-bold text-white">
+              {result.summary.uniqueCardsCount}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Cartas Únicas
+            </p>
+          </TacticalPanelContent>
+        </TacticalPanel>
+        <TacticalPanel>
+          <TacticalPanelContent className="p-4">
+            <p className="font-mono text-2xl font-bold text-white">
+              {result.summary.totalCopiesCount}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Copias Totales
+            </p>
+          </TacticalPanelContent>
+        </TacticalPanel>
+        <TacticalPanel>
+          <TacticalPanelContent className="p-4">
+            <p className="flex items-center gap-1.5 font-mono text-2xl font-bold text-crimson-300">
+              <Copy className="h-4 w-4 text-crimson-400" />
+              {result.summary.duplicatesCount}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Duplicados
+            </p>
+          </TacticalPanelContent>
+        </TacticalPanel>
+        <TacticalPanel>
+          <TacticalPanelContent className="p-4">
+            <p className="flex items-center gap-1.5 font-mono text-2xl font-bold text-slate-300">
+              <Lock className="h-4 w-4 text-slate-400" />
+              {result.summary.lockedCopiesCount}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              En Intercambio
+            </p>
+          </TacticalPanelContent>
+        </TacticalPanel>
+        <TacticalPanel className="border-crimson-500/35 bg-crimson-500/5">
+          <TacticalPanelContent className="p-4">
+            <p className="flex items-center gap-1.5 font-mono text-2xl font-bold text-white">
+              <Coins className="h-4 w-4 text-crimson-400" />
+              {wallet.balance.toLocaleString("es-ES")}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-crimson-300">
+              Gutocoins
+            </p>
+          </TacticalPanelContent>
+        </TacticalPanel>
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+        {[
+          { id: "cards", label: `Mis Cartas (${entries.length})`, icon: Shield },
+          { id: "acquisitions", label: `Adquisiciones (${movements.length})`, icon: History },
+          { id: "wallet", label: `Ledger Gutocoins (${walletTransactions.length})`, icon: Coins },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as typeof tab)}
+              className={cn(
+                "flex items-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer",
+                active
+                  ? "border-crimson-500/60 bg-crimson-500/15 text-crimson-200"
+                  : "border-white/10 bg-graphite-900/60 text-slate-400 hover:border-white/25 hover:text-white",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Owned Cards */}
+      {tab === "cards" ? (
+        <div className="flex flex-col gap-6">
+          <div className="grid gap-3 rounded-xl border border-white/10 bg-graphite-900/80 p-4 md:grid-cols-12">
+            <div className="relative md:col-span-4">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar en mi inventario..."
+                className="pl-9"
+              />
+            </div>
+
+            <select
+              aria-label="Categoría"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as CardCategoryCode | "")}
+              className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white md:col-span-2"
+            >
+              <option value="">Categorías</option>
+              {CARD_CATEGORIES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Rareza"
+              value={rarity}
+              onChange={(e) => setRarity(e.target.value as RarityCode | "")}
+              className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white md:col-span-2"
+            >
+              <option value="">Rarezas</option>
+              {RARITY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex gap-2 md:col-span-4">
+              <select
+                aria-label="Ordenar por"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as InventoryQuery["sort"])}
+                className="h-10 flex-1 rounded-md border border-white/15 bg-obsidian/80 px-2.5 text-sm text-white"
+              >
+                <option value="acquired_at">Orden: Obtención</option>
+                <option value="quantity">Orden: Cantidad</option>
+                <option value="rarity">Orden: Rareza</option>
+                <option value="name">Orden: Nombre</option>
+                <option value="category">Orden: Categoría</option>
+              </select>
+              <Button
+                type="button"
+                size="md"
+                variant="secondary"
+                onClick={() => setOrder((prev) => (prev === "asc" ? "desc" : "asc"))}
+                className="font-mono text-xs"
+              >
+                {order.toUpperCase()}
+              </Button>
+              <Button
+                type="button"
+                size="md"
+                variant={duplicatesOnly ? "primary" : "outline"}
+                onClick={() => setDuplicatesOnly((prev) => !prev)}
+                className="text-xs"
+              >
+                Duplicados
+              </Button>
+            </div>
+          </div>
+
+          {result.items.length === 0 ? (
+            <EmptyState
+              title="Sin cartas en esta vista"
+              description={
+                entries.length === 0
+                  ? "Todavía no tienes cartas en tu inventario. Reclama tu bono diario y abre tu primer sobre."
+                  : "Ninguna carta coincide con los filtros actuales."
+              }
+              action={
+                entries.length === 0 ? (
+                  <Button asChild>
+                    <Link href="/packs">Ir a Sobres</Link>
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {result.items.map((item) => (
+                <CollectibleCard
+                  key={item.card.id}
+                  card={item.card}
+                  quantity={item.quantity}
+                  onSelect={() =>
+                    setSelected({
+                      slotNumber: 0,
+                      collectionId: "inventory",
+                      collectionSlug: "inventory",
+                      collectionName: `Inventario (${item.card.season})`,
+                      card: item.card,
+                      discovered: true,
+                      quantity: item.quantity,
+                      duplicates: item.duplicates,
+                      firstAcquiredAt: item.firstAcquiredAt,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* Tab 2: Acquisition Movements */}
+      {tab === "acquisitions" ? (
+        movements.length === 0 ? (
+          <EmptyState
+            title="Sin historial de adquisiciones"
+            description="Cada carta obtenida en sobres, intercambios o eventos quedará registrada aquí."
+          />
+        ) : (
+          <TacticalPanel>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/10 bg-obsidian/70 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Fecha</th>
+                    <th className="px-4 py-3">Carta</th>
+                    <th className="px-4 py-3">Origen</th>
+                    <th className="px-4 py-3 text-right">Cambio</th>
+                    <th className="px-4 py-3 text-right">Stock Final</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/8">
+                  {movements.map((mov) => (
+                    <tr key={mov.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                        {new Date(mov.createdAt).toLocaleString("es-ES")}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-white">{mov.card.name}</p>
+                        <p className="font-mono text-[11px] text-slate-400">
+                          {mov.card.code} · {mov.card.rarityName}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-300">
+                        {MOVEMENT_LABELS[mov.movementType] ?? mov.movementType}
+                      </td>
+                      <td
+                        className={cn(
+                          "px-4 py-3 text-right font-mono font-bold",
+                          mov.delta > 0 ? "text-emerald-400" : "text-crimson-400",
+                        )}
+                      >
+                        {mov.delta > 0 ? `+${mov.delta}` : mov.delta}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                        x{mov.balanceAfter}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TacticalPanel>
+        )
+      ) : null}
+
+      {/* Tab 3: Gutocoins Ledger */}
+      {tab === "wallet" ? (
+        walletTransactions.length === 0 ? (
+          <EmptyState
+            title="Sin movimientos de Gutocoins"
+            description="Tus bonos, recompensas y compras de sobres aparecerán en este ledger contable."
+          />
+        ) : (
+          <TacticalPanel>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/10 bg-obsidian/70 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Fecha</th>
+                    <th className="px-4 py-3">Tipo</th>
+                    <th className="px-4 py-3">Motivo</th>
+                    <th className="px-4 py-3 text-right">Importe</th>
+                    <th className="px-4 py-3 text-right">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/8">
+                  {walletTransactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                        {new Date(tx.createdAt).toLocaleString("es-ES")}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant="default">
+                          {WALLET_TX_LABELS[tx.txType] ?? tx.txType}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-300">{tx.reason}</td>
+                      <td
+                        className={cn(
+                          "px-4 py-3 text-right font-mono font-bold",
+                          tx.amount > 0 ? "text-emerald-400" : "text-crimson-400",
+                        )}
+                      >
+                        {tx.amount > 0 ? `+${tx.amount}` : tx.amount} GC
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs text-white">
+                        {tx.balanceAfter.toLocaleString("es-ES")} GC
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TacticalPanel>
+        )
+      ) : null}
+
+      <CardInspectModal entry={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+}

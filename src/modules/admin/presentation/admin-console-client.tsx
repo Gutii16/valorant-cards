@@ -1,0 +1,1357 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeftRight,
+  Award,
+  CalendarClock,
+  Check,
+  Coins,
+  FileSearch,
+  FolderKanban,
+  Layers,
+  LayoutDashboard,
+  PackageOpen,
+  Percent,
+  Receipt,
+  Settings,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Tv,
+  Upload,
+  Users,
+} from "lucide-react";
+import { ErrorBanner } from "@/components/feedback/states";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TacticalPanel, TacticalPanelContent, TacticalPanelHeader } from "@/components/ui/tactical-panel";
+import { cn } from "@/lib/utils";
+import type { getAdminOverviewSnapshot } from "@/modules/admin/infrastructure/admin.repository";
+
+type AdminSnapshot = Awaited<ReturnType<typeof getAdminOverviewSnapshot>>;
+
+type AdminSection =
+  | "dashboard"
+  | "users"
+  | "cards"
+  | "categories"
+  | "collections"
+  | "rarities"
+  | "packs"
+  | "economy"
+  | "transactions"
+  | "trades"
+  | "events"
+  | "achievements"
+  | "twitch"
+  | "settings"
+  | "audit";
+
+const NAV_SECTIONS: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard }> = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "users", label: "Usuarios", icon: Users },
+  { id: "cards", label: "Cartas", icon: Sparkles },
+  { id: "categories", label: "Categorías", icon: FolderKanban },
+  { id: "collections", label: "Colecciones", icon: Layers },
+  { id: "rarities", label: "Rarezas y Prob.", icon: Percent },
+  { id: "packs", label: "Sobres", icon: PackageOpen },
+  { id: "economy", label: "Economía / Premios", icon: Coins },
+  { id: "transactions", label: "Transacciones", icon: Receipt },
+  { id: "trades", label: "Intercambios", icon: ArrowLeftRight },
+  { id: "events", label: "Eventos", icon: CalendarClock },
+  { id: "achievements", label: "Logros", icon: Award },
+  { id: "twitch", label: "Twitch EventSub", icon: Tv },
+  { id: "settings", label: "Configuración", icon: Settings },
+  { id: "audit", label: "Auditoría", icon: FileSearch },
+];
+
+export function AdminConsoleClient({
+  adminName,
+  snapshot,
+}: {
+  adminName: string;
+  snapshot: AdminSnapshot;
+}) {
+  const router = useRouter();
+  const [section, setSection] = React.useState<AdminSection>("dashboard");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [feedback, setFeedback] = React.useState<string | null>(null);
+
+  // Card create form state
+  const [cardCode, setCardCode] = React.useState("");
+  const [cardName, setCardName] = React.useState("");
+  const [cardDesc, setCardDesc] = React.useState("");
+  const [cardCategoryId, setCardCategoryId] = React.useState(snapshot.categories[0]?.id ?? "");
+  const [cardRarityId, setCardRarityId] = React.useState(snapshot.rarities[0]?.id ?? "");
+  const [cardCollectionId, setCardCollectionId] = React.useState(snapshot.collections[0]?.id ?? "");
+  const [cardImageUrl, setCardImageUrl] = React.useState("/placeholders/card-emblem.svg");
+
+  // Rarity weights state
+  const [rarityWeights, setRarityWeights] = React.useState<Record<string, number>>(() =>
+    Object.fromEntries(snapshot.rarities.map((r) => [r.id, r.defaultWeightBps])),
+  );
+  const [rarityReason, setRarityReason] = React.useState("");
+
+  // Economy & reward form state
+  const [econUser, setEconUser] = React.useState("");
+  const [econAmount, setEconAmount] = React.useState("100");
+  const [econReason, setEconReason] = React.useState("");
+  const [grantUser, setGrantUser] = React.useState("");
+  const [grantCardId, setGrantCardId] = React.useState(snapshot.cards[0]?.id ?? "");
+  const [grantQty, setGrantQty] = React.useState("1");
+  const [grantReason, setGrantReason] = React.useState("");
+
+  // Pack create form state
+  const [packCode, setPackCode] = React.useState("");
+  const [packName, setPackName] = React.useState("");
+  const [packType, setPackType] = React.useState("SPECIAL_PACK");
+  const [packCardsCount, setPackCardsCount] = React.useState("5");
+  const [packCost, setPackCost] = React.useState("300");
+
+  // Category & Collection forms
+  const [catCode, setCatCode] = React.useState("");
+  const [catName, setCatName] = React.useState("");
+  const [colSlug, setColSlug] = React.useState("");
+  const [colName, setColName] = React.useState("");
+
+  // Event & Achievement forms
+  const [evSlug, setEvSlug] = React.useState("");
+  const [evName, setEvName] = React.useState("");
+  const [evRewardGc, setEvRewardGc] = React.useState("200");
+  const [achCode, setAchCode] = React.useState("");
+  const [achName, setAchName] = React.useState("");
+  const [achThreshold, setAchThreshold] = React.useState("10");
+
+  async function runAdminRequest(
+    url: string,
+    options: RequestInit,
+    successMessage: string,
+  ): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(url, options);
+      const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      if (!res.ok) {
+        throw new Error(json?.error?.message ?? "La operación administrativa falló.");
+      }
+      setFeedback(successMessage);
+      router.refresh();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "cards");
+      const res = await fetch("/api/v1/admin/uploads/image", {
+        method: "POST",
+        body: formData,
+      });
+      const json = (await res.json()) as {
+        data?: { publicUrl: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "Error al subir imagen.");
+      }
+      setCardImageUrl(json.data.publicUrl);
+      setFeedback("Imagen validada por magic bytes y subida a Supabase Storage.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error en la subida.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const totalWeightsBps = Object.values(rarityWeights).reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+  return (
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <Badge variant="legendary">
+            <ShieldAlert className="h-3 w-3" />
+            Acceso ADMIN Verificado en Servidor
+          </Badge>
+          <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
+            Centro de Comando — {adminName}
+          </h1>
+        </div>
+        <span className="font-mono text-xs text-slate-400">
+          Todas las mutaciones se registran en audit_logs
+        </span>
+      </div>
+
+      {error ? <ErrorBanner message={error} /> : null}
+      {feedback ? (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200">
+          <Check className="h-4 w-4 text-emerald-400" />
+          {feedback}
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Tactical Admin Navigation */}
+        <aside className="lg:col-span-3">
+          <nav className="flex flex-row gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-graphite-900/80 p-2 lg:flex-col">
+            {NAV_SECTIONS.map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={cn(
+                    "flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer",
+                    active
+                      ? "bg-crimson-500/20 text-crimson-200 ring-1 ring-crimson-500/40"
+                      : "text-slate-400 hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Workspace Panel */}
+        <div className="flex flex-col gap-6 lg:col-span-9">
+          {/* 1. DASHBOARD */}
+          {section === "dashboard" ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {[
+                { label: "Usuarios", value: snapshot.kpis.totalUsers },
+                {
+                  label: "Cartas Activas / Total",
+                  value: `${snapshot.kpis.activeCards} / ${snapshot.kpis.totalCards}`,
+                },
+                { label: "Sobres Abiertos", value: snapshot.kpis.packsOpened },
+                {
+                  label: "Gutocoins Circulando",
+                  value: `${snapshot.kpis.gutocoinsCirculating.toLocaleString("es-ES")} GC`,
+                },
+                {
+                  label: "Intercambios (Pend/Acep)",
+                  value: `${snapshot.kpis.pendingTrades} / ${snapshot.kpis.acceptedTrades}`,
+                },
+                { label: "Eventos Activos", value: snapshot.kpis.activeEvents },
+              ].map((kpi) => (
+                <TacticalPanel key={kpi.label}>
+                  <TacticalPanelContent className="p-5">
+                    <p className="font-mono text-2xl font-bold text-white">{kpi.value}</p>
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      {kpi.label}
+                    </p>
+                  </TacticalPanelContent>
+                </TacticalPanel>
+              ))}
+            </div>
+          ) : null}
+
+          {/* 2. USERS */}
+          {section === "users" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Gestión de Usuarios ({snapshot.users.length})
+                </h2>
+              </TacticalPanelHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Usuario</th>
+                      <th className="px-4 py-3">Nivel</th>
+                      <th className="px-4 py-3">Saldo</th>
+                      <th className="px-4 py-3">Estado</th>
+                      <th className="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/8">
+                    {snapshot.users.map((u) => (
+                      <tr key={u.id}>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-white">{u.displayName}</p>
+                          <p className="font-mono text-[10px] text-slate-400">
+                            @{u.username} · {u.twitchId}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-slate-300">
+                          N{u.level} ({u.uniqueCards} cartas)
+                        </td>
+                        <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
+                        <td className="px-4 py-3">
+                          <div className="flex gap-1.5">
+                            {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
+                            <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
+                              {u.isBanned ? "Suspendido" : "Activo"}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={u.isBanned ? "secondary" : "destructive"}
+                            disabled={busy}
+                            onClick={() =>
+                              runAdminRequest(
+                                "/api/v1/admin/users",
+                                {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    userId: u.id,
+                                    isBanned: !u.isBanned,
+                                    reason: u.isBanned
+                                      ? "Reactivación administrativa"
+                                      : "Suspensión desde panel admin",
+                                  }),
+                                },
+                                `Estado de @${u.username} actualizado.`,
+                              )
+                            }
+                          >
+                            {u.isBanned ? "Reactivar" : "Suspender"}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 3. CARDS CRUD + IMAGE UPLOAD */}
+          {section === "cards" ? (
+            <div className="flex flex-col gap-6">
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Crear Nueva Carta y Subir Imagen
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const ok = await runAdminRequest(
+                        "/api/v1/admin/cards",
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            code: cardCode,
+                            name: cardName,
+                            description: cardDesc,
+                            categoryId: cardCategoryId,
+                            rarityId: cardRarityId,
+                            collectionId: cardCollectionId || undefined,
+                            frontImageUrl: cardImageUrl,
+                          }),
+                        },
+                        "Carta creada y auditada.",
+                      );
+                      if (ok) {
+                        setCardCode("");
+                        setCardName("");
+                        setCardDesc("");
+                      }
+                    }}
+                    className="grid gap-4 sm:grid-cols-2"
+                  >
+                    <Input
+                      required
+                      placeholder="Código (ej. GC-S01-099)"
+                      value={cardCode}
+                      onChange={(e) => setCardCode(e.target.value)}
+                    />
+                    <Input
+                      required
+                      placeholder="Nombre de la carta"
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value)}
+                    />
+                    <select
+                      value={cardCategoryId}
+                      onChange={(e) => setCardCategoryId(e.target.value)}
+                      className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                    >
+                      {snapshot.categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={cardRarityId}
+                      onChange={(e) => setCardRarityId(e.target.value)}
+                      className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                    >
+                      {snapshot.rarities.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} ({r.code})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={cardCollectionId}
+                      onChange={(e) => setCardCollectionId(e.target.value)}
+                      className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                    >
+                      <option value="">Sin asignar a colección</option>
+                      {snapshot.collections.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={cardImageUrl}
+                        onChange={(e) => setCardImageUrl(e.target.value)}
+                        placeholder="URL imagen frontal"
+                      />
+                      <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-white/15 bg-graphite-800 px-3 text-xs font-semibold text-white hover:border-crimson-500/60">
+                        <Upload className="h-3.5 w-3.5" />
+                        Subir
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={handleImageUpload}
+                        />
+                      </label>
+                    </div>
+                    <Input
+                      className="sm:col-span-2"
+                      placeholder="Descripción táctica de la carta"
+                      value={cardDesc}
+                      onChange={(e) => setCardDesc(e.target.value)}
+                    />
+                    <div className="sm:col-span-2">
+                      <Button type="submit" disabled={busy}>
+                        Crear Carta
+                      </Button>
+                    </div>
+                  </form>
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Catálogo Maestro ({snapshot.cards.length})
+                  </h2>
+                </TacticalPanelHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                      <tr>
+                        <th className="px-4 py-3">Carta</th>
+                        <th className="px-4 py-3">Categoría / Rareza</th>
+                        <th className="px-4 py-3">Estado</th>
+                        <th className="px-4 py-3 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/8">
+                      {snapshot.cards.map((c) => (
+                        <tr key={c.id}>
+                          <td className="px-4 py-2.5">
+                            <p className="font-semibold text-white">{c.name}</p>
+                            <p className="font-mono text-[10px] text-slate-400">
+                              {c.code} · {c.season}
+                            </p>
+                          </td>
+                          <td className="px-4 py-2.5 text-slate-300">
+                            {c.categoryName} · {c.rarityName}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            {c.deletedAt ? (
+                              <Badge variant="default">Eliminada</Badge>
+                            ) : (
+                              <Badge variant={c.isActive ? "uncommon" : "crimson"}>
+                                {c.isActive ? "Activa" : "Inactiva"}
+                              </Badge>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            {!c.deletedAt ? (
+                              <div className="flex justify-end gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    runAdminRequest(
+                                      `/api/v1/admin/cards/${c.id}`,
+                                      {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ isActive: !c.isActive }),
+                                      },
+                                      `Carta ${c.code} actualizada.`,
+                                    )
+                                  }
+                                >
+                                  {c.isActive ? "Desactivar" : "Activar"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="destructive"
+                                  aria-label="Eliminar lógicamente"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    runAdminRequest(
+                                      `/api/v1/admin/cards/${c.id}`,
+                                      { method: "DELETE" },
+                                      `Carta ${c.code} eliminada lógicamente.`,
+                                    )
+                                  }
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ) : null}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </TacticalPanel>
+            </div>
+          ) : null}
+
+          {/* 4. CATEGORIES */}
+          {section === "categories" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Categorías ({snapshot.categories.length})
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const ok = await runAdminRequest(
+                      "/api/v1/admin/categories",
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code: catCode, name: catName }),
+                      },
+                      "Categoría creada.",
+                    );
+                    if (ok) {
+                      setCatCode("");
+                      setCatName("");
+                    }
+                  }}
+                  className="flex flex-wrap gap-3"
+                >
+                  <Input
+                    required
+                    className="max-w-xs"
+                    placeholder="Código (ej. TITLES)"
+                    value={catCode}
+                    onChange={(e) => setCatCode(e.target.value)}
+                  />
+                  <Input
+                    required
+                    className="max-w-xs"
+                    placeholder="Nombre visible"
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Añadir Categoría
+                  </Button>
+                </form>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {snapshot.categories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="rounded-md border border-white/10 bg-obsidian/70 p-3 text-xs"
+                    >
+                      <p className="font-bold text-white">{cat.name}</p>
+                      <p className="font-mono text-slate-400">{cat.code}</p>
+                    </div>
+                  ))}
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 5. COLLECTIONS */}
+          {section === "collections" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Colecciones ({snapshot.collections.length})
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const ok = await runAdminRequest(
+                      "/api/v1/admin/collections",
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ slug: colSlug, name: colName, season: "S02" }),
+                      },
+                      "Colección creada.",
+                    );
+                    if (ok) {
+                      setColSlug("");
+                      setColName("");
+                    }
+                  }}
+                  className="flex flex-wrap gap-3"
+                >
+                  <Input
+                    required
+                    className="max-w-xs"
+                    placeholder="slug-coleccion"
+                    value={colSlug}
+                    onChange={(e) => setColSlug(e.target.value)}
+                  />
+                  <Input
+                    required
+                    className="max-w-xs"
+                    placeholder="Nombre de colección"
+                    value={colName}
+                    onChange={(e) => setColName(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Crear Colección
+                  </Button>
+                </form>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {snapshot.collections.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-md border border-white/10 bg-obsidian/70 p-4 text-xs"
+                    >
+                      <p className="font-bold text-white">{c.name}</p>
+                      <p className="mt-1 font-mono text-slate-400">
+                        {c.slug} · {c.season} · {c.countsForMainAlbum ? "Álbum Principal" : "Especial"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 6. RARITIES & PROBABILITIES */}
+          {section === "rarities" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Editor de Rarezas y Probabilidades Globales
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Los pesos se guardan en puntos básicos enteros (10000 bps = 100.00%).
+                </p>
+              </TacticalPanelHeader>
+              <TacticalPanelContent>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await runAdminRequest(
+                      "/api/v1/admin/rarities/weights",
+                      {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          reason: rarityReason,
+                          weights: snapshot.rarities.map((r) => ({
+                            rarityId: r.id,
+                            weightBps: Number(rarityWeights[r.id] ?? 0),
+                          })),
+                        }),
+                      },
+                      "Probabilidades globales actualizadas atómicamente.",
+                    );
+                  }}
+                  className="flex flex-col gap-4"
+                >
+                  {snapshot.rarities.map((r) => {
+                    const bps = Number(rarityWeights[r.id] ?? 0);
+                    return (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-obsidian/70 p-3"
+                      >
+                        <div>
+                          <p className="font-bold text-white">{r.name}</p>
+                          <p className="font-mono text-xs text-slate-400">
+                            {r.code} ({(bps / 100).toFixed(2)}%)
+                          </p>
+                        </div>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={10000}
+                          className="w-32 font-mono"
+                          value={bps}
+                          onChange={(e) =>
+                            setRarityWeights((prev) => ({
+                              ...prev,
+                              [r.id]: Number(e.target.value),
+                            }))
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex items-center justify-between rounded-md border border-white/10 bg-graphite-900 p-3 font-mono text-sm">
+                    <span>Suma actual:</span>
+                    <span
+                      className={
+                        totalWeightsBps === 10000 ? "font-bold text-emerald-400" : "font-bold text-crimson-400"
+                      }
+                    >
+                      {totalWeightsBps} / 10000 bps ({(totalWeightsBps / 100).toFixed(2)}%)
+                    </span>
+                  </div>
+
+                  <Input
+                    required
+                    minLength={5}
+                    placeholder="Motivo del ajuste de probabilidades (obligatorio para auditoría)"
+                    value={rarityReason}
+                    onChange={(e) => setRarityReason(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy || totalWeightsBps !== 10000}>
+                    Guardar Probabilidades
+                  </Button>
+                </form>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 7. PACKS */}
+          {section === "packs" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Gestión de Sobres ({snapshot.packs.length})
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const ok = await runAdminRequest(
+                      "/api/v1/admin/packs",
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          code: packCode,
+                          name: packName,
+                          packType,
+                          cardsCount: Number(packCardsCount),
+                          costGutocoins: Number(packCost),
+                          collectionId: snapshot.collections[0]?.id,
+                        }),
+                      },
+                      "Sobre creado y vinculado al pool.",
+                    );
+                    if (ok) {
+                      setPackCode("");
+                      setPackName("");
+                    }
+                  }}
+                  className="grid gap-3 sm:grid-cols-3"
+                >
+                  <Input
+                    required
+                    placeholder="Código (ej. S02_PACK)"
+                    value={packCode}
+                    onChange={(e) => setPackCode(e.target.value)}
+                  />
+                  <Input
+                    required
+                    placeholder="Nombre del sobre"
+                    value={packName}
+                    onChange={(e) => setPackName(e.target.value)}
+                  />
+                  <select
+                    value={packType}
+                    onChange={(e) => setPackType(e.target.value)}
+                    className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                  >
+                    <option value="BASIC_PACK">BASIC_PACK</option>
+                    <option value="PREMIUM_PACK">PREMIUM_PACK</option>
+                    <option value="SPECIAL_PACK">SPECIAL_PACK</option>
+                    <option value="LEGENDARY_PACK">LEGENDARY_PACK</option>
+                    <option value="EVENT_PACK">EVENT_PACK</option>
+                  </select>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={20}
+                    placeholder="Cartas"
+                    value={packCardsCount}
+                    onChange={(e) => setPackCardsCount(e.target.value)}
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Coste GC"
+                    value={packCost}
+                    onChange={(e) => setPackCost(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Crear Sobre
+                  </Button>
+                </form>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {snapshot.packs.map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-md border border-white/10 bg-obsidian/70 p-4 text-xs"
+                    >
+                      <p className="font-bold text-white">{p.name}</p>
+                      <p className="mt-1 font-mono text-slate-400">
+                        {p.code} · {p.cardsCount} cartas · {p.costGutocoins} GC
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 8. ECONOMY & REWARD GRANTS */}
+          {section === "economy" ? (
+            <div className="grid gap-6 md:grid-cols-2">
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Ajuste de Gutocoins
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const ok = await runAdminRequest(
+                        "/api/v1/admin/economy/adjust",
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            targetUsername: econUser,
+                            amount: Number(econAmount),
+                            reason: econReason,
+                          }),
+                        },
+                        "Ajuste de Gutocoins registrado en ledger y audit_logs.",
+                      );
+                      if (ok) {
+                        setEconUser("");
+                        setEconReason("");
+                      }
+                    }}
+                    className="flex flex-col gap-3"
+                  >
+                    <Input
+                      required
+                      placeholder="Username Twitch destino"
+                      value={econUser}
+                      onChange={(e) => setEconUser(e.target.value)}
+                    />
+                    <Input
+                      required
+                      type="number"
+                      placeholder="Cantidad (+ crédito / - débito)"
+                      value={econAmount}
+                      onChange={(e) => setEconAmount(e.target.value)}
+                    />
+                    <Input
+                      required
+                      minLength={5}
+                      placeholder="Motivo obligatorio"
+                      value={econReason}
+                      onChange={(e) => setEconReason(e.target.value)}
+                    />
+                    <Button type="submit" disabled={busy}>
+                      Aplicar Movimiento Contable
+                    </Button>
+                  </form>
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Entregar Carta a Usuario
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const ok = await runAdminRequest(
+                        "/api/v1/admin/rewards/grant",
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            targetUsername: grantUser,
+                            cardId: grantCardId,
+                            quantity: Number(grantQty),
+                            reason: grantReason,
+                          }),
+                        },
+                        "Carta entregada y registrada en inventario y auditoría.",
+                      );
+                      if (ok) {
+                        setGrantUser("");
+                        setGrantReason("");
+                      }
+                    }}
+                    className="flex flex-col gap-3"
+                  >
+                    <Input
+                      required
+                      placeholder="Username Twitch destino"
+                      value={grantUser}
+                      onChange={(e) => setGrantUser(e.target.value)}
+                    />
+                    <select
+                      value={grantCardId}
+                      onChange={(e) => setGrantCardId(e.target.value)}
+                      className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                    >
+                      {snapshot.cards
+                        .filter((c) => !c.deletedAt)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.code} — {c.name} ({c.rarityName})
+                          </option>
+                        ))}
+                    </select>
+                    <Input
+                      required
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={grantQty}
+                      onChange={(e) => setGrantQty(e.target.value)}
+                    />
+                    <Input
+                      required
+                      minLength={5}
+                      placeholder="Motivo de la entrega"
+                      value={grantReason}
+                      onChange={(e) => setGrantReason(e.target.value)}
+                    />
+                    <Button type="submit" disabled={busy}>
+                      Entregar Recompensa
+                    </Button>
+                  </form>
+                </TacticalPanelContent>
+              </TacticalPanel>
+            </div>
+          ) : null}
+
+          {/* 9. TRANSACTIONS */}
+          {section === "transactions" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Últimas Transacciones Económicas ({snapshot.transactions.length})
+                </h2>
+              </TacticalPanelHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Usuario</th>
+                      <th className="px-4 py-3">Tipo</th>
+                      <th className="px-4 py-3">Motivo</th>
+                      <th className="px-4 py-3 text-right">Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/8">
+                    {snapshot.transactions.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="px-4 py-2.5 font-mono text-white">@{tx.username}</td>
+                        <td className="px-4 py-2.5 text-slate-300">{tx.txType}</td>
+                        <td className="px-4 py-2.5 text-slate-400">{tx.reason}</td>
+                        <td
+                          className={cn(
+                            "px-4 py-2.5 text-right font-mono font-bold",
+                            tx.amount > 0 ? "text-emerald-400" : "text-crimson-400",
+                          )}
+                        >
+                          {tx.amount > 0 ? `+${tx.amount}` : tx.amount} GC
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 10. TRADES */}
+          {section === "trades" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Monitor de Intercambios ({snapshot.trades.length})
+                </h2>
+              </TacticalPanelHeader>
+              <div className="divide-y divide-white/8 p-4 text-xs">
+                {snapshot.trades.map((tr) => (
+                  <div key={tr.id} className="flex items-center justify-between py-2.5">
+                    <span className="font-mono text-slate-300">{tr.id}</span>
+                    <Badge variant="default">{tr.status}</Badge>
+                    <span className="font-mono text-slate-500">
+                      {new Date(tr.createdAt).toLocaleString("es-ES")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 11. EVENTS */}
+          {section === "events" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Eventos Temporales ({snapshot.events.length})
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const now = new Date();
+                    const end = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+                    const ok = await runAdminRequest(
+                      "/api/v1/admin/events",
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          slug: evSlug,
+                          name: evName,
+                          startsAt: now.toISOString(),
+                          endsAt: end.toISOString(),
+                          rewardGutocoins: Number(evRewardGc),
+                        }),
+                      },
+                      "Evento temporal creado.",
+                    );
+                    if (ok) {
+                      setEvSlug("");
+                      setEvName("");
+                    }
+                  }}
+                  className="grid gap-3 sm:grid-cols-4"
+                >
+                  <Input
+                    required
+                    placeholder="slug-evento"
+                    value={evSlug}
+                    onChange={(e) => setEvSlug(e.target.value)}
+                  />
+                  <Input
+                    required
+                    placeholder="Nombre del evento"
+                    value={evName}
+                    onChange={(e) => setEvName(e.target.value)}
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="Premio GC"
+                    value={evRewardGc}
+                    onChange={(e) => setEvRewardGc(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Crear Evento (14d)
+                  </Button>
+                </form>
+                <div className="grid gap-3">
+                  {snapshot.events.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between rounded-md border border-white/10 bg-obsidian/70 p-3 text-xs"
+                    >
+                      <span className="font-bold text-white">{ev.name}</span>
+                      <span className="font-mono text-slate-400">
+                        {new Date(ev.startsAt).toLocaleDateString("es-ES")} →{" "}
+                        {new Date(ev.endsAt).toLocaleDateString("es-ES")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 12. ACHIEVEMENTS */}
+          {section === "achievements" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Logros Configurables ({snapshot.achievements.length})
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const ok = await runAdminRequest(
+                      "/api/v1/admin/achievements",
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          code: achCode,
+                          name: achName,
+                          ruleType: "UNIQUE_CARDS_COUNT",
+                          threshold: Number(achThreshold),
+                          rewardGutocoins: 250,
+                          rewardXp: 150,
+                        }),
+                      },
+                      "Logro creado.",
+                    );
+                    if (ok) {
+                      setAchCode("");
+                      setAchName("");
+                    }
+                  }}
+                  className="grid gap-3 sm:grid-cols-4"
+                >
+                  <Input
+                    required
+                    placeholder="CODE_LOGRO"
+                    value={achCode}
+                    onChange={(e) => setAchCode(e.target.value)}
+                  />
+                  <Input
+                    required
+                    placeholder="Nombre del logro"
+                    value={achName}
+                    onChange={(e) => setAchName(e.target.value)}
+                  />
+                  <Input
+                    type="number"
+                    min={1}
+                    placeholder="Umbral cartas"
+                    value={achThreshold}
+                    onChange={(e) => setAchThreshold(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Crear Logro
+                  </Button>
+                </form>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {snapshot.achievements.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-md border border-white/10 bg-obsidian/70 p-3 text-xs"
+                    >
+                      <p className="font-bold text-white">{a.name}</p>
+                      <p className="font-mono text-slate-400">
+                        {a.code} · {a.ruleType} · +{a.rewardGutocoins} GC
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 12B. TWITCH EVENTSUB */}
+          {section === "twitch" ? (
+            <div className="flex flex-col gap-6">
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Reglas Twitch EventSub ({snapshot.twitch.rules.length})
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Endpoint webhook: <code className="text-crimson-300">/api/v1/webhooks/twitch/eventsub</code>.
+                    Las recompensas reales permanecen en modo DRY_RUN hasta activar las credenciales y el flag maestro.
+                  </p>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="flex flex-col gap-3">
+                  {snapshot.twitch.rules.map((rule) => (
+                    <div
+                      key={rule.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 bg-obsidian/70 p-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-white">{rule.name}</p>
+                        <p className="mt-0.5 font-mono text-slate-400">
+                          {rule.eventType} → {rule.rewardType} ({JSON.stringify(rule.rewardConfig)}) ·
+                          cooldown {rule.cooldownSeconds}s
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={rule.isEnabled ? "secondary" : "outline"}
+                        disabled={busy}
+                        onClick={() =>
+                          runAdminRequest(
+                            "/api/v1/admin/twitch/rules",
+                            {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                ruleId: rule.id,
+                                isEnabled: !rule.isEnabled,
+                              }),
+                            },
+                            `Regla "${rule.name}" ${rule.isEnabled ? "desactivada" : "activada"}.`,
+                          )
+                        }
+                      >
+                        {rule.isEnabled ? "Activa (Desactivar)" : "Inactiva (Activar)"}
+                      </Button>
+                    </div>
+                  ))}
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Notificaciones EventSub Recibidas ({snapshot.twitch.events.length})
+                  </h2>
+                </TacticalPanelHeader>
+                <div className="divide-y divide-white/8 p-4 text-xs">
+                  {snapshot.twitch.events.length === 0 ? (
+                    <p className="text-slate-400">
+                      Aún no se han recibido notificaciones firmadas de Twitch EventSub.
+                    </p>
+                  ) : (
+                    snapshot.twitch.events.map((ev) => (
+                      <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                        <span className="font-mono text-white">{ev.eventType}</span>
+                        <span className="font-mono text-slate-400">{ev.twitchMessageId.slice(0, 18)}</span>
+                        <Badge variant={ev.status === "PROCESSED" ? "uncommon" : "default"}>
+                          {ev.status}
+                        </Badge>
+                        <span className="font-mono text-slate-500">
+                          {new Date(ev.createdAt).toLocaleString("es-ES")}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </TacticalPanel>
+            </div>
+          ) : null}
+
+          {/* 13. SETTINGS */}
+          {section === "settings" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Configuración Global del Sistema
+                </h2>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-3">
+                {snapshot.settings.map((s) => (
+                  <div
+                    key={s.key}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 bg-obsidian/70 p-3.5 text-xs"
+                  >
+                    <div>
+                      <p className="font-mono font-bold text-white">{s.key}</p>
+                      <p className="mt-0.5 text-slate-400">{s.description}</p>
+                    </div>
+                    <Badge variant="default">{JSON.stringify(s.value)}</Badge>
+                  </div>
+                ))}
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ) : null}
+
+          {/* 14. AUDIT LOGS */}
+          {section === "audit" ? (
+            <TacticalPanel>
+              <TacticalPanelHeader>
+                <h2 className="font-display text-lg font-bold uppercase text-white">
+                  Registro de Auditoría Inmutable ({snapshot.auditLogs.length})
+                </h2>
+              </TacticalPanelHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Fecha</th>
+                      <th className="px-4 py-3">Actor</th>
+                      <th className="px-4 py-3">Acción</th>
+                      <th className="px-4 py-3">Entidad / Motivo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/8">
+                    {snapshot.auditLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="px-4 py-2.5 font-mono text-slate-400">
+                          {new Date(log.createdAt).toLocaleString("es-ES")}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-white">@{log.actorUsername}</td>
+                        <td className="px-4 py-2.5">
+                          <Badge variant="crimson">{log.action}</Badge>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-300">
+                          {log.entityType}:{log.entityId.slice(0, 12)}
+                          {log.reason ? ` — ${log.reason}` : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TacticalPanel>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

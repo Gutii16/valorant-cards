@@ -1,0 +1,229 @@
+"use client";
+
+import * as React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { CollectionSlotItem } from "@/modules/collections/domain/types";
+import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
+
+export function CardInspectModal({
+  entry,
+  lockedMode = false,
+  onClose,
+}: {
+  entry: CollectionSlotItem | null;
+  lockedMode?: boolean;
+  onClose: () => void;
+}) {
+  const [flippedCardId, setFlippedCardId] = React.useState<string | null>(null);
+
+  if (!entry) return null;
+
+  const showBack = flippedCardId === entry.card.id;
+
+  const isLocked = lockedMode && !entry.discovered;
+  const { card } = entry;
+  const rarityStyle = RARITY_VISUALS[card.rarity.code];
+  const categoryStyle = CATEGORY_VISUALS[card.category.code];
+  const CategoryIcon = categoryStyle.icon;
+  const metadataEntries = Object.entries(card.metadata ?? {});
+
+  return (
+    <Dialog.Root open={Boolean(entry)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-white/15 bg-graphite-950 p-5 shadow-2xl focus:outline-none sm:p-7">
+          <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-slate-400">
+                  #{String(entry.slotNumber).padStart(3, "0")} {"//"} {card.code}
+                </span>
+                <Badge variant={rarityStyle.badgeVariant}>{card.rarity.name}</Badge>
+                <Badge variant="default">{card.category.name}</Badge>
+              </div>
+              <Dialog.Title className="mt-2 font-display text-2xl font-black uppercase tracking-wide text-white">
+                {isLocked ? "Carta No Descubierta" : card.name}
+              </Dialog.Title>
+              <Dialog.Description className="sr-only">
+                Detalles técnicos y estado de colección de la carta seleccionada.
+              </Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button type="button" size="icon" variant="ghost" aria-label="Cerrar detalle">
+                <X className="h-5 w-5" />
+              </Button>
+            </Dialog.Close>
+          </div>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-12">
+            {/* Visual Card Stage */}
+            <div className="flex flex-col items-center gap-3 md:col-span-5">
+              <div
+                className={cn(
+                  "relative flex aspect-[3/4.2] w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-5 shadow-2xl",
+                  isLocked ? "border-dashed border-white/15" : rarityStyle.borderClass,
+                )}
+              >
+                {isLocked ? (
+                  <div className="m-auto flex flex-col items-center gap-3 text-center">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-obsidian text-slate-500">
+                      <Lock className="h-8 w-8" />
+                    </div>
+                    <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-400">
+                      Espacio Bloqueado
+                    </p>
+                  </div>
+                ) : showBack ? (
+                  <div className="m-auto flex flex-col items-center gap-3 text-center">
+                    <div className="tactical-clip flex h-24 w-24 items-center justify-center border border-crimson-500/50 bg-obsidian shadow-[0_0_25px_rgba(255,46,76,0.25)]">
+                      <span className="font-display text-3xl font-black tracking-widest text-white">
+                        VC
+                      </span>
+                    </div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-crimson-400">
+                      GUTACREW ARCHIVE
+                    </p>
+                    <p className="text-[11px] text-slate-400">{entry.collectionName}</p>
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className={cn(
+                        "pointer-events-none absolute inset-0 bg-gradient-to-b",
+                        rarityStyle.glowClass,
+                      )}
+                    />
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span className="font-mono text-[10px] text-slate-400">{card.code}</span>
+                      <span className="font-mono text-[10px] text-crimson-300">{card.season}</span>
+                    </div>
+                    <div className="relative z-10 my-auto flex flex-col items-center gap-3">
+                      <div className="tactical-clip flex h-24 w-24 items-center justify-center border border-white/15 bg-obsidian/85">
+                        <CategoryIcon className={cn("h-10 w-10", categoryStyle.accentClass)} />
+                      </div>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                        {card.subcategory ?? card.category.name}
+                      </span>
+                    </div>
+                    <div className="relative z-10 border-t border-white/10 pt-3">
+                      <p className="font-display text-base font-bold uppercase text-white">
+                        {card.name}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {!isLocked ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    setFlippedCardId((prev) => (prev === entry.card.id ? null : entry.card.id))
+                  }
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  {showBack ? "Ver anverso" : "Ver reverso"}
+                </Button>
+              ) : null}
+            </div>
+
+            {/* Specs & Ownership Info */}
+            <div className="flex flex-col gap-5 md:col-span-7">
+              {isLocked ? (
+                <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4 text-sm text-slate-300">
+                  <p className="font-semibold text-white">Aún no has descubierto esta carta.</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    Abre sobres de la colección{" "}
+                    <strong className="text-slate-200">{entry.collectionName}</strong> o negocia
+                    intercambios con la comunidad GutaCrew para desbloquear este espacio del álbum.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm leading-relaxed text-slate-300">{card.description}</p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-md border border-white/10 bg-obsidian/65 p-3">
+                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <Layers className="h-3.5 w-3.5 text-crimson-400" />
+                    Colección
+                  </p>
+                  <p className="mt-1 font-semibold text-white">{entry.collectionName}</p>
+                </div>
+                <div className="rounded-md border border-white/10 bg-obsidian/65 p-3">
+                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <Calendar className="h-3.5 w-3.5 text-crimson-400" />
+                    Publicación
+                  </p>
+                  <p className="mt-1 font-semibold text-white">
+                    {new Date(card.publishedAt).toLocaleDateString("es-ES")} ({card.season})
+                  </p>
+                </div>
+              </div>
+
+              {/* Ownership stats */}
+              <div className="rounded-lg border border-white/10 bg-graphite-900/70 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-crimson-400">
+                  Estado en tu álbum
+                </p>
+                {entry.discovered ? (
+                  <div className="mt-3 grid grid-cols-3 gap-3">
+                    <div>
+                      <p className="font-mono text-lg font-bold text-white">x{entry.quantity}</p>
+                      <p className="text-[11px] text-slate-400">Copias totales</p>
+                    </div>
+                    <div>
+                      <p className="flex items-center gap-1 font-mono text-lg font-bold text-crimson-300">
+                        <Copy className="h-3.5 w-3.5" />
+                        {entry.duplicates}
+                      </p>
+                      <p className="text-[11px] text-slate-400">Duplicados</p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs font-semibold text-white">
+                        {entry.firstAcquiredAt
+                          ? new Date(entry.firstAcquiredAt).toLocaleDateString("es-ES")
+                          : "—"}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">Obtenida</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-400">
+                    Sin copias en tu inventario actualmente.
+                  </p>
+                )}
+              </div>
+
+              {!isLocked && metadataEntries.length > 0 ? (
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                    <Sparkles className="h-3.5 w-3.5 text-crimson-400" />
+                    Metadatos de la carta
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {metadataEntries.map(([key, value]) => (
+                      <span
+                        key={key}
+                        className="rounded border border-white/10 bg-obsidian/80 px-2.5 py-1 font-mono text-[11px] text-slate-300"
+                      >
+                        <span className="text-slate-500">{key}:</span>{" "}
+                        <span className="text-white">{String(value)}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

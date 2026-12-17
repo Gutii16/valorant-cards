@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { ArrowRight, BookOpen, Database, Layers, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
+import { EmptyState } from "@/components/feedback/states";
+import { getCurrentAuthContext } from "@/modules/auth/application/guards";
+import { listPublicCollectionsService } from "@/modules/collections/application/collections.service";
+import type { CollectionOverview } from "@/modules/collections/domain/types";
+
+type CollectionsLoadResult =
+  | { status: "ok"; collections: CollectionOverview[]; isAuthenticated: boolean }
+  | { status: "unavailable" };
+
+async function loadCollections(): Promise<CollectionsLoadResult> {
+  const auth = await getCurrentAuthContext();
+  try {
+    const collections = await listPublicCollectionsService(auth?.user.id ?? null);
+    return { status: "ok", collections, isAuthenticated: Boolean(auth) };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+export default async function CollectionsPage() {
+  const result = await loadCollections();
+
+  return (
+    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
+        <div>
+          <Badge variant="crimson">Catálogo Oficial GutaCrew</Badge>
+          <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white sm:text-4xl">
+            Colecciones y Temporadas
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-400">
+            Explora todas las colecciones activas de cartas tácticas, su distribución de rarezas y
+            tu progreso de completado.
+          </p>
+        </div>
+        <Button asChild variant="secondary">
+          <Link href="/album">
+            <BookOpen className="h-4 w-4" />
+            Abrir mi Álbum
+          </Link>
+        </Button>
+      </div>
+
+      {result.status === "unavailable" ? (
+        <EmptyState
+          icon={<Database className="h-6 w-6" />}
+          title="Base de datos no conectada"
+          description="Ejecuta las migraciones SQL y el seed inicial (npm run db:migrate && npm run db:seed) contra PostgreSQL o Supabase para visualizar el catálogo de colecciones."
+        />
+      ) : result.collections.length === 0 ? (
+        <EmptyState
+          icon={<Layers className="h-6 w-6" />}
+          title="Aún no hay colecciones activas"
+          description="El administrador puede crear colecciones y asignar cartas desde el panel /admin o ejecutando el seed inicial."
+        />
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          {result.collections.map((col) => (
+            <TacticalPanel key={col.id} className="group border-white/12 hover:border-crimson-500/40">
+              <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="crimson">{col.season}</Badge>
+                      <Badge variant="default">
+                        {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
+                      </Badge>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-slate-300">
+                      {col.totalCards} cartas
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 className="font-display text-2xl font-black uppercase tracking-wide text-white transition-colors group-hover:text-crimson-300">
+                      {col.name}
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                      {col.description}
+                    </p>
+                  </div>
+
+                  {/* Rarity distribution strip */}
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { code: "COMMON", label: "Común", variant: "common" },
+                        { code: "UNCOMMON", label: "Poco Común", variant: "uncommon" },
+                        { code: "RARE", label: "Rara", variant: "rare" },
+                        { code: "EPIC", label: "Épica", variant: "epic" },
+                        { code: "LEGENDARY", label: "Legendaria", variant: "legendary" },
+                      ] as const
+                    ).map((tier) =>
+                      col.rarityCounts[tier.code] > 0 ? (
+                        <Badge key={tier.code} variant={tier.variant}>
+                          {tier.label}: {col.rarityCounts[tier.code]}
+                        </Badge>
+                      ) : null,
+                    )}
+                  </div>
+
+                  {result.isAuthenticated && col.completionPct !== null ? (
+                    <div className="rounded-lg border border-white/10 bg-obsidian/70 p-3.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-1.5 font-semibold text-slate-300">
+                          <Sparkles className="h-3.5 w-3.5 text-crimson-400" />
+                          Tu progreso
+                        </span>
+                        <span className="font-mono font-bold text-white">
+                          {col.discoveredCount} / {col.totalCards} ({col.completionPct}%)
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full bg-gradient-to-r from-crimson-600 to-crimson-400 transition-all"
+                          style={{ width: `${col.completionPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+                  <Button asChild size="sm">
+                    <Link href={`/collection/${col.slug}`}>
+                      Ver cartas
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="secondary">
+                    <Link href={`/album?collection=${encodeURIComponent(col.slug)}`}>
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Abrir en Álbum
+                    </Link>
+                  </Button>
+                </div>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

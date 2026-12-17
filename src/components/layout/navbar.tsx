@@ -1,0 +1,246 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  CalendarClock,
+  Coins,
+  Layers,
+  LogOut,
+  Menu,
+  PackageOpen,
+  Shield,
+  ShieldAlert,
+  Trophy,
+  Tv,
+  User,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { publicEnv } from "@/lib/env";
+import { cn } from "@/lib/utils";
+
+export interface NavbarUser {
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  level: number;
+  walletBalance: number;
+  isAdmin: boolean;
+}
+
+const NAV_ITEMS = [
+  { href: "/album", label: "Álbum", icon: BookOpen },
+  { href: "/collection", label: "Colecciones", icon: Layers },
+  { href: "/packs", label: "Sobres", icon: PackageOpen },
+  { href: "/inventory", label: "Inventario", icon: Shield },
+  { href: "/trades", label: "Intercambios", icon: ArrowLeftRight },
+  { href: "/leaderboard", label: "Ranking", icon: Trophy },
+  { href: "/events", label: "Eventos", icon: CalendarClock },
+] as const;
+
+export function Navbar({ user }: { user: NavbarUser | null }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [openPath, setOpenPath] = React.useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = React.useState(false);
+  const mobileOpen = openPath === pathname;
+
+  const toggleMobile = () => {
+    setOpenPath((prev) => (prev === pathname ? null : pathname));
+  };
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      router.push("/");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="group flex items-center gap-3">
+          <div className="tactical-clip flex h-9 w-9 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
+            <span className="font-display text-sm font-black tracking-tighter text-white">VC</span>
+          </div>
+          <div className="flex flex-col leading-none">
+            <span className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">
+              {publicEnv.NEXT_PUBLIC_APP_NAME}
+            </span>
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-crimson-400">
+              {publicEnv.NEXT_PUBLIC_COMMUNITY_NAME} EDITION
+            </span>
+          </div>
+        </Link>
+
+        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors",
+                  active
+                    ? "bg-crimson-500/15 text-crimson-300 ring-1 ring-crimson-500/35"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {user ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <div
+                title="Saldo de Gutocoins"
+                className="flex items-center gap-1.5 rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-crimson-200"
+              >
+                <Coins className="h-3.5 w-3.5 text-crimson-400" />
+                {user.walletBalance.toLocaleString("es-ES")}
+              </div>
+
+              {user.isAdmin ? (
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/admin">
+                    <ShieldAlert className="h-3.5 w-3.5 text-crimson-400" />
+                    Admin
+                  </Link>
+                </Button>
+              ) : null}
+
+              <Button asChild size="sm" variant="ghost" className="border border-white/10">
+                <Link href="/profile">
+                  <User className="h-3.5 w-3.5 text-crimson-400" />
+                  <span className="max-w-[110px] truncate">{user.displayName}</span>
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                    N{user.level}
+                  </span>
+                </Link>
+              </Button>
+
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="Cerrar sesión"
+                disabled={loggingOut}
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4 text-slate-400 hover:text-white" />
+              </Button>
+            </div>
+          ) : (
+            <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex">
+              <Link href="/login">
+                <Tv className="h-3.5 w-3.5" />
+                Entrar con Twitch
+              </Link>
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={mobileOpen}
+            onClick={toggleMobile}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {mobileOpen ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden border-t border-white/10 bg-graphite-950/95 lg:hidden"
+          >
+            <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold uppercase tracking-[0.1em]",
+                      active
+                        ? "bg-crimson-500/15 text-crimson-300"
+                        : "text-slate-300 hover:bg-white/5 hover:text-white",
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+
+              <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-3">
+                {user ? (
+                  <>
+                    <div className="flex items-center justify-between rounded-md border border-white/10 bg-obsidian/70 px-3 py-2 text-xs">
+                      <span className="font-semibold text-white">
+                        {user.displayName} (Nivel {user.level})
+                      </span>
+                      <span className="font-mono font-bold text-crimson-300">
+                        {user.walletBalance.toLocaleString("es-ES")} GC
+                      </span>
+                    </div>
+                    <Button asChild variant="secondary" className="w-full">
+                      <Link href="/profile">Mi Perfil y Sesiones</Link>
+                    </Button>
+                    {user.isAdmin ? (
+                      <Button asChild variant="secondary" className="w-full">
+                        <Link href="/admin">Panel Admin</Link>
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="w-full"
+                      disabled={loggingOut}
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Cerrar sesión
+                    </Button>
+                  </>
+                ) : (
+                  <Button asChild className="w-full">
+                    <Link href="/login">
+                      <Tv className="h-4 w-4" />
+                      Entrar con Twitch
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </nav>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </header>
+  );
+}

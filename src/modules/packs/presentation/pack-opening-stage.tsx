@@ -1,0 +1,301 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
+import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type {
+  OpenedCardDto,
+  PackOpeningResultDto,
+} from "@/modules/packs/infrastructure/packs.repository";
+
+export function PackOpeningStage({
+  opening,
+  onClose,
+}: {
+  opening: PackOpeningResultDto;
+  onClose: () => void;
+}) {
+  const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
+  const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
+  const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setStage("reveal");
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [opening.openingId]);
+
+  const allRevealed = revealedIndices.size === opening.items.length;
+  const newCount = opening.items.filter((i) => i.wasNewDiscovery).length;
+  const legendaryCount = opening.items.filter((i) => i.card.rarityCode === "LEGENDARY").length;
+
+  function revealCard(item: OpenedCardDto) {
+    if (revealedIndices.has(item.slotIndex)) return;
+    setRevealedIndices((prev) => {
+      const next = new Set(prev);
+      next.add(item.slotIndex);
+      return next;
+    });
+    if (item.card.rarityCode === "LEGENDARY") {
+      setLegendaryFlash(item);
+      window.setTimeout(() => {
+        setLegendaryFlash((current) =>
+          current?.slotIndex === item.slotIndex ? null : current,
+        );
+      }, 2400);
+    }
+  }
+
+  function revealAll() {
+    const all = new Set(opening.items.map((i) => i.slotIndex));
+    setRevealedIndices(all);
+    const firstLeg = opening.items.find((i) => i.card.rarityCode === "LEGENDARY");
+    if (firstLeg) {
+      setLegendaryFlash(firstLeg);
+      window.setTimeout(() => setLegendaryFlash(null), 2400);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8">
+      {/* Legendary Shockwave Overlay */}
+      <AnimatePresence>
+        {legendaryFlash ? (
+          <motion.div
+            key="legendary-burst"
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.15 }}
+            transition={{ duration: 0.35 }}
+            className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-radial from-crimson-500/35 via-amber-500/15 to-transparent"
+          >
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              className="flex flex-col items-center gap-2 rounded-xl border border-crimson-500/70 bg-obsidian/90 px-8 py-4 shadow-[0_0_60px_rgba(255,46,76,0.55)]"
+            >
+              <Crown className="h-8 w-8 text-amber-400" />
+              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-crimson-300">
+                ¡Carta Legendaria!
+              </p>
+              <p className="font-display text-lg font-bold uppercase text-white">
+                {legendaryFlash.card.name}
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <div className="relative flex w-full max-w-6xl flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <Badge variant="crimson">Apertura Verificada en Servidor</Badge>
+            <h2 className="mt-1.5 font-display text-2xl font-black uppercase tracking-wide text-white sm:text-3xl">
+              {opening.pack.name}
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            {stage === "reveal" && !allRevealed ? (
+              <Button type="button" variant="secondary" size="sm" onClick={revealAll}>
+                <Eye className="h-4 w-4" />
+                Revelar todas
+              </Button>
+            ) : null}
+            <Button type="button" variant="ghost" size="icon" aria-label="Cerrar" onClick={onClose}>
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Stage A: Pack Ignition & Burst */}
+        {stage === "burst" ? (
+          <div className="flex min-h-[380px] flex-col items-center justify-center gap-6">
+            <motion.div
+              initial={{ scale: 0.85, rotate: -3 }}
+              animate={{
+                scale: [0.92, 1.06, 0.98, 1.18],
+                rotate: [-3, 3, -4, 0],
+              }}
+              transition={{ duration: 0.9, ease: "easeInOut" }}
+              className="relative flex h-64 w-48 flex-col items-center justify-center rounded-2xl border-2 border-crimson-500/80 bg-gradient-to-br from-graphite-800 via-graphite-950 to-obsidian shadow-[0_0_70px_rgba(255,46,76,0.45)]"
+            >
+              <div className="tactical-clip flex h-20 w-20 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 font-display text-2xl font-black text-white">
+                VC
+              </div>
+              <p className="mt-4 font-display text-sm font-bold uppercase tracking-[0.2em] text-white">
+                Desplegando...
+              </p>
+            </motion.div>
+          </div>
+        ) : (
+          <>
+            {/* Stage B: Interactive Card-by-Card Reveal */}
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {opening.items.map((item, idx) => {
+                const isRevealed = revealedIndices.has(item.slotIndex);
+                const rarityStyle = RARITY_VISUALS[item.card.rarityCode];
+                const categoryStyle = CATEGORY_VISUALS[item.card.categoryCode];
+                const CategoryIcon = categoryStyle.icon;
+
+                return (
+                  <motion.div
+                    key={`${opening.openingId}-${item.slotIndex}`}
+                    initial={{ opacity: 0, y: 24, scale: 0.92 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: idx * 0.08, type: "spring", stiffness: 260, damping: 22 }}
+                  >
+                    {!isRevealed ? (
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -6, scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => revealCard(item)}
+                        className={cn(
+                          "group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-graphite-900 to-obsidian p-4 shadow-2xl cursor-pointer",
+                          item.card.rarityCode === "LEGENDARY"
+                            ? "border-crimson-500/85 shadow-[0_0_32px_rgba(255,46,76,0.45)]"
+                            : item.card.rarityCode === "EPIC"
+                              ? "border-purple-500/70 shadow-[0_0_24px_rgba(192,132,252,0.3)]"
+                              : "border-white/20 hover:border-crimson-500/60",
+                        )}
+                      >
+                        <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-crimson-500/50 bg-obsidian font-display text-xl font-black text-white transition-transform group-hover:scale-110">
+                          VC
+                        </div>
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-crimson-300">
+                          Pulsa para revelar
+                        </span>
+                        {item.wasGuaranteedSlot ? (
+                          <Badge variant="crimson" className="text-[9px]">
+                            Slot Garantizado
+                          </Badge>
+                        ) : null}
+                      </motion.button>
+                    ) : (
+                      <motion.div
+                        initial={{ rotateY: 90, opacity: 0.4, scale: 0.95 }}
+                        animate={{ rotateY: 0, opacity: 1, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                        className={cn(
+                          "holo-sheen relative flex aspect-[3/4.3] w-full flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 shadow-2xl",
+                          rarityStyle.borderClass,
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "pointer-events-none absolute inset-0 bg-gradient-to-b",
+                            rarityStyle.glowClass,
+                          )}
+                        />
+
+                        <div className="relative z-10 flex items-center justify-between gap-1">
+                          <Badge variant={rarityStyle.badgeVariant} className="text-[9px]">
+                            {item.card.rarityName}
+                          </Badge>
+                          {item.wasNewDiscovery ? (
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/40">
+                              ¡NUEVA!
+                            </span>
+                          ) : (
+                            <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-300">
+                              x{item.newQuantity}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-white/10 bg-obsidian/75 p-3">
+                          <div className="tactical-clip flex h-14 w-14 items-center justify-center border border-white/15 bg-graphite-900">
+                            <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
+                          </div>
+                          <span className="font-mono text-[10px] text-slate-400">
+                            {item.card.code}
+                          </span>
+                        </div>
+
+                        <div className="relative z-10 border-t border-white/10 pt-2">
+                          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-crimson-400">
+                            {item.card.categoryName}
+                          </p>
+                          <h3 className="truncate font-display text-sm font-bold uppercase text-white">
+                            {item.card.name}
+                          </h3>
+                        </div>
+                      </motion.div>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Stage C: Final Summary Bar */}
+            {allRevealed ? (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col justify-between gap-4 rounded-xl border border-crimson-500/35 bg-graphite-900/90 p-5 sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-wrap items-center gap-6">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Descubrimientos
+                    </p>
+                    <p className="font-mono text-lg font-bold text-emerald-300">
+                      +{newCount} nuevas
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Experiencia
+                    </p>
+                    <p className="flex items-center gap-1 font-mono text-lg font-bold text-white">
+                      <Sparkles className="h-4 w-4 text-crimson-400" />+{opening.xpGained} XP (N
+                      {opening.newLevel})
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Saldo Restante
+                    </p>
+                    <p className="flex items-center gap-1 font-mono text-lg font-bold text-crimson-200">
+                      <Coins className="h-4 w-4 text-crimson-400" />
+                      {opening.balanceAfter.toLocaleString("es-ES")} GC
+                    </p>
+                  </div>
+                  {legendaryCount > 0 ? (
+                    <Badge variant="legendary">
+                      <Crown className="h-3.5 w-3.5" />
+                      {legendaryCount} Legendaria{legendaryCount > 1 ? "s" : ""}
+                    </Badge>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="primary" onClick={onClose}>
+                    Abrir otro sobre
+                  </Button>
+                  <Button asChild variant="secondary">
+                    <Link href="/album">
+                      <BookOpen className="h-4 w-4" />
+                      Ir al Álbum
+                    </Link>
+                  </Button>
+                </div>
+              </motion.div>
+            ) : (
+              <p className="text-center text-xs text-slate-400">
+                Haz clic en cada carta para revelarla ({revealedIndices.size}/{opening.items.length}
+                )
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

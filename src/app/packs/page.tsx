@@ -1,0 +1,49 @@
+import { Database } from "lucide-react";
+import { EmptyState } from "@/components/feedback/states";
+import { LiveSyncOnFocus } from "@/components/shared/live-sync";
+import { requirePageAuth } from "@/modules/auth/application/guards";
+import { getWalletSnapshotService } from "@/modules/economy/application/economy.service";
+import type { WalletSnapshot } from "@/modules/economy/domain/types";
+import { listAvailablePacksService } from "@/modules/packs/application/packs.service";
+import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
+import { PackShopClient } from "@/modules/packs/presentation/pack-shop-client";
+
+type PacksLoadResult =
+  | { status: "ok"; packs: PackCatalogDto[]; wallet: WalletSnapshot }
+  | { status: "unavailable" };
+
+async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
+  try {
+    const [packs, wallet] = await Promise.all([
+      listAvailablePacksService(),
+      getWalletSnapshotService(userId),
+    ]);
+    return { status: "ok", packs, wallet };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+export default async function PacksPage() {
+  const auth = await requirePageAuth("/packs");
+  const result = await loadPacksPageData(auth.user.id);
+
+  if (result.status === "unavailable") {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16">
+        <EmptyState
+          icon={<Database className="h-6 w-6" />}
+          title="Servicio de sobres no disponible"
+          description="Conecta PostgreSQL/Supabase y ejecuta las migraciones y seed para abrir sobres."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <LiveSyncOnFocus />
+      <PackShopClient packs={result.packs} initialWallet={result.wallet} />
+    </div>
+  );
+}

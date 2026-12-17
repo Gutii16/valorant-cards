@@ -1,0 +1,157 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "framer-motion";
+import { Copy, Lock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import type { CardCatalogItem } from "@/modules/cards/domain/types";
+import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
+
+export interface CollectibleCardProps {
+  card: CardCatalogItem;
+  slotNumber?: number;
+  locked?: boolean;
+  quantity?: number;
+  onSelect?: () => void;
+}
+
+export function CollectibleCard({
+  card,
+  slotNumber,
+  locked = false,
+  quantity = 0,
+  onSelect,
+}: CollectibleCardProps) {
+  const rarityStyle = RARITY_VISUALS[card.rarity.code];
+  const categoryStyle = CATEGORY_VISUALS[card.category.code];
+  const CategoryIcon = categoryStyle.icon;
+  const duplicates = Math.max(0, quantity - 1);
+  const formattedSlot =
+    slotNumber !== undefined ? `#${String(slotNumber).padStart(3, "0")}` : card.code;
+
+  if (locked) {
+    return (
+      <motion.button
+        type="button"
+        whileHover={{ y: -3 }}
+        onClick={onSelect}
+        className={cn(
+          "group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/90 p-3.5 text-left transition-all cursor-pointer",
+          rarityStyle.ringClass,
+          "hover:border-white/30",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] tracking-[0.18em] text-slate-500">
+            {formattedSlot}
+          </span>
+          <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+            {card.rarity.name}
+          </span>
+        </div>
+
+        <div className="my-auto flex flex-col items-center justify-center gap-2.5 py-4">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-obsidian/90 text-slate-600 transition-colors group-hover:border-crimson-500/40 group-hover:text-crimson-400">
+            <Lock className="h-6 w-6" />
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            Bloqueada
+          </span>
+        </div>
+
+        <div className="border-t border-white/8 pt-2.5">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {card.category.name}
+          </p>
+          <p className="mt-0.5 truncate font-display text-sm font-bold uppercase tracking-wide text-slate-400">
+            ???
+          </p>
+        </div>
+      </motion.button>
+    );
+  }
+
+  const hasCustomArtwork =
+    Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg";
+
+  return (
+    <motion.button
+      type="button"
+      whileHover={{ y: -6, scale: 1.015 }}
+      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+      onClick={onSelect}
+      className={cn(
+        "group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
+        rarityStyle.borderClass,
+        rarityStyle.holoClass,
+      )}
+    >
+      <div className={cn("pointer-events-none absolute inset-0 bg-gradient-to-b", rarityStyle.glowClass)} />
+
+      {/* Top metadata bar */}
+      <div className="relative z-10 flex items-center justify-between gap-1.5">
+        <span className="font-mono text-[10px] tracking-[0.16em] text-slate-400">
+          {formattedSlot}
+        </span>
+        <Badge variant={rarityStyle.badgeVariant} className="px-2 py-0.5 text-[10px]">
+          {card.rarity.name}
+        </Badge>
+      </div>
+
+      {/* Central Visual Artwork Frame */}
+      <div className="relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/75 p-3">
+        {hasCustomArtwork ? (
+          <Image
+            src={card.frontImageUrl}
+            alt={card.name}
+            fill
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 22vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <>
+            <div
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                background: `radial-gradient(circle at 50% 45%, ${card.rarity.colorHex}, transparent 70%)`,
+              }}
+            />
+            <div className="relative flex flex-col items-center justify-center gap-2">
+              <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-white/15 bg-graphite-900/90 shadow-inner">
+                <CategoryIcon className={cn("h-7 w-7", categoryStyle.accentClass)} />
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                {card.code}
+              </span>
+            </div>
+          </>
+        )}
+
+        {quantity > 0 ? (
+          <div className="absolute right-2 bottom-2 flex items-center gap-1 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white ring-1 ring-white/15">
+            {duplicates > 0 ? (
+              <>
+                <Copy className="h-2.5 w-2.5 text-crimson-400" />
+                <span>x{quantity}</span>
+              </>
+            ) : (
+              <span>x1</span>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Bottom identity bar */}
+      <div className="relative z-10 border-t border-white/10 pt-2.5">
+        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
+          <span className="truncate text-crimson-400">{card.category.name}</span>
+          <span className="font-mono text-slate-500">{card.season}</span>
+        </div>
+        <h3 className="mt-0.5 truncate font-display text-sm font-bold uppercase tracking-wide text-white sm:text-base">
+          {card.name}
+        </h3>
+      </div>
+    </motion.button>
+  );
+}

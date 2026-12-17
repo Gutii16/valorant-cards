@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-obsidian: #090a0f;
+  --color-graphite-950: #0e1017;
+  --color-graphite-900: #141720;
+  --color-graphite-800: #1c202d;
+  --color-graphite-700: #262c3d;
+  --color-crimson-950: #4c0519;
+  --color-crimson-600: #e11d48;
+  --color-crimson-500: #ff2e4c;
+  --color-crimson-400: #fb7185;
+  --color-crimson-300: #fda4af;
+  --color-crimson-200: #fecdd3;
+  --color-crimson-100: #ffe4e6;
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #090a0f;
+    color: #f5f7fa;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #090a0f;
+    background-image:
+      radial-gradient(circle at 18% 0%, rgba(225, 29, 72, 0.14), transparent 36%),
+      radial-gradient(circle at 84% 12%, rgba(255, 46, 76, 0.08), transparent 30%),
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      100% 100%,
+      48px 48px,
+      48px 48px;
+    background-attachment: fixed;
+    color: #f5f7fa;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tactical-clip {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+@keyframes holo-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.holo-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.holo-sheen:hover::after {
+  animation: holo-sweep 0.9s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-sheen:hover::after {
+    animation: none;
+  }
+}
