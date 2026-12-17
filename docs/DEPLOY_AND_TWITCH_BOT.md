@@ -52,10 +52,10 @@ El bot autónomo (`twitch-bot/`) gestiona todo desde una cuenta dedicada de Twit
 2. Inicia sesión en incógnito **con la cuenta del bot** y genera su token en `https://twitchtokengenerator.com/` (**Bot Chat Token**, scopes `chat:read` y `chat:edit`). Añade `oauth:` delante del token.
 3. Rellena `twitch-bot/.env` a partir de `twitch-bot/.env.example`:
    ```env
-   TWITCH_BOT_USERNAME=tu_cuenta_bot
-   TWITCH_BOT_OAUTH=oauth:tu_token_del_bot
+   TWITCH_BOT_USERNAME=bot_gutacrew
+   TWITCH_BOT_OAUTH_TOKEN=oauth:tu_token_del_bot
    TWITCH_CHANNEL=gutaardo16_
-   API_BASE_URL=https://valorantcards.com
+   VALORANT_CARDS_API_URL=https://valorantcards.com
    TWITCH_BOT_API_KEY=la_misma_clave_que_en_vercel
    ```
 4. Arranca el bot (sin instalar paquetes):

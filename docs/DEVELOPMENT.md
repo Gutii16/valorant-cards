@@ -44,7 +44,7 @@ El bot **no necesita `npm install`** (zero dependencies en Node.js 22+):
 ```bash
 cd twitch-bot
 cp .env.example .env
-# Rellena TWITCH_BOT_USERNAME, TWITCH_BOT_OAUTH, TWITCH_CHANNEL, API_BASE_URL y TWITCH_BOT_API_KEY
+# Rellena TWITCH_BOT_USERNAME, TWITCH_BOT_OAUTH_TOKEN, TWITCH_CHANNEL, VALORANT_CARDS_API_URL y TWITCH_BOT_API_KEY
 npm start
 ```
 
