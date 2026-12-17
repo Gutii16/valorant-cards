@@ -8,7 +8,7 @@ import {
   getUserFreePackAndVouchersService,
   listAvailablePacksService,
 } from "@/modules/packs/application/packs.service";
-import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
+import type { PackCatalogDto, PityStatusDto } from "@/modules/packs/domain/pack-engine";
 import type {
   FreePackCooldownDto,
   PackVoucherDto,
@@ -22,6 +22,7 @@ type PacksLoadResult =
       wallet: WalletSnapshot;
       freePack: FreePackCooldownDto;
       vouchers: PackVoucherDto[];
+      pity: PityStatusDto;
     }
   | { status: "unavailable" };
 
@@ -38,6 +39,7 @@ async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
       wallet,
       freePack: perks.freePack,
       vouchers: perks.vouchers,
+      pity: perks.pity,
     };
   } catch {
     return { status: "unavailable" };
@@ -68,6 +70,7 @@ export default async function PacksPage() {
         initialWallet={result.wallet}
         initialFreePack={result.freePack}
         initialVouchers={result.vouchers}
+        initialPity={result.pity}
       />
     </div>
   );

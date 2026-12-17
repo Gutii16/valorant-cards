@@ -64,6 +64,7 @@ export const userStats = pgTable("user_stats", {
   completedCollectionsCount: integer("completed_collections_count").notNull().default(0),
   packsOpenedCount: integer("packs_opened_count").notNull().default(0),
   albumCompletionBps: integer("album_completion_bps").notNull().default(0),
+  pityLegendaryCounter: integer("pity_legendary_counter").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

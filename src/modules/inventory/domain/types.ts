@@ -4,12 +4,45 @@ import type { CardCatalogItem } from "@/modules/cards/domain/types";
 
 export const INVENTORY_MOVEMENT_TYPES = [
   "PACK_OPEN",
+  "DUPLICATE_RECYCLE",
   "TRADE_IN",
   "TRADE_OUT",
   "EVENT_REWARD",
   "ADMIN_GRANT",
   "ADMIN_REVOKE",
 ] as const;
+
+export const RECYCLE_VALUE_BY_RARITY: Record<
+  CardCatalogItem["rarity"]["code"],
+  number
+> = {
+  COMMON: 10,
+  UNCOMMON: 25,
+  RARE: 50,
+  EPIC: 120,
+  LEGENDARY: 300,
+};
+
+export const recycleDuplicatesSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("single"),
+    cardId: z.string().uuid(),
+    quantity: z.coerce.number().int().min(1).max(999).default(1),
+  }),
+  z.object({
+    mode: z.literal("all_duplicates"),
+    includeEpicAndLegendary: z.boolean().default(false),
+  }),
+]);
+
+export type RecycleDuplicatesInput = z.infer<typeof recycleDuplicatesSchema>;
+
+export function getRecyclableDuplicatesCount(entry: {
+  quantity: number;
+  lockedQuantity: number;
+}): number {
+  return Math.max(0, entry.quantity - entry.lockedQuantity - 1);
+}
 
 export type InventoryMovementType = (typeof INVENTORY_MOVEMENT_TYPES)[number];
 

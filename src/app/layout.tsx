@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Footer } from "@/components/layout/footer";
+import { LayoutShell } from "@/components/layout/layout-shell";
 import { AppMotionProvider } from "@/components/providers/motion-provider";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
@@ -35,9 +36,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es" className="dark">
       <body className="flex min-h-screen flex-col">
         <AppMotionProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <LayoutShell header={<SiteHeader />} footer={<Footer />}>
+            {children}
+          </LayoutShell>
         </AppMotionProvider>
       </body>
     </html>

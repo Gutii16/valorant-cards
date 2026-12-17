@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
-import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
+import type { PackCatalogDto, PityStatusDto } from "@/modules/packs/domain/pack-engine";
 import type {
   FreePackCooldownDto,
   PackOpeningResultDto,
@@ -62,11 +62,13 @@ export function PackShopClient({
   initialWallet,
   initialFreePack,
   initialVouchers,
+  initialPity,
 }: {
   packs: PackCatalogDto[];
   initialWallet: WalletSnapshot;
   initialFreePack: FreePackCooldownDto;
   initialVouchers: PackVoucherDto[];
+  initialPity: PityStatusDto;
 }) {
   const router = useRouter();
   const [walletOverride, setWalletOverride] = React.useState<{
@@ -101,6 +103,13 @@ export function PackShopClient({
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
+
+  const [localPity, setLocalPity] = React.useState<{
+    baseCounter: number;
+    pity: PityStatusDto;
+  } | null>(null);
+  const pity =
+    localPity && localPity.baseCounter === initialPity.counter ? localPity.pity : initialPity;
 
   const packByCode = React.useMemo(() => new Map(packs.map((p) => [p.code, p])), [packs]);
 
@@ -206,6 +215,9 @@ export function PackShopClient({
       ).toISOString();
       setLocalNextClaimAt(nextClaimAt);
       setNowMs(Date.now());
+      if (json.data.pity) {
+        setLocalPity({ baseCounter: initialPity.counter, pity: json.data.pity });
+      }
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
@@ -246,6 +258,9 @@ export function PackShopClient({
         next.add(voucher.id);
         return next;
       });
+      if (json.data.pity) {
+        setLocalPity({ baseCounter: initialPity.counter, pity: json.data.pity });
+      }
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
@@ -284,6 +299,9 @@ export function PackShopClient({
           lifetimeSpent: wallet.lifetimeSpent + json.data.costPaid,
         },
       });
+      if (json.data.pity) {
+        setLocalPity({ baseCounter: initialPity.counter, pity: json.data.pity });
+      }
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
@@ -349,6 +367,56 @@ export function PackShopClient({
       </TacticalPanel>
 
       {error ? <ErrorBanner message={error} /> : null}
+
+      {/* Legendary Pity Protection Progress Strip */}
+      <div
+        className={cn(
+          "rounded-xl border px-5 py-4",
+          pity.nextPackGuaranteedLegendary
+            ? "border-amber-400/70 bg-gradient-to-r from-amber-500/15 via-crimson-500/10 to-graphite-900 shadow-[0_0_24px_rgba(245,158,11,0.18)]"
+            : pity.bonusLegendaryPct > 0
+              ? "border-crimson-500/45 bg-graphite-900/85"
+              : "border-white/10 bg-graphite-900/70",
+        )}
+      >
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <Crown
+              className={cn(
+                "h-4 w-4 shrink-0",
+                pity.nextPackGuaranteedLegendary ? "text-amber-300" : "text-crimson-400",
+              )}
+            />
+            <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
+              Protección de Mala Suerte (Pity Legendaria)
+            </span>
+            {pity.nextPackGuaranteedLegendary ? (
+              <Badge variant="legendary">¡Siguiente sobre = Legendaria GARANTIZADA!</Badge>
+            ) : pity.bonusLegendaryPct > 0 ? (
+              <Badge variant="crimson">Soft Pity activo (+{pity.bonusLegendaryPct}% Legendaria)</Badge>
+            ) : null}
+          </div>
+          <span className="font-mono text-xs font-bold text-slate-200">
+            {pity.counter} / {pity.hardCap} sobres sin Legendaria
+          </span>
+        </div>
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-500",
+              pity.nextPackGuaranteedLegendary
+                ? "bg-gradient-to-r from-amber-400 to-crimson-500"
+                : "bg-gradient-to-r from-crimson-600 to-crimson-400",
+            )}
+            style={{ width: `${Math.min(100, Math.round((pity.counter / pity.hardCap) * 100))}%` }}
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-400">
+          A partir del sobre {pity.softStart} sin Legendaria sube +5% tu probabilidad cada sobre, y en
+          el sobre {pity.hardCap} tienes <strong>1 Legendaria 100% garantizada</strong> (cuenta tanto en
+          web como con <code className="text-slate-200">!pack</code>).
+        </p>
+      </div>
 
       {/* Shared 12-Minute Free Pack Banner (Synced Web + !pack Twitch) */}
       <TacticalPanel

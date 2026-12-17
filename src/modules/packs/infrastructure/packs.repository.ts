@@ -16,9 +16,11 @@ import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/econo
 import { evaluateUserAchievementsTx } from "@/modules/achievements/infrastructure/achievements.repository";
 import {
   assertPackAvailable,
+  computePityStatus,
   isPackAvailableAt,
   rollPackSlots,
   type PackCatalogDto,
+  type PityStatusDto,
   type PoolCardCandidate,
 } from "@/modules/packs/domain/pack-engine";
 import type { PackType } from "@/modules/packs/domain/types";
@@ -132,6 +134,7 @@ export interface PackOpeningResultDto {
     totalMainCards: number;
     completionPct: number;
   };
+  pity?: PityStatusDto & { wasHardPityTriggered: boolean };
   items: OpenedCardDto[];
 }
 
@@ -414,6 +417,17 @@ export class DrizzlePacksRepository {
       lastFreeOpenedAt: lastFreeRows[0]?.openedAt ?? null,
       cooldownSeconds,
     });
+  }
+
+  async getPityStatus(userId: string): Promise<PityStatusDto> {
+    const db = getDb();
+    const rows = await db
+      .select({ pityLegendaryCounter: schema.userStats.pityLegendaryCounter })
+      .from(schema.userStats)
+      .where(eq(schema.userStats.userId, userId))
+      .limit(1);
+
+    return computePityStatus(rows[0]?.pityLegendaryCounter ?? 0);
   }
 
   async listPendingVouchers(userId: string): Promise<PackVoucherDto[]> {
@@ -844,14 +858,25 @@ export class DrizzlePacksRepository {
         }
       }
 
-      // 5. Server-side cryptographic RNG roll (BEFORE debiting so invalid pool never charges user)
-      const { slots, weightsSnapshot } = rollPackSlots({
+      // 5. Load current legendary pity counter & execute server-side cryptographic RNG roll
+      const pityRows = await tx
+        .select({ pityLegendaryCounter: schema.userStats.pityLegendaryCounter })
+        .from(schema.userStats)
+        .where(eq(schema.userStats.userId, params.userId))
+        .limit(1);
+      const currentPityCounter = pityRows[0]?.pityLegendaryCounter ?? 0;
+
+      const { slots, weightsSnapshot, wasHardPityTriggered } = rollPackSlots({
         cardsCount: pack.cardsCount,
         guaranteedSlots: pack.guaranteedSlots,
         guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
         effectiveWeights,
         poolCandidates: Array.from(candidateMap.values()),
+        pityCounter: currentPityCounter,
       });
+
+      const pulledLegendary = slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
+      const nextPityCounter = pulledLegendary ? 0 : currentPityCounter + 1;
 
       // 6. Atomic Gutocoins debit via ledger (skipped for 0-cost free cooldown or voucher packs)
       let walletTransactionId: string | null = null;
@@ -1027,9 +1052,15 @@ export class DrizzlePacksRepository {
         .set({ xp: nextXp, level: levelInfo.level })
         .where(eq(schema.users.id, params.userId));
 
-      // 10. Recompute user_stats and evaluate automatic achievements atomically
+      // 10. Recompute user_stats, persist updated pity counter, and evaluate automatic achievements
       const albumProgress = await refreshUserStatsTx(tx, params.userId);
+      await tx
+        .update(schema.userStats)
+        .set({ pityLegendaryCounter: nextPityCounter })
+        .where(eq(schema.userStats.userId, params.userId));
       await evaluateUserAchievementsTx(tx, params.userId);
+
+      const pityStatus = computePityStatus(nextPityCounter);
 
       return {
         openingId: opening.id,
@@ -1047,6 +1078,10 @@ export class DrizzlePacksRepository {
         newLevel: levelInfo.level,
         openedAt: opening.openedAt.toISOString(),
         albumProgress,
+        pity: {
+          ...pityStatus,
+          wasHardPityTriggered,
+        },
         items: itemsDto,
       };
     });

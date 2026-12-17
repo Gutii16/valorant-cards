@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { AppError, UnauthorizedError } from "@/lib/http/errors";
 import {
+  getRecyclableDuplicatesCount,
+  RECYCLE_VALUE_BY_RARITY,
+} from "@/modules/inventory/domain/types";
+import {
+  applyLegendaryPityToWeights,
+  computePityStatus,
+  PITY_HARD_CAP,
+  PITY_SOFT_START,
+  rollPackSlots,
+  type PoolCardCandidate,
+} from "@/modules/packs/domain/pack-engine";
+import {
   computeFreePackCooldownStatus,
   formatRemainingCooldownEs,
   type PackOpeningResultDto,
@@ -183,5 +195,93 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
         .twitchId,
     ).toBe("12345");
     expect(() => botOpenPackSchema.parse({ twitchId: "", username: "gutafan" })).toThrow();
+  });
+
+  it("applies soft pity from 10 packs and guarantees Legendary on 15th pack (hard pity)", () => {
+    const baseWeights = [
+      { rarityId: "r1", code: "COMMON" as const, rankOrder: 1, weightBps: 5000 },
+      { rarityId: "r2", code: "UNCOMMON" as const, rankOrder: 2, weightBps: 2500 },
+      { rarityId: "r3", code: "RARE" as const, rankOrder: 3, weightBps: 1500 },
+      { rarityId: "r4", code: "EPIC" as const, rankOrder: 4, weightBps: 800 },
+      { rarityId: "r5", code: "LEGENDARY" as const, rankOrder: 5, weightBps: 200 },
+    ];
+
+    expect(computePityStatus(0).bonusLegendaryPct).toBe(0);
+    expect(computePityStatus(PITY_SOFT_START).bonusLegendaryPct).toBe(5);
+    expect(computePityStatus(PITY_HARD_CAP - 1).nextPackGuaranteedLegendary).toBe(true);
+
+    const soft = applyLegendaryPityToWeights(baseWeights, 12);
+    expect(soft.bonusLegendaryBps).toBe(1500);
+    expect(soft.adjustedWeights.reduce((acc, e) => acc + e.weightBps, 0)).toBe(10000);
+    expect(soft.adjustedWeights.find((e) => e.code === "LEGENDARY")?.weightBps).toBe(1700);
+
+    const pool: PoolCardCandidate[] = [
+      {
+        cardId: "c-common",
+        code: "VAL-WPN-005",
+        name: "Classic",
+        description: "",
+        categoryCode: "WEAPONS",
+        categoryName: "Armas",
+        categoryIcon: "crosshair",
+        subcategory: null,
+        rarityId: "r1",
+        rarityCode: "COMMON",
+        rarityName: "Común",
+        rarityRankOrder: 1,
+        rarityColorHex: "#94A3B8",
+        rarityEffectStyle: "standard",
+        frontImageUrl: "https://media.valorant-api.com/weapons/test.png",
+        backImageUrl: null,
+        season: "V26",
+        xpNewCard: 25,
+        xpDuplicate: 5,
+        weightMultiplier: 100,
+      },
+      {
+        cardId: "c-leg",
+        code: "VAL-AGT-013",
+        name: "Jett",
+        description: "",
+        categoryCode: "AGENTS",
+        categoryName: "Agentes",
+        categoryIcon: "user",
+        subcategory: "Duelista",
+        rarityId: "r5",
+        rarityCode: "LEGENDARY",
+        rarityName: "Legendaria",
+        rarityRankOrder: 5,
+        rarityColorHex: "#FF2E4C",
+        rarityEffectStyle: "legendary",
+        frontImageUrl: "https://media.valorant-api.com/agents/test.png",
+        backImageUrl: null,
+        season: "V26",
+        xpNewCard: 150,
+        xpDuplicate: 40,
+        weightMultiplier: 100,
+      },
+    ];
+
+    // Even when deterministic RNG always rolls 0 (Common), hard pity at counter=14 guarantees Legendary!
+    const hardRoll = rollPackSlots({
+      cardsCount: 3,
+      guaranteedSlots: 0,
+      guaranteedMinRankOrder: null,
+      effectiveWeights: baseWeights,
+      poolCandidates: pool,
+      pityCounter: PITY_HARD_CAP - 1,
+      randomInt: () => 0,
+    });
+    expect(hardRoll.wasHardPityTriggered).toBe(true);
+    expect(hardRoll.slots.some((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(true);
+  });
+
+  it("never allows recycling the last copy or copies locked in pending trades", () => {
+    expect(getRecyclableDuplicatesCount({ quantity: 1, lockedQuantity: 0 })).toBe(0);
+    expect(getRecyclableDuplicatesCount({ quantity: 3, lockedQuantity: 0 })).toBe(2);
+    expect(getRecyclableDuplicatesCount({ quantity: 3, lockedQuantity: 2 })).toBe(0);
+    expect(getRecyclableDuplicatesCount({ quantity: 4, lockedQuantity: 1 })).toBe(2);
+    expect(RECYCLE_VALUE_BY_RARITY.COMMON).toBe(10);
+    expect(RECYCLE_VALUE_BY_RARITY.LEGENDARY).toBe(300);
   });
 });

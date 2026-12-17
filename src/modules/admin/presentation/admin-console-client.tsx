@@ -143,6 +143,17 @@ export function AdminConsoleClient({
   const [instagramUrl, setInstagramUrl] = React.useState(initialCreatorLinks.instagramUrl);
   const [tiktokUrl, setTiktokUrl] = React.useState(initialCreatorLinks.tiktokUrl);
   const [twitterUrl, setTwitterUrl] = React.useState(initialCreatorLinks.twitterUrl);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = React.useState<string | null>(null);
+  const [copiedObsUrl, setCopiedObsUrl] = React.useState(false);
+
+  const obsOverlayToken = React.useMemo(() => {
+    const row = snapshot.settings.find((s) => s.key === "obs_overlay_token");
+    return typeof row?.value === "string" ? row.value : "";
+  }, [snapshot.settings]);
+
+  const obsOverlayUrl = obsOverlayToken
+    ? `https://valorantcards.com/overlay?token=${obsOverlayToken}`
+    : "";
 
   async function runAdminRequest(
     url: string,
@@ -328,31 +339,82 @@ export function AdminConsoleClient({
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={u.isBanned ? "secondary" : "destructive"}
-                            disabled={busy}
-                            onClick={() =>
-                              runAdminRequest(
-                                "/api/v1/admin/users",
-                                {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({
-                                    userId: u.id,
-                                    isBanned: !u.isBanned,
-                                    reason: u.isBanned
-                                      ? "Reactivación administrativa"
-                                      : "Suspensión desde panel admin",
-                                  }),
-                                },
-                                `Estado de @${u.username} actualizado.`,
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={u.isBanned ? "secondary" : "outline"}
+                              disabled={busy}
+                              onClick={() =>
+                                runAdminRequest(
+                                  "/api/v1/admin/users",
+                                  {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                      userId: u.id,
+                                      isBanned: !u.isBanned,
+                                      reason: u.isBanned
+                                        ? "Reactivación administrativa"
+                                        : "Suspensión desde panel admin",
+                                    }),
+                                  },
+                                  `Estado de @${u.username} actualizado.`,
+                                )
+                              }
+                            >
+                              {u.isBanned ? "Reactivar" : "Suspender"}
+                            </Button>
+
+                            {!u.isAdmin ? (
+                              confirmDeleteUserId === u.id ? (
+                                <>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="destructive"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                      const ok = await runAdminRequest(
+                                        `/api/v1/admin/users/${u.id}`,
+                                        {
+                                          method: "DELETE",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({
+                                            reason: `Perfil @${u.username} eliminado por administrador`,
+                                          }),
+                                        },
+                                        `Perfil @${u.username} y todos sus datos eliminados permanentemente.`,
+                                      );
+                                      if (ok) setConfirmDeleteUserId(null);
+                                    }}
+                                  >
+                                    Confirmar borrado
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={busy}
+                                    onClick={() => setConfirmDeleteUserId(null)}
+                                  >
+                                    Cancelar
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  disabled={busy}
+                                  onClick={() => setConfirmDeleteUserId(u.id)}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Eliminar
+                                </Button>
                               )
-                            }
-                          >
-                            {u.isBanned ? "Reactivar" : "Suspender"}
-                          </Button>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1307,6 +1369,86 @@ export function AdminConsoleClient({
           {/* 13. SETTINGS */}
           {section === "settings" ? (
             <div className="flex flex-col gap-6">
+              <TacticalPanel className="border-purple-500/35">
+                <TacticalPanelHeader>
+                  <h2 className="font-display text-lg font-bold uppercase text-white">
+                    Overlay para OBS (Alertas de Cartas Épicas y Legendarias)
+                  </h2>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="flex flex-col gap-3">
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    Añade una fuente <strong>Navegador (Browser Source)</strong> en OBS Studio
+                    (1920×1080, fondo transparente automático) con tu URL privada. Cada vez que
+                    alguien saque una carta <strong>Épica</strong> o <strong>Legendaria</strong>{" "}
+                    (con <code className="text-crimson-300">!pack</code> o en la web), saltará la
+                    alerta animada en tu directo.
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      readOnly
+                      value={obsOverlayUrl || "Sin token configurado — pulsa Generar / Rotar Token"}
+                      className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      disabled={!obsOverlayUrl}
+                      onClick={async () => {
+                        if (!obsOverlayUrl) return;
+                        await navigator.clipboard.writeText(obsOverlayUrl);
+                        setCopiedObsUrl(true);
+                        window.setTimeout(() => setCopiedObsUrl(false), 2000);
+                      }}
+                    >
+                      {copiedObsUrl ? "¡Copiada!" : "Copiar URL OBS"}
+                    </Button>
+                    {obsOverlayUrl ? (
+                      <Button asChild size="sm" variant="secondary">
+                        <a
+                          href={`${obsOverlayUrl}&test=legendary`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Probar Alerta
+                        </a>
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        const bytes = new Uint8Array(24);
+                        crypto.getRandomValues(bytes);
+                        const nextToken = Array.from(bytes, (b) =>
+                          b.toString(16).padStart(2, "0"),
+                        ).join("");
+                        void runAdminRequest(
+                          "/api/v1/admin/settings",
+                          {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              key: "obs_overlay_token",
+                              value: nextToken,
+                              description:
+                                "Token secreto para autenticar el Browser Source del Overlay de OBS.",
+                              reason: "Rotación de token secreto del Overlay OBS",
+                            }),
+                          },
+                          "Token del Overlay OBS regenerado. Actualiza tu URL en OBS Studio.",
+                        );
+                      }}
+                    >
+                      Rotar Token
+                    </Button>
+                  </div>
+                </TacticalPanelContent>
+              </TacticalPanel>
+
               <TacticalPanel>
                 <TacticalPanelHeader>
                   <h2 className="font-display text-lg font-bold uppercase text-white">

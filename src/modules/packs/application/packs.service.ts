@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idempotencyKeySchema } from "@/modules/economy/application/economy.service";
-import type { PackCatalogDto } from "@/modules/packs/domain/pack-engine";
+import type { PackCatalogDto, PityStatusDto } from "@/modules/packs/domain/pack-engine";
 import {
   packsRepository,
   type FreePackCooldownDto,
@@ -25,12 +25,14 @@ export async function listAvailablePacksService(): Promise<PackCatalogDto[]> {
 export async function getUserFreePackAndVouchersService(userId: string): Promise<{
   freePack: FreePackCooldownDto;
   vouchers: PackVoucherDto[];
+  pity: PityStatusDto;
 }> {
-  const [freePack, vouchers] = await Promise.all([
+  const [freePack, vouchers, pity] = await Promise.all([
     packsRepository.getFreePackCooldownStatus(userId),
     packsRepository.listPendingVouchers(userId),
+    packsRepository.getPityStatus(userId),
   ]);
-  return { freePack, vouchers };
+  return { freePack, vouchers, pity };
 }
 
 export async function openPackService(params: {

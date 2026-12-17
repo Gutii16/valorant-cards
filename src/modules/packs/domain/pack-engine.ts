@@ -157,8 +157,96 @@ export function pickWeightedCandidate(
   return candidates[candidates.length - 1]!;
 }
 
+export const PITY_SOFT_START = 10;
+export const PITY_HARD_CAP = 15;
+export const PITY_SOFT_STEP_BPS = 500; // +5% Legendary chance per pack from 10 to 14
+
+export interface PityStatusDto {
+  counter: number;
+  softStart: number;
+  hardCap: number;
+  bonusLegendaryPct: number;
+  nextPackGuaranteedLegendary: boolean;
+}
+
+export function computePityStatus(counter: number): PityStatusDto {
+  const safe = Math.max(0, Math.floor(counter));
+  const softSteps = safe >= PITY_SOFT_START ? Math.min(safe - PITY_SOFT_START + 1, PITY_HARD_CAP - PITY_SOFT_START) : 0;
+  return {
+    counter: safe,
+    softStart: PITY_SOFT_START,
+    hardCap: PITY_HARD_CAP,
+    bonusLegendaryPct: Number(((softSteps * PITY_SOFT_STEP_BPS) / 100).toFixed(1)),
+    nextPackGuaranteedLegendary: safe >= PITY_HARD_CAP - 1,
+  };
+}
+
 /**
- * Server-side cryptographically secure pack roller.
+ * Applies soft-pity Legendary boost (from counter >= 10) while keeping weights summing to 10,000 bps.
+ */
+export function applyLegendaryPityToWeights(
+  entries: readonly RarityWeightEntry[],
+  pityCounter: number,
+): {
+  adjustedWeights: RarityWeightEntry[];
+  bonusLegendaryBps: number;
+  isHardPityGuaranteed: boolean;
+} {
+  const safeCounter = Math.max(0, Math.floor(pityCounter));
+  const isHardPityGuaranteed = safeCounter >= PITY_HARD_CAP - 1;
+  const legendary = entries.find((e) => e.code === "LEGENDARY");
+
+  if (!legendary || safeCounter < PITY_SOFT_START) {
+    return {
+      adjustedWeights: entries.map((e) => ({ ...e })),
+      bonusLegendaryBps: 0,
+      isHardPityGuaranteed,
+    };
+  }
+
+  const softSteps = Math.min(safeCounter - PITY_SOFT_START + 1, PITY_HARD_CAP - PITY_SOFT_START);
+  const desiredBonus = softSteps * PITY_SOFT_STEP_BPS;
+  const nonLegendaryPool = entries
+    .filter((e) => e.code !== "LEGENDARY" && e.weightBps > 0)
+    .sort((a, b) => a.rankOrder - b.rankOrder); // deduct from COMMON -> UNCOMMON first
+
+  const maxAvailableToShift = nonLegendaryPool.reduce((acc, e) => acc + e.weightBps, 0);
+  const actualBonus = Math.min(desiredBonus, Math.max(0, maxAvailableToShift - 500));
+
+  if (actualBonus <= 0) {
+    return {
+      adjustedWeights: entries.map((e) => ({ ...e })),
+      bonusLegendaryBps: 0,
+      isHardPityGuaranteed,
+    };
+  }
+
+  let remainingToDeduct = actualBonus;
+  const deductions = new Map<string, number>();
+  for (const item of nonLegendaryPool) {
+    if (remainingToDeduct <= 0) break;
+    const take = Math.min(item.weightBps, remainingToDeduct);
+    deductions.set(item.rarityId, take);
+    remainingToDeduct -= take;
+  }
+
+  const adjustedWeights = entries.map((e) => {
+    if (e.rarityId === legendary.rarityId) {
+      return { ...e, weightBps: e.weightBps + actualBonus };
+    }
+    const ded = deductions.get(e.rarityId) ?? 0;
+    return { ...e, weightBps: e.weightBps - ded };
+  });
+
+  return {
+    adjustedWeights,
+    bonusLegendaryBps: actualBonus,
+    isHardPityGuaranteed,
+  };
+}
+
+/**
+ * Server-side cryptographically secure pack roller with Legendary Pity protection.
  * Places guaranteed high-rarity slots at the end of the reveal sequence.
  */
 export function rollPackSlots(params: {
@@ -167,10 +255,12 @@ export function rollPackSlots(params: {
   guaranteedMinRankOrder: number | null;
   effectiveWeights: readonly RarityWeightEntry[];
   poolCandidates: readonly PoolCardCandidate[];
+  pityCounter?: number;
   randomInt?: (min: number, maxExclusive: number) => number;
 }): {
   slots: RolledPackSlot[];
   weightsSnapshot: Array<{ code: RarityCode; weightBps: number }>;
+  wasHardPityTriggered: boolean;
 } {
   const randomInt = params.randomInt ?? secureRandomInt;
 
@@ -211,11 +301,16 @@ export function rollPackSlots(params: {
     );
   }
 
-  const normalizedBaseWeights = renormalizeWeightsTo10000(eligibleBaseWeights);
+  const renormalized = renormalizeWeightsTo10000(eligibleBaseWeights);
+  const pityResult = applyLegendaryPityToWeights(renormalized, params.pityCounter ?? 0);
+  const normalizedBaseWeights = pityResult.adjustedWeights;
+  const legendaryEntry = normalizedBaseWeights.find(
+    (e) => e.code === "LEGENDARY" && (candidatesByRarityId.get(e.rarityId)?.length ?? 0) > 0,
+  );
 
   let normalizedGuaranteedWeights: RarityWeightEntry[] | null = null;
   if (params.guaranteedSlots > 0 && params.guaranteedMinRankOrder !== null) {
-    const eligibleGuaranteed = eligibleBaseWeights.filter(
+    const eligibleGuaranteed = normalizedBaseWeights.filter(
       (entry) => entry.rankOrder >= params.guaranteedMinRankOrder!,
     );
     if (eligibleGuaranteed.length === 0) {
@@ -234,14 +329,37 @@ export function rollPackSlots(params: {
   );
 
   const slots: RolledPackSlot[] = [];
+  let alreadyRolledLegendary = false;
+  let wasHardPityTriggered = false;
 
   for (let slotIndex = 0; slotIndex < params.cardsCount; slotIndex += 1) {
+    const isLastSlot = slotIndex === params.cardsCount - 1;
+
+    // Hard pity: on the 15th pack without Legendary, guarantee a Legendary on the final slot if none rolled yet
+    if (isLastSlot && pityResult.isHardPityGuaranteed && !alreadyRolledLegendary && legendaryEntry) {
+      const pool = candidatesByRarityId.get(legendaryEntry.rarityId) ?? [];
+      const candidate = pickWeightedCandidate(pool, randomInt);
+      wasHardPityTriggered = true;
+      alreadyRolledLegendary = true;
+      slots.push({
+        slotIndex,
+        candidate,
+        rolledBps: 9999,
+        wasGuaranteedSlot: true,
+      });
+      continue;
+    }
+
     const isGuaranteed = slotIndex >= normalSlotsCount && normalizedGuaranteedWeights !== null;
     const activeWeights = isGuaranteed ? normalizedGuaranteedWeights! : normalizedBaseWeights;
     const rolledBps = randomInt(0, TOTAL_RARITY_BPS);
     const chosenRarity = selectRarityByRoll(activeWeights, rolledBps);
     const pool = candidatesByRarityId.get(chosenRarity.rarityId) ?? [];
     const candidate = pickWeightedCandidate(pool, randomInt);
+
+    if (candidate.rarityCode === "LEGENDARY") {
+      alreadyRolledLegendary = true;
+    }
 
     slots.push({
       slotIndex,
@@ -257,5 +375,6 @@ export function rollPackSlots(params: {
       code: w.code,
       weightBps: w.weightBps,
     })),
+    wasHardPityTriggered,
   };
 }

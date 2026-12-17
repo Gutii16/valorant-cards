@@ -3,14 +3,15 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Coins, Copy, History, Lock, PackageOpen, Search, Shield } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Coins, Copy, History, Lock, PackageOpen, Recycle, Search, Shield } from "lucide-react";
 import { CollectibleCard } from "@/components/cards/collectible-card";
 
 const CardInspectModal = dynamic(
   () => import("@/components/cards/card-inspect-modal").then((mod) => mod.CardInspectModal),
   { ssr: false },
 );
-import { EmptyState } from "@/components/feedback/states";
+import { EmptyState, ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,9 @@ import {
 import type { CollectionSlotItem } from "@/modules/collections/domain/types";
 import type { WalletSnapshot, WalletTransactionDto } from "@/modules/economy/domain/types";
 import {
+  getRecyclableDuplicatesCount,
   queryInventoryEntries,
+  RECYCLE_VALUE_BY_RARITY,
   type InventoryCardEntry,
   type InventoryMovementDto,
   type InventoryQuery,
@@ -33,6 +36,7 @@ import {
 
 const MOVEMENT_LABELS: Record<string, string> = {
   PACK_OPEN: "Apertura de Sobre",
+  DUPLICATE_RECYCLE: "Reciclaje de Duplicado",
   TRADE_IN: "Intercambio Recibido",
   TRADE_OUT: "Intercambio Entregado",
   EVENT_REWARD: "Recompensa de Evento",
@@ -44,6 +48,7 @@ const WALLET_TX_LABELS: Record<string, string> = {
   WELCOME_BONUS: "Bono de Bienvenida",
   DAILY_BONUS: "Bono Diario",
   PACK_PURCHASE: "Compra de Sobre",
+  DUPLICATE_RECYCLE: "Reciclaje de Duplicados (+)",
   ACHIEVEMENT_REWARD: "Logro Desbloqueado",
   EVENT_REWARD: "Evento Comunitario",
   TWITCH_REWARD: "Recompensa Twitch",
@@ -62,6 +67,7 @@ export function InventoryClient({
   wallet: WalletSnapshot;
   walletTransactions: WalletTransactionDto[];
 }) {
+  const router = useRouter();
   const [tab, setTab] = React.useState<"cards" | "acquisitions" | "wallet">("cards");
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState<CardCategoryCode | "">("");
@@ -70,6 +76,70 @@ export function InventoryClient({
   const [sort, setSort] = React.useState<InventoryQuery["sort"]>("acquired_at");
   const [order, setOrder] = React.useState<InventoryQuery["order"]>("desc");
   const [selected, setSelected] = React.useState<CollectionSlotItem | null>(null);
+  const [recyclingKey, setRecyclingKey] = React.useState<string | null>(null);
+  const [confirmAllAll, setConfirmAllAll] = React.useState(false);
+  const [recycleNotice, setRecycleNotice] = React.useState<string | null>(null);
+  const [recycleError, setRecycleError] = React.useState<string | null>(null);
+
+  const recycleSummary = React.useMemo(() => {
+    let safeCopies = 0;
+    let safeCoins = 0;
+    let allCopies = 0;
+    let allCoins = 0;
+    for (const entry of entries) {
+      const recyclable = getRecyclableDuplicatesCount(entry);
+      if (recyclable <= 0) continue;
+      const unit = RECYCLE_VALUE_BY_RARITY[entry.card.rarity.code] ?? 10;
+      allCopies += recyclable;
+      allCoins += recyclable * unit;
+      if (entry.card.rarity.code !== "EPIC" && entry.card.rarity.code !== "LEGENDARY") {
+        safeCopies += recyclable;
+        safeCoins += recyclable * unit;
+      }
+    }
+    return { safeCopies, safeCoins, allCopies, allCoins };
+  }, [entries]);
+
+  async function runRecycle(
+    key: string,
+    payload:
+      | { mode: "single"; cardId: string; quantity: number }
+      | { mode: "all_duplicates"; includeEpicAndLegendary: boolean },
+  ) {
+    if (recyclingKey) return;
+    setRecyclingKey(key);
+    setRecycleError(null);
+    setRecycleNotice(null);
+    setConfirmAllAll(false);
+
+    try {
+      const res = await fetch("/api/v1/inventory/recycle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as {
+        data?: { recycledCopies: number; creditedGutocoins: number; balanceAfter: number };
+        error?: { message?: string };
+      };
+
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudieron reciclar los duplicados.");
+      }
+
+      setRecycleNotice(
+        `Has reciclado ${json.data.recycledCopies} duplicado(s) por +${json.data.creditedGutocoins.toLocaleString("es-ES")} GC (nuevo saldo: ${json.data.balanceAfter.toLocaleString("es-ES")} GC).`,
+      );
+      router.refresh();
+    } catch (err) {
+      setRecycleError(err instanceof Error ? err.message : "Error al reciclar duplicados.");
+    } finally {
+      setRecyclingKey(null);
+    }
+  }
 
   const result = React.useMemo(
     () =>
@@ -166,6 +236,83 @@ export function InventoryClient({
           </TacticalPanelContent>
         </TacticalPanel>
       </div>
+
+      {recycleError ? <ErrorBanner message={recycleError} /> : null}
+      {recycleNotice ? (
+        <div className="rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          {recycleNotice}
+        </div>
+      ) : null}
+
+      {/* Duplicate Recycle Bar */}
+      <TacticalPanel className="border-amber-500/30 bg-graphite-900/80">
+        <TacticalPanelContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/35 bg-amber-500/10 text-amber-300">
+              <Recycle className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
+                Reciclaje de Duplicados → Gutocoins
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Nunca pierdes tu copia del álbum ni cartas bloqueadas en intercambios. Valores:{" "}
+                <span className="font-mono text-slate-300">
+                  Común +10 · Poco Común +25 · Rara +50 · Épica +120 · Legendaria +300 GC
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={recycleSummary.safeCopies === 0 || recyclingKey !== null}
+              onClick={() =>
+                runRecycle("all-safe", { mode: "all_duplicates", includeEpicAndLegendary: false })
+              }
+            >
+              <Recycle className="h-3.5 w-3.5" />
+              {recyclingKey === "all-safe"
+                ? "Reciclando..."
+                : recycleSummary.safeCopies > 0
+                  ? `Comunes–Raras (${recycleSummary.safeCopies} → +${recycleSummary.safeCoins} GC)`
+                  : "Sin Comunes–Raras duplicadas"}
+            </Button>
+
+            {recycleSummary.allCopies > recycleSummary.safeCopies ? (
+              confirmAllAll ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={recyclingKey !== null}
+                  onClick={() =>
+                    runRecycle("all-including-high", {
+                      mode: "all_duplicates",
+                      includeEpicAndLegendary: true,
+                    })
+                  }
+                >
+                  Confirmar TODOS ({recycleSummary.allCopies} → +{recycleSummary.allCoins} GC)
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={recyclingKey !== null}
+                  onClick={() => setConfirmAllAll(true)}
+                >
+                  Reciclar Todos (+{recycleSummary.allCoins} GC)
+                </Button>
+              )
+            ) : null}
+          </div>
+        </TacticalPanelContent>
+      </TacticalPanel>
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
@@ -289,26 +436,54 @@ export function InventoryClient({
             />
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {result.items.map((item) => (
-                <CollectibleCard
-                  key={item.card.id}
-                  card={item.card}
-                  quantity={item.quantity}
-                  onSelect={() =>
-                    setSelected({
-                      slotNumber: 0,
-                      collectionId: "inventory",
-                      collectionSlug: "inventory",
-                      collectionName: `Inventario (${item.card.season})`,
-                      card: item.card,
-                      discovered: true,
-                      quantity: item.quantity,
-                      duplicates: item.duplicates,
-                      firstAcquiredAt: item.firstAcquiredAt,
-                    })
-                  }
-                />
-              ))}
+              {result.items.map((item) => {
+                const recyclable = getRecyclableDuplicatesCount(item);
+                const unitCoins = RECYCLE_VALUE_BY_RARITY[item.card.rarity.code] ?? 10;
+                const isRecyclingCard = recyclingKey === item.card.id;
+
+                return (
+                  <div key={item.card.id} className="flex flex-col gap-2">
+                    <CollectibleCard
+                      card={item.card}
+                      quantity={item.quantity}
+                      onSelect={() =>
+                        setSelected({
+                          slotNumber: 0,
+                          collectionId: "inventory",
+                          collectionSlug: "inventory",
+                          collectionName: `Inventario (${item.card.season})`,
+                          card: item.card,
+                          discovered: true,
+                          quantity: item.quantity,
+                          duplicates: item.duplicates,
+                          firstAcquiredAt: item.firstAcquiredAt,
+                        })
+                      }
+                    />
+                    {recyclable > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={recyclingKey !== null}
+                        onClick={() =>
+                          runRecycle(item.card.id, {
+                            mode: "single",
+                            cardId: item.card.id,
+                            quantity: 1,
+                          })
+                        }
+                        className="w-full text-[11px]"
+                      >
+                        <Recycle className="h-3 w-3 text-amber-300" />
+                        {isRecyclingCard
+                          ? "Reciclando..."
+                          : `Reciclar 1 duplicado (+${unitCoins} GC)`}
+                      </Button>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

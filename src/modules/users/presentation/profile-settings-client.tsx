@@ -35,6 +35,32 @@ export function ProfileSettingsClient({
   const [sessions, setSessions] = React.useState<SessionItem[]>(initialSessions);
   const [revokingId, setRevokingId] = React.useState<string | null>(null);
   const [revokingAll, setRevokingAll] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+  const [deletingProfile, setDeletingProfile] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+
+  async function handleDeleteOwnProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (deletingProfile || deleteConfirmText.trim().toUpperCase() !== "ELIMINAR") return;
+    setDeletingProfile(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/v1/users/me", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirmText.trim() }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      if (!res.ok) {
+        throw new Error(data?.error?.message ?? "No se pudo eliminar tu perfil.");
+      }
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Error al eliminar el perfil.");
+      setDeletingProfile(false);
+    }
+  }
 
   async function handleSavePreferences(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,6 +252,53 @@ export function ProfileSettingsClient({
               ) : null}
             </div>
           ))}
+        </TacticalPanelContent>
+      </TacticalPanel>
+
+      {/* Self-service account deletion (GDPR / Right to Erasure) */}
+      <TacticalPanel className="border-crimson-500/40 bg-crimson-950/15 lg:col-span-12">
+        <TacticalPanelHeader>
+          <h2 className="font-display text-lg font-bold uppercase tracking-wider text-crimson-300">
+            Eliminar Mi Perfil y Datos
+          </h2>
+          <p className="text-xs text-slate-400">
+            Esta acción borra permanentemente tu perfil, álbum, inventario, Gutocoins e historial de
+            VALORANT COLLECTION. No afecta a tu cuenta de Twitch.
+          </p>
+        </TacticalPanelHeader>
+        <TacticalPanelContent>
+          <form
+            onSubmit={handleDeleteOwnProfile}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1">
+              {deleteError ? <ErrorBanner message={deleteError} /> : null}
+              <label
+                htmlFor="delete-profile-confirm"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-300"
+              >
+                Escribe <strong className="text-crimson-300">ELIMINAR</strong> para confirmar
+              </label>
+              <input
+                id="delete-profile-confirm"
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="ELIMINAR"
+                className="h-10 w-full rounded-md border border-crimson-500/35 bg-obsidian/80 px-3 text-sm text-white placeholder:text-slate-600"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={
+                deletingProfile || deleteConfirmText.trim().toUpperCase() !== "ELIMINAR"
+              }
+            >
+              <Trash2 className="h-4 w-4" />
+              {deletingProfile ? "Eliminando..." : "Eliminar mi perfil"}
+            </Button>
+          </form>
         </TacticalPanelContent>
       </TacticalPanel>
     </div>
