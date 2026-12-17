@@ -1,0 +1,233 @@
+/**
+ * Pure Twitch IRCv3 parser & command/event extractor (zero external dependencies).
+ * Supports PRIVMSG (commands + bits cheers) and USERNOTICE (sub, resub, subgift).
+ */
+
+export interface ParsedIrcMessage {
+  raw: string;
+  tags: Record<string, string>;
+  prefix: string | null;
+  command: string;
+  params: string[];
+}
+
+export type BotActionEvent =
+  | {
+      kind: "command";
+      command: "pack" | "album" | "top" | "ayuda";
+      args: string[];
+      channel: string;
+      messageId: string;
+      twitchId: string;
+      username: string;
+      displayName: string;
+    }
+  | {
+      kind: "twitch_reward";
+      eventType: "subscribe" | "resub" | "subgift" | "cheer";
+      channel: string;
+      eventId: string;
+      twitchId: string;
+      username: string;
+      displayName: string;
+      bits?: number;
+    };
+
+function unescapeIrcTagValue(value: string): string {
+  return value
+    .replace(/\\s/g, " ")
+    .replace(/\\:/g, ";")
+    .replace(/\\r/g, "\r")
+    .replace(/\\n/g, "\n")
+    .replace(/\\\\/g, "\\");
+}
+
+export function parseIrcLine(rawLine: string): ParsedIrcMessage | null {
+  const line = rawLine.replace(/\r?\n$/, "");
+  if (!line.trim()) return null;
+
+  let cursor = 0;
+  const tags: Record<string, string> = {};
+
+  // 1. Optional IRCv3 tags (@k=v;k2=v2 ...)
+  if (line.startsWith("@")) {
+    const spaceIdx = line.indexOf(" ");
+    if (spaceIdx === -1) return null;
+    const rawTags = line.slice(1, spaceIdx).split(";");
+    for (const pair of rawTags) {
+      const eqIdx = pair.indexOf("=");
+      if (eqIdx === -1) {
+        tags[pair] = "";
+      } else {
+        const key = pair.slice(0, eqIdx);
+        const val = unescapeIrcTagValue(pair.slice(eqIdx + 1));
+        tags[key] = val;
+      }
+    }
+    cursor = spaceIdx + 1;
+    while (cursor < line.length && line[cursor] === " ") cursor++;
+  }
+
+  // 2. Optional prefix (:nick!user@host)
+  let prefix: string | null = null;
+  if (line[cursor] === ":") {
+    const spaceIdx = line.indexOf(" ", cursor);
+    if (spaceIdx === -1) return null;
+    prefix = line.slice(cursor + 1, spaceIdx);
+    cursor = spaceIdx + 1;
+    while (cursor < line.length && line[cursor] === " ") cursor++;
+  }
+
+  // 3. Command
+  const nextSpace = line.indexOf(" ", cursor);
+  const command = nextSpace === -1 ? line.slice(cursor) : line.slice(cursor, nextSpace);
+  if (!command) return null;
+
+  const params: string[] = [];
+  if (nextSpace !== -1) {
+    cursor = nextSpace + 1;
+    while (cursor < line.length) {
+      while (cursor < line.length && line[cursor] === " ") cursor++;
+      if (cursor >= line.length) break;
+
+      if (line[cursor] === ":") {
+        params.push(line.slice(cursor + 1));
+        break;
+      }
+
+      const sp = line.indexOf(" ", cursor);
+      if (sp === -1) {
+        params.push(line.slice(cursor));
+        break;
+      }
+      params.push(line.slice(cursor, sp));
+      cursor = sp + 1;
+    }
+  }
+
+  return { raw: line, tags, prefix, command, params };
+}
+
+function extractLoginFromPrefix(prefix: string | null): string {
+  if (!prefix) return "";
+  const bang = prefix.indexOf("!");
+  return (bang === -1 ? prefix : prefix.slice(0, bang)).toLowerCase();
+}
+
+const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda"> = {
+  "!pack": "pack",
+  "!sobre": "pack",
+  "!album": "album",
+  "!álbum": "album",
+  "!cartas": "album",
+  "!saldo": "album",
+  "!top": "top",
+  "!ranking": "top",
+  "!valorant": "ayuda",
+  "!ayuda": "ayuda",
+  "!vc": "ayuda",
+};
+
+/**
+ * Extracts actionable bot events (commands, 500+ bits cheers, subs/resubs/subgifts)
+ * from a parsed Twitch IRCv3 message.
+ */
+export function extractBotEvents(
+  parsed: ParsedIrcMessage,
+  botUsernameLower: string,
+): BotActionEvent[] {
+  const events: BotActionEvent[] = [];
+
+  if (parsed.command === "PRIVMSG") {
+    const channel = parsed.params[0] ?? "";
+    const text = (parsed.params[1] ?? "").trim();
+    const username = extractLoginFromPrefix(parsed.prefix);
+    if (!channel || !username || username === botUsernameLower) {
+      return events;
+    }
+
+    const twitchId = (parsed.tags["user-id"] ?? "").trim();
+    const displayName = (parsed.tags["display-name"] || username).trim();
+    const messageId = (parsed.tags["id"] ?? "").trim();
+
+    // Check Bits cheer (500+ bits grants 1 Special Pack per 500 bits)
+    const bits = Number.parseInt(parsed.tags["bits"] ?? "0", 10);
+    if (Number.isFinite(bits) && bits >= 500 && twitchId) {
+      events.push({
+        kind: "twitch_reward",
+        eventType: "cheer",
+        channel,
+        eventId: messageId || `cheer-${twitchId}-${Date.now()}`,
+        twitchId,
+        username,
+        displayName,
+        bits,
+      });
+    }
+
+    // Check chat commands (!pack, !album, !top, !ayuda)
+    if (text.startsWith("!")) {
+      const parts = text.split(/\s+/);
+      const rawCmd = (parts[0] ?? "").toLowerCase();
+      const canonical = COMMAND_ALIASES[rawCmd];
+      if (canonical && twitchId) {
+        events.push({
+          kind: "command",
+          command: canonical,
+          args: parts.slice(1),
+          channel,
+          messageId: messageId || `msg-${twitchId}-${Date.now()}`,
+          twitchId,
+          username,
+          displayName,
+        });
+      }
+    }
+  } else if (parsed.command === "USERNOTICE") {
+    const channel = parsed.params[0] ?? "";
+    const msgId = (parsed.tags["msg-id"] ?? "").toLowerCase();
+    const twitchId = (parsed.tags["user-id"] ?? "").trim();
+    const username = (parsed.tags["login"] ?? "").trim().toLowerCase();
+    const displayName = (parsed.tags["display-name"] || username).trim();
+    const eventId = (parsed.tags["id"] ?? "").trim();
+
+    if (!channel || !twitchId || !username) {
+      return events;
+    }
+
+    if (msgId === "sub") {
+      events.push({
+        kind: "twitch_reward",
+        eventType: "subscribe",
+        channel,
+        eventId: eventId || `sub-${twitchId}-${Date.now()}`,
+        twitchId,
+        username,
+        displayName,
+      });
+    } else if (msgId === "resub") {
+      events.push({
+        kind: "twitch_reward",
+        eventType: "resub",
+        channel,
+        eventId: eventId || `resub-${twitchId}-${Date.now()}`,
+        twitchId,
+        username,
+        displayName,
+      });
+    } else if (msgId === "subgift") {
+      // Reward the subscriber who gifted the sub (the user who supported the channel)
+      events.push({
+        kind: "twitch_reward",
+        eventType: "subgift",
+        channel,
+        eventId: eventId || `subgift-${twitchId}-${Date.now()}`,
+        twitchId,
+        username,
+        displayName,
+      });
+    }
+  }
+
+  return events;
+}

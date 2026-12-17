@@ -1,0 +1,13 @@
+{
+  "name": "valorant-collection-twitch-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bot oficial de Twitch 24/7 para VALORANT COLLECTION (@gutaardo16_ // GutaCrew). Sin dependencias externas.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/bot.ts"
+  }
+}

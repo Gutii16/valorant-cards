@@ -1,0 +1,290 @@
+import http from "node:http";
+import crypto from "node:crypto";
+import { extractBotEvents, parseIrcLine, type BotActionEvent } from "./irc-parser.ts";
+
+const TWITCH_IRC_WS_URL = "wss://irc-ws.chat.twitch.tv:443";
+
+function requireEnv(name: string): string {
+  const val = process.env[name]?.trim();
+  if (!val) {
+    throw new Error(`Falta la variable de entorno obligatoria: ${name}`);
+  }
+  return val;
+}
+
+const config = {
+  botUsername: requireEnv("TWITCH_BOT_USERNAME").toLowerCase().replace(/^@/, ""),
+  oauthToken: (() => {
+    const raw = requireEnv("TWITCH_BOT_OAUTH_TOKEN");
+    return raw.startsWith("oauth:") ? raw : `oauth:${raw}`;
+  })(),
+  channel: requireEnv("TWITCH_CHANNEL").toLowerCase().replace(/^#/, "").replace(/^@/, ""),
+  apiBaseUrl: (process.env.VALORANT_CARDS_API_URL?.trim() || "https://valorantcards.com").replace(
+    /\/$/,
+    "",
+  ),
+  botApiKey: requireEnv("TWITCH_BOT_API_KEY"),
+  healthPort: Number.parseInt(process.env.PORT ?? "8080", 10) || 8080,
+};
+
+// Lightweight in-memory anti-spam throttle (4s per user + command)
+const recentCommandHits = new Map<string, number>();
+function isThrottled(key: string, windowMs = 4_000): boolean {
+  const now = Date.now();
+  const prev = recentCommandHits.get(key) ?? 0;
+  if (now - prev < windowMs) return true;
+  recentCommandHits.set(key, now);
+  if (recentCommandHits.size > 1000) {
+    for (const [k, ts] of recentCommandHits.entries()) {
+      if (now - ts > 60_000) recentCommandHits.delete(k);
+    }
+  }
+  return false;
+}
+
+interface ApiEnvelope<T> {
+  data?: T;
+  error?: { code?: string; message?: string };
+}
+
+async function callPlatformApi<T>(
+  path: string,
+  options: { method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string } = {},
+): Promise<ApiEnvelope<T>> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${config.botApiKey}`,
+    Accept: "application/json",
+  };
+  if (options.idempotencyKey) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  }
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const res = await fetch(`${config.apiBaseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as ApiEnvelope<T>;
+  } catch {
+    return {
+      error: {
+        code: `HTTP_${res.status}`,
+        message: `Respuesta inesperada del servidor (HTTP ${res.status}).`,
+      },
+    };
+  }
+}
+
+function sanitizeChatMessage(raw: string): string {
+  const oneLine = raw.replace(/[\r\n]+/g, " ").trim();
+  return oneLine.length > 480 ? `${oneLine.slice(0, 477)}...` : oneLine;
+}
+
+let activeWs: WebSocket | null = null;
+let connectedSince: string | null = null;
+let reconnectAttempt = 0;
+
+function sendRaw(line: string) {
+  if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+    activeWs.send(line);
+  }
+}
+
+function sendChat(channel: string, message: string) {
+  const clean = sanitizeChatMessage(message);
+  if (!clean) return;
+  const target = channel.startsWith("#") ? channel : `#${channel}`;
+  sendRaw(`PRIVMSG ${target} :${clean}`);
+}
+
+async function handleActionEvent(event: BotActionEvent): Promise<void> {
+  if (event.kind === "twitch_reward") {
+    const res = await callPlatformApi<{ grantedCount: number; chatMessage: string }>(
+      "/api/v1/bot/rewards/twitch-event",
+      {
+        method: "POST",
+        body: {
+          eventType: event.eventType,
+          eventId: event.eventId,
+          twitchId: event.twitchId,
+          username: event.username,
+          displayName: event.displayName,
+          bits: event.bits,
+        },
+      },
+    );
+
+    if (res.data?.chatMessage) {
+      sendChat(event.channel, res.data.chatMessage);
+    } else if (res.error?.message) {
+      console.error(`[bot] Reward error (${event.eventType}):`, res.error.message);
+    }
+    return;
+  }
+
+  // Command handling
+  if (isThrottled(`${event.command}:${event.twitchId}`, event.command === "top" ? 8_000 : 4_000)) {
+    return;
+  }
+
+  const cleanHost = config.apiBaseUrl.replace(/^https?:\/\//, "");
+
+  if (event.command === "ayuda") {
+    sendChat(
+      event.channel,
+      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 12m) · !album (tu progreso y saldo) · !top (ranking) | Subs = 2 sobres a elegir · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
+    );
+    return;
+  }
+
+  if (event.command === "top") {
+    const res = await callPlatformApi<{ chatMessage: string }>("/api/v1/bot/leaderboard?limit=5");
+    if (res.data?.chatMessage) {
+      sendChat(event.channel, res.data.chatMessage);
+    }
+    return;
+  }
+
+  if (event.command === "album") {
+    const q = new URLSearchParams({ displayName: event.displayName });
+    const res = await callPlatformApi<{ chatMessage: string }>(
+      `/api/v1/bot/users/${encodeURIComponent(event.twitchId)}/summary?${q.toString()}`,
+    );
+    if (res.data?.chatMessage) {
+      sendChat(event.channel, res.data.chatMessage);
+    } else if (res.error?.message) {
+      sendChat(event.channel, `@${event.displayName} ${res.error.message}`);
+    }
+    return;
+  }
+
+  if (event.command === "pack") {
+    const packArg = event.args[0]?.trim() || "";
+    const idemKey =
+      event.messageId && event.messageId.length >= 8 ? event.messageId : crypto.randomUUID();
+    const res = await callPlatformApi<{ chatMessage: string }>("/api/v1/bot/packs/open", {
+      method: "POST",
+      idempotencyKey: idemKey,
+      body: {
+        twitchId: event.twitchId,
+        username: event.username,
+        displayName: event.displayName,
+        packCode: packArg || undefined,
+        messageId: idemKey,
+      },
+    });
+
+    if (res.data?.chatMessage) {
+      sendChat(event.channel, res.data.chatMessage);
+    } else if (res.error?.message) {
+      sendChat(event.channel, `@${event.displayName} ${res.error.message}`);
+    }
+  }
+}
+
+function connectToTwitchIrc() {
+  console.log(
+    `[bot] Conectando como @${config.botUsername} al canal #${config.channel} (${config.apiBaseUrl})...`,
+  );
+
+  const ws = new WebSocket(TWITCH_IRC_WS_URL);
+  activeWs = ws;
+
+  ws.addEventListener("open", () => {
+    reconnectAttempt = 0;
+    connectedSince = new Date().toISOString();
+    sendRaw("CAP REQ :twitch.tv/tags twitch.tv/commands");
+    sendRaw(`PASS ${config.oauthToken}`);
+    sendRaw(`NICK ${config.botUsername}`);
+    sendRaw(`JOIN #${config.channel}`);
+    console.log(`[bot] Conectado y escuchando en #${config.channel}`);
+  });
+
+  ws.addEventListener("message", (ev) => {
+    const rawChunk = typeof ev.data === "string" ? ev.data : String(ev.data);
+    const lines = rawChunk.split("\r\n");
+
+    for (const line of lines) {
+      if (!line) continue;
+      if (line.startsWith("PING ")) {
+        sendRaw(line.replace("PING ", "PONG "));
+        continue;
+      }
+
+      const parsed = parseIrcLine(line);
+      if (!parsed) continue;
+
+      if (parsed.command === "NOTICE" && parsed.params[1]?.includes("Login authentication failed")) {
+        console.error(
+          "[bot] ERROR: Token OAuth de Twitch inválido o expirado. Genera uno nuevo para la cuenta del bot.",
+        );
+      }
+
+      const actions = extractBotEvents(parsed, config.botUsername);
+      for (const action of actions) {
+        void handleActionEvent(action).catch((err) => {
+          console.error("[bot] Error procesando evento:", err);
+        });
+      }
+    }
+  });
+
+  ws.addEventListener("close", (ev) => {
+    connectedSince = null;
+    reconnectAttempt += 1;
+    const delayMs = Math.min(30_000, 1_500 * Math.pow(2, Math.min(reconnectAttempt, 5)));
+    console.warn(
+      `[bot] Conexión cerrada (code=${ev.code}). Reintentando en ${Math.round(delayMs / 1000)}s...`,
+    );
+    setTimeout(connectToTwitchIrc, delayMs);
+  });
+
+  ws.addEventListener("error", (err) => {
+    console.error("[bot] Error de WebSocket Twitch:", err);
+  });
+}
+
+// Lightweight HTTP health endpoint for 24/7 cloud hosts (Railway, Render, Fly.io, Koyeb)
+const healthServer = http.createServer((req, res) => {
+  if (req.url === "/health" || req.url === "/") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        ok: true,
+        bot: config.botUsername,
+        channel: `#${config.channel}`,
+        connected: activeWs?.readyState === WebSocket.OPEN,
+        connectedSince,
+      }),
+    );
+    return;
+  }
+  res.writeHead(404);
+  res.end("Not Found");
+});
+
+healthServer.listen(config.healthPort, () => {
+  console.log(`[bot] Health server activo en :${config.healthPort}/health`);
+});
+
+connectToTwitchIrc();
+
+function shutdown(signal: string) {
+  console.log(`[bot] Señal ${signal} recibida, cerrando conexión...`);
+  try {
+    activeWs?.close();
+    healthServer.close();
+  } finally {
+    process.exit(0);
+  }
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
