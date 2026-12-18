@@ -12,6 +12,7 @@ import {
   Coins,
   Layers,
   LogOut,
+  Mail,
   Menu,
   PackageOpen,
   Shield,
@@ -50,6 +51,7 @@ const NAV_ITEMS = [
   { href: "/trades", label: "Intercambios", icon: ArrowLeftRight },
   { href: "/leaderboard", label: "Ranking", icon: Trophy },
   { href: "/events", label: "Eventos", icon: CalendarClock },
+  { href: "/contact", label: "Contacto", icon: Mail },
 ] as const;
 
 export function Navbar({ user }: { user: NavbarUser | null }) {

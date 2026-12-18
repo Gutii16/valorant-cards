@@ -152,6 +152,7 @@ export function PackShopClient({
   const [claimingFree, setClaimingFree] = React.useState(false);
   const [redeemingVoucherId, setRedeemingVoucherId] = React.useState<string | null>(null);
   const [sellingVoucherId, setSellingVoucherId] = React.useState<string | null>(null);
+  const [sellQtyByStackKey, setSellQtyByStackKey] = React.useState<Record<string, number>>({});
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
@@ -403,6 +404,57 @@ export function PackShopClient({
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado al vender el pack.");
+    } finally {
+      setSellingVoucherId(null);
+    }
+  }
+
+  async function handleSellVoucherStack(stack: PackVoucherDto[], quantityToSell: number) {
+    if (isAnyBusy || stack.length === 0) return;
+    const count = Math.max(1, Math.min(stack.length, Math.min(50, quantityToSell)));
+    const ids = stack.slice(0, count).map((v) => v.id);
+    setSellingVoucherId(ids[0] ?? "bulk-sell");
+    setError(null);
+    setBundleNotice(null);
+
+    try {
+      const res = await fetch("/api/v1/packs/vouchers/sell-bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ voucherIds: ids }),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          soldVoucherIds: string[];
+          soldCount: number;
+          coinsEarned: number;
+          balanceAfter: number;
+        };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudieron vender los packs seleccionados.");
+      }
+
+      setRedeemedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of json.data!.soldVoucherIds) next.add(id);
+        return next;
+      });
+      setWalletOverride({
+        baseBalance: initialWallet.balance,
+        wallet: {
+          ...wallet,
+          balance: json.data.balanceAfter,
+          lifetimeEarned: wallet.lifetimeEarned + json.data.coinsEarned,
+        },
+      });
+      setBundleNotice(
+        `¡${json.data.soldCount} pack${json.data.soldCount > 1 ? "s" : ""} vendido${json.data.soldCount > 1 ? "s" : ""}! +${json.data.coinsEarned.toLocaleString("es-ES")} GC añadidos a tu saldo.`,
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al vender los packs.");
     } finally {
       setSellingVoucherId(null);
     }
@@ -795,22 +847,59 @@ export function PackShopClient({
                         {packMeta ? `${packMeta.cardsCount} cartas por pack` : "Listo para abrir"}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={isAnyBusy}
-                          onClick={() => handleSellVoucher(nextVoucher)}
-                          title="Vende 1 pack sin abrir por Gutocoins (60% de su valor)"
-                        >
-                          <Coins className="h-3.5 w-3.5 text-amber-300" />
-                          {sellingVoucherId === nextVoucher.id
-                            ? "Vendiendo..."
-                            : `Vender (+${computePackVoucherSellValue(
-                                nextVoucher.allowedPackCodes,
-                                new Map(packs.map((p) => [p.code, p.costGutocoins])),
-                              )} GC)`}
-                        </Button>
+                        {(() => {
+                          const stackKey = `${nextVoucher.source}:${packCode}`;
+                          const maxSell = Math.min(stack.length, 50);
+                          const chosenQty = Math.max(
+                            1,
+                            Math.min(maxSell, sellQtyByStackKey[stackKey] ?? 1),
+                          );
+                          const unitSell = computePackVoucherSellValue(
+                            nextVoucher.allowedPackCodes,
+                            new Map(packs.map((p) => [p.code, p.costGutocoins])),
+                          );
+                          const totalSellCoins = unitSell * chosenQty;
+                          return (
+                            <div className="flex items-center gap-1.5">
+                              {stack.length > 1 ? (
+                                <input
+                                  type="number"
+                                  aria-label="Cantidad de packs a vender"
+                                  min={1}
+                                  max={maxSell}
+                                  value={chosenQty}
+                                  onChange={(e) => {
+                                    const val = Math.max(
+                                      1,
+                                      Math.min(maxSell, Number.parseInt(e.target.value, 10) || 1),
+                                    );
+                                    setSellQtyByStackKey((prev) => ({ ...prev, [stackKey]: val }));
+                                  }}
+                                  className="h-8 w-14 rounded-md border border-white/15 bg-obsidian/90 px-2 text-center font-mono text-xs text-white"
+                                />
+                              ) : null}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isAnyBusy}
+                                onClick={() =>
+                                  chosenQty > 1
+                                    ? handleSellVoucherStack(stack, chosenQty)
+                                    : handleSellVoucher(nextVoucher)
+                                }
+                                title="Vende packs sin abrir por Gutocoins (60% de su valor)"
+                              >
+                                <Coins className="h-3.5 w-3.5 text-amber-300" />
+                                {sellingVoucherId === nextVoucher.id
+                                  ? "Vendiendo..."
+                                  : stack.length > 1
+                                    ? `Vender ${chosenQty} (+${totalSellCoins.toLocaleString("es-ES")} GC)`
+                                    : `Vender (+${unitSell.toLocaleString("es-ES")} GC)`}
+                              </Button>
+                            </div>
+                          );
+                        })()}
                         {stack.length > 1 ? (
                           <Button
                             type="button"

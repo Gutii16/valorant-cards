@@ -1776,6 +1776,75 @@ export class DrizzlePacksRepository {
     });
   }
 
+  async sellVoucherStackAtomically(params: {
+    userId: string;
+    voucherIds: string[];
+  }): Promise<{
+    soldVoucherIds: string[];
+    soldCount: number;
+    coinsEarned: number;
+    balanceAfter: number;
+  }> {
+    const db = getDb();
+    const uniqueIds = Array.from(new Set(params.voucherIds)).slice(0, 50);
+
+    return db.transaction(async (tx) => {
+      const locked = await tx
+        .select()
+        .from(schema.userPackVouchers)
+        .where(
+          and(
+            eq(schema.userPackVouchers.userId, params.userId),
+            inArray(schema.userPackVouchers.id, uniqueIds),
+          ),
+        )
+        .for("update");
+
+      const valid = locked.filter(
+        (v) => v.redeemedAt === null && (!v.expiresAt || v.expiresAt.getTime() > Date.now()),
+      );
+
+      if (valid.length === 0) {
+        throw new ConflictError("No hay packs disponibles válidos para vender.");
+      }
+
+      const activePacks = await tx
+        .select({ code: schema.packs.code, costGutocoins: schema.packs.costGutocoins })
+        .from(schema.packs)
+        .where(isNull(schema.packs.deletedAt));
+      const costMap = new Map(activePacks.map((p) => [p.code, p.costGutocoins]));
+
+      let totalCoins = 0;
+      for (const v of valid) {
+        totalCoins += computePackVoucherSellValue(v.allowedPackCodes, costMap);
+      }
+
+      const soldIds = valid.map((v) => v.id);
+      const batchHash = soldIds.slice(0, 4).join(",");
+      const creditResult = await applyWalletLedgerEntryTx(tx, {
+        userId: params.userId,
+        amount: totalCoins,
+        txType: "PACK_SELL",
+        reason: `Venta múltiple de ${valid.length} packs sin abrir (+${totalCoins} GC)`,
+        referenceType: "USER_PACK_VOUCHER_BULK",
+        referenceId: valid[0]!.id,
+        idempotencyKey: `voucher-sell-bulk:${params.userId}:${batchHash}:${valid.length}`,
+      });
+
+      await tx
+        .update(schema.userPackVouchers)
+        .set({ redeemedAt: new Date() })
+        .where(inArray(schema.userPackVouchers.id, soldIds));
+
+      return {
+        soldVoucherIds: soldIds,
+        soldCount: valid.length,
+        coinsEarned: totalCoins,
+        balanceAfter: creditResult.balanceAfter,
+      };
+    });
+  }
+
   async redeemVoucherStackAtomically(params: {
     userId: string;
     voucherIds: string[];
