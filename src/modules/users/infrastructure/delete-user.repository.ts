@@ -63,6 +63,9 @@ export async function deleteUserProfileAtomically(
       }
     }
 
+    // 0. Enable transaction-local erasure flag so immutable ledger triggers permit GDPR/admin deletion
+    await tx.execute(sql`SELECT set_config('app.allow_user_erasure', 'on', true)`);
+
     // 1. Find all trades involving this user; unlock partner inventory for any PENDING trades
     const userTrades = await tx
       .select({

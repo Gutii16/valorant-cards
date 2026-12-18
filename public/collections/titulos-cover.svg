@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C0E14"/>
+      <stop offset="50%" stop-color="#17131D"/>
+      <stop offset="100%" stop-color="#0A0B0F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FF2E4C" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FF2E4C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF2E4C" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#1E2330" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FF2E4C" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="320" fill="url(#bg)"/>
+  <rect width="800" height="320" fill="url(#glow)"/>
+  <g opacity="0.16" stroke="#FFFFFF" stroke-width="1">
+    <line x1="0" y1="80" x2="800" y2="80"/>
+    <line x1="0" y1="160" x2="800" y2="160"/>
+    <line x1="0" y1="240" x2="800" y2="240"/>
+    <line x1="160" y1="0" x2="160" y2="320"/>
+    <line x1="400" y1="0" x2="400" y2="320"/>
+    <line x1="640" y1="0" x2="640" y2="320"/>
+  </g>
+  <!-- Background faint nameplates -->
+  <rect x="170" y="64" width="460" height="44" rx="8" fill="#131722" stroke="#FFFFFF" stroke-opacity="0.12"/>
+  <text x="400" y="92" text-anchor="middle" fill="#94A3B8" font-family="monospace" font-size="16" font-weight="700" letter-spacing="6">RADIANTE // CLUTCH MASTER</text>
+  <!-- Hero tactical nameplate -->
+  <rect x="120" y="128" width="560" height="68" rx="10" fill="url(#plate)" stroke="#FF2E4C" stroke-width="1.5"/>
+  <rect x="120" y="128" width="8" height="68" fill="#FF2E4C"/>
+  <rect x="672" y="128" width="8" height="68" fill="#FF2E4C"/>
+  <text x="400" y="155" text-anchor="middle" fill="#FF6B81" font-family="monospace" font-size="11" font-weight="700" letter-spacing="5">PLACA TÁCTICA DE JUGADOR</text>
+  <text x="400" y="182" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="900" letter-spacing="4">TÍTULOS DE VALORANT</text>
+  <!-- Lower faint nameplate -->
+  <rect x="195" y="216" width="410" height="40" rx="8" fill="#131722" stroke="#F59E0B" stroke-opacity="0.3"/>
+  <text x="400" y="241" text-anchor="middle" fill="#FCD34D" font-family="monospace" font-size="14" font-weight="700" letter-spacing="5">VCT CHAMPIONS // EPÍLOGO</text>
+</svg>

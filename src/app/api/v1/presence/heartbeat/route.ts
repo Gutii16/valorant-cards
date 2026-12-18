@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
+import { isAdmin as checkIsAdmin } from "@/modules/auth/domain/types";
 
 const heartbeatLimiter = new SlidingWindowRateLimiter(30, 60_000);
 
@@ -19,8 +20,9 @@ export interface LivePresenceStatsDto {
   onlineTotal: number;
   onlineTwitchCount: number;
   onlineTwitchUsers: string[];
-  totalPageViews: number;
-  totalClicks: number;
+  isAdmin: boolean;
+  totalPageViews: number | null;
+  totalClicks: number | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -32,6 +34,7 @@ export async function POST(request: NextRequest) {
     const db = getDb();
 
     const userId = auth?.user.id ?? null;
+    const isAdmin = Boolean(auth && checkIsAdmin(auth.user));
     const twitchUsername = auth?.user.username ?? null;
     const displayName = auth?.user.displayName ?? null;
 
@@ -84,9 +87,11 @@ export async function POST(request: NextRequest) {
         FROM public.site_presence
         WHERE last_seen_at >= NOW() - INTERVAL '95 seconds'
       `),
-      db.execute<{ key: string; value_bigint: string | number }>(sql`
-        SELECT key, value_bigint FROM public.site_metrics WHERE key IN ('total_page_views', 'total_clicks')
-      `),
+      isAdmin
+        ? db.execute<{ key: string; value_bigint: string | number }>(sql`
+            SELECT key, value_bigint FROM public.site_metrics WHERE key IN ('total_page_views', 'total_clicks')
+          `)
+        : Promise.resolve([]),
     ]);
 
     const pRow = presenceRows[0];
@@ -96,8 +101,9 @@ export async function POST(request: NextRequest) {
       onlineTotal: Math.max(1, pRow?.online_total ?? 1),
       onlineTwitchCount: pRow?.online_twitch ?? 0,
       onlineTwitchUsers: (pRow?.twitch_names ?? []).slice(0, 6),
-      totalPageViews: metricsMap.get("total_page_views") ?? 0,
-      totalClicks: metricsMap.get("total_clicks") ?? 0,
+      isAdmin,
+      totalPageViews: isAdmin ? (metricsMap.get("total_page_views") ?? 0) : null,
+      totalClicks: isAdmin ? (metricsMap.get("total_clicks") ?? 0) : null,
     };
 
     return apiOk(data, { requestId: getRequestId(request) });

@@ -108,16 +108,21 @@ export function LivePresenceBar() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
-          <span className="inline-flex items-center gap-1 text-slate-300">
-            <Eye className="h-3 w-3 text-sky-400" />
-            {stats.totalPageViews.toLocaleString("es-ES")} visitas
-          </span>
-          <span className="inline-flex items-center gap-1 text-slate-300">
-            <MousePointerClick className="h-3 w-3 text-crimson-400" />
-            {stats.totalClicks.toLocaleString("es-ES")} clics
-          </span>
-        </div>
+        {stats.isAdmin && stats.totalPageViews !== null && stats.totalClicks !== null ? (
+          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+            <span className="rounded bg-crimson-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-crimson-300 ring-1 ring-crimson-500/35">
+              Solo Admin
+            </span>
+            <span className="inline-flex items-center gap-1 text-slate-300">
+              <Eye className="h-3 w-3 text-sky-400" />
+              {stats.totalPageViews.toLocaleString("es-ES")} visitas
+            </span>
+            <span className="inline-flex items-center gap-1 text-slate-300">
+              <MousePointerClick className="h-3 w-3 text-crimson-400" />
+              {stats.totalClicks.toLocaleString("es-ES")} clics
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );
