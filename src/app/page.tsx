@@ -412,6 +412,10 @@ export default async function HomePage() {
               <strong className="shrink-0 text-white">1 Sobre (3 cartas)</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
+              <span>Ver el directo de @gutaardo16_</span>
+              <strong className="shrink-0 text-amber-300">+25 GC cada 30 min</strong>
+            </li>
+            <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Suscripción en Twitch</span>
               <strong className="shrink-0 text-purple-300">2 Sobres a elegir</strong>
             </li>

@@ -1,0 +1,213 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb, schema } from "@/lib/db/client";
+import { getServerEnv } from "@/lib/env";
+import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/economy.repository";
+
+export const DEFAULT_WATCH_TIME_REWARD_GC = 25;
+export const DEFAULT_WATCH_TIME_INTERVAL_MINUTES = 30;
+
+export const watchTimeRewardSchema = z.object({
+  channelLogin: z.string().trim().min(1).max(60),
+  bucketKey: z.string().trim().min(6).max(64),
+  viewers: z.array(z.string().trim().min(1).max(60)).max(500),
+});
+
+interface CachedToken {
+  accessToken: string;
+  expiresAtMs: number;
+}
+
+interface CachedStreamStatus {
+  channelLogin: string;
+  isLive: boolean;
+  checkedAtMs: number;
+}
+
+let cachedAppToken: CachedToken | null = null;
+let cachedStreamStatus: CachedStreamStatus | null = null;
+
+async function getTwitchAppAccessToken(): Promise<string | null> {
+  const now = Date.now();
+  if (cachedAppToken && cachedAppToken.expiresAtMs > now + 60_000) {
+    return cachedAppToken.accessToken;
+  }
+
+  const env = getServerEnv();
+  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) {
+    return null;
+  }
+
+  try {
+    const body = new URLSearchParams({
+      client_id: env.TWITCH_CLIENT_ID,
+      client_secret: env.TWITCH_CLIENT_SECRET,
+      grant_type: "client_credentials",
+    });
+    const res = await fetch("https://id.twitch.tv/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { access_token?: string; expires_in?: number };
+    if (!json.access_token) return null;
+
+    cachedAppToken = {
+      accessToken: json.access_token,
+      expiresAtMs: now + Math.max(300, (json.expires_in ?? 3600) - 120) * 1000,
+    };
+    return cachedAppToken.accessToken;
+  } catch {
+    return null;
+  }
+}
+
+export async function isTwitchChannelLive(channelLogin: string): Promise<boolean> {
+  const normalized = channelLogin.trim().toLowerCase().replace(/^@/, "");
+  const now = Date.now();
+  if (
+    cachedStreamStatus &&
+    cachedStreamStatus.channelLogin === normalized &&
+    now - cachedStreamStatus.checkedAtMs < 60_000
+  ) {
+    return cachedStreamStatus.isLive;
+  }
+
+  const env = getServerEnv();
+  const token = await getTwitchAppAccessToken();
+  if (!token || !env.TWITCH_CLIENT_ID) {
+    return false;
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.twitch.tv/helix/streams?user_login=${encodeURIComponent(normalized)}`,
+      {
+        headers: {
+          "Client-Id": env.TWITCH_CLIENT_ID,
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(6000),
+      },
+    );
+    if (!res.ok) return false;
+    const json = (await res.json()) as { data?: Array<{ type?: string }> };
+    const isLive = Array.isArray(json.data) && json.data.some((s) => s.type === "live");
+    cachedStreamStatus = { channelLogin: normalized, isLive, checkedAtMs: now };
+    return isLive;
+  } catch {
+    return false;
+  }
+}
+
+export interface WatchTimeRewardResult {
+  isLive: boolean;
+  bucketKey: string;
+  rewardGutocoins: number;
+  intervalMinutes: number;
+  eligibleRegisteredCount: number;
+  rewardedCount: number;
+  alreadyCreditedCount: number;
+}
+
+export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTimeRewardResult> {
+  const input = watchTimeRewardSchema.parse(rawBody);
+  const db = getDb();
+
+  const settingsRows = await db
+    .select({ key: schema.systemSettings.key, value: schema.systemSettings.value })
+    .from(schema.systemSettings)
+    .where(
+      inArray(schema.systemSettings.key, [
+        "watch_time_reward_gc",
+        "watch_time_interval_minutes",
+      ]),
+    );
+
+  let rewardGutocoins = DEFAULT_WATCH_TIME_REWARD_GC;
+  let intervalMinutes = DEFAULT_WATCH_TIME_INTERVAL_MINUTES;
+  for (const row of settingsRows) {
+    const num = typeof row.value === "number" ? row.value : Number(row.value);
+    if (!Number.isFinite(num) || num <= 0) continue;
+    if (row.key === "watch_time_reward_gc") rewardGutocoins = Math.floor(num);
+    if (row.key === "watch_time_interval_minutes") intervalMinutes = Math.floor(num);
+  }
+
+  const isLive = await isTwitchChannelLive(input.channelLogin);
+  if (!isLive) {
+    return {
+      isLive: false,
+      bucketKey: input.bucketKey,
+      rewardGutocoins,
+      intervalMinutes,
+      eligibleRegisteredCount: 0,
+      rewardedCount: 0,
+      alreadyCreditedCount: 0,
+    };
+  }
+
+  const normalizedViewers = Array.from(
+    new Set(
+      input.viewers
+        .map((v) => v.trim().toLowerCase().replace(/^@/, ""))
+        .filter((v) => v.length > 0),
+    ),
+  );
+
+  if (normalizedViewers.length === 0) {
+    return {
+      isLive: true,
+      bucketKey: input.bucketKey,
+      rewardGutocoins,
+      intervalMinutes,
+      eligibleRegisteredCount: 0,
+      rewardedCount: 0,
+      alreadyCreditedCount: 0,
+    };
+  }
+
+  const matchedUsers = await db
+    .select({ id: schema.users.id, username: schema.users.username })
+    .from(schema.users)
+    .where(
+      and(
+        eq(schema.users.isBanned, false),
+        inArray(sql`LOWER(${schema.users.username})`, normalizedViewers),
+      ),
+    );
+
+  let rewardedCount = 0;
+  let alreadyCreditedCount = 0;
+
+  for (const user of matchedUsers) {
+    const credited = await db.transaction(async (tx) => {
+      const res = await applyWalletLedgerEntryTx(tx, {
+        userId: user.id,
+        amount: rewardGutocoins,
+        txType: "TWITCH_REWARD",
+        reason: `Ver el directo de @${input.channelLogin} (+${rewardGutocoins} GC · ${intervalMinutes} min)`,
+        referenceType: "TWITCH_WATCH_TIME",
+        idempotencyKey: `watchtime:${user.id}:${input.bucketKey}`,
+      });
+      return !res.replayed;
+    });
+
+    if (credited) {
+      rewardedCount += 1;
+    } else {
+      alreadyCreditedCount += 1;
+    }
+  }
+
+  return {
+    isLive: true,
+    bucketKey: input.bucketKey,
+    rewardGutocoins,
+    intervalMinutes,
+    eligibleRegisteredCount: matchedUsers.length,
+    rewardedCount,
+    alreadyCreditedCount,
+  };
+}

@@ -3,6 +3,22 @@ import crypto from "node:crypto";
 import { extractBotEvents, parseIrcLine, type BotActionEvent } from "./irc-parser.ts";
 
 const TWITCH_IRC_WS_URL = "wss://irc-ws.chat.twitch.tv:443";
+const WATCH_TIME_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes -> +25 GC while stream is LIVE
+
+const IGNORED_CHAT_BOTS = new Set([
+  "streamelements",
+  "streamlabs",
+  "nightbot",
+  "moobot",
+  "fossabot",
+  "wizebot",
+  "botrixoficial",
+  "commanderroot",
+  "anotherttvviewer",
+  "electricallongboard",
+  "lurxx",
+  "virgoproz",
+]);
 
 function requireEnv(name: string): string {
   const val = process.env[name]?.trim();
@@ -90,6 +106,54 @@ function sanitizeChatMessage(raw: string): string {
 let activeWs: WebSocket | null = null;
 let connectedSince: string | null = null;
 let reconnectAttempt = 0;
+const presentViewers = new Set<string>();
+
+function trackViewer(username: string | undefined | null) {
+  if (!username) return;
+  const clean = username.trim().toLowerCase().replace(/^@/, "");
+  if (!clean || clean === config.botUsername || IGNORED_CHAT_BOTS.has(clean)) return;
+  presentViewers.add(clean);
+}
+
+function getCurrentWatchTimeBucketKey(now = new Date()): string {
+  const y = now.getUTCFullYear();
+  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(now.getUTCDate()).padStart(2, "0");
+  const hh = String(now.getUTCHours()).padStart(2, "0");
+  const mm = now.getUTCMinutes() < 30 ? "00" : "30";
+  return `${y}-${m}-${d}T${hh}:${mm}Z`;
+}
+
+async function runWatchTimeTick() {
+  if (presentViewers.size === 0) return;
+  const bucketKey = getCurrentWatchTimeBucketKey();
+  const viewers = Array.from(presentViewers).slice(0, 500);
+  const res = await callPlatformApi<{
+    isLive: boolean;
+    rewardGutocoins: number;
+    rewardedCount: number;
+    eligibleRegisteredCount: number;
+  }>("/api/v1/bot/rewards/watch-time", {
+    method: "POST",
+    body: {
+      channelLogin: config.channel,
+      bucketKey,
+      viewers,
+    },
+  });
+
+  if (res.data) {
+    if (res.data.isLive) {
+      console.log(
+        `[bot] ⏱️ Watch-time (${bucketKey}): +${res.data.rewardGutocoins} GC a ${res.data.rewardedCount}/${res.data.eligibleRegisteredCount} viewers registrados (presentes en sala: ${viewers.length})`,
+      );
+    } else {
+      console.log(`[bot] ⏱️ Watch-time (${bucketKey}): canal offline, sin reparto.`);
+    }
+  } else if (res.error) {
+    console.warn(`[bot] ⚠️ Error en watch-time: ${res.error.message ?? res.error.code}`);
+  }
+}
 
 function sendRaw(line: string) {
   if (activeWs && activeWs.readyState === WebSocket.OPEN) {
@@ -139,7 +203,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 15m) · !album (tu progreso y saldo) · !top (ranking) | Subs = 2 sobres a elegir · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 15m) · !album (progreso y saldo) · !top (ranking) | Ver el directo = +25 GC cada 30m · Subs = 2 sobres · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
     );
     return;
   }
@@ -200,7 +264,7 @@ function connectToTwitchIrc() {
   ws.addEventListener("open", () => {
     reconnectAttempt = 0;
     connectedSince = new Date().toISOString();
-    sendRaw("CAP REQ :twitch.tv/tags twitch.tv/commands");
+    sendRaw("CAP REQ :twitch.tv/membership twitch.tv/tags twitch.tv/commands");
     sendRaw(`PASS ${config.oauthToken}`);
     sendRaw(`NICK ${config.botUsername}`);
     sendRaw(`JOIN #${config.channel}`);
@@ -225,6 +289,19 @@ function connectToTwitchIrc() {
         console.error(
           "[bot] ERROR: Token OAuth de Twitch inválido o expirado. Genera uno nuevo para la cuenta del bot.",
         );
+      }
+
+      // Track viewers present in chat for 30-min (+25 GC) watch-time rewards
+      if (parsed.command === "353") {
+        const namesList = parsed.params[parsed.params.length - 1] ?? "";
+        for (const n of namesList.split(/\s+/)) trackViewer(n);
+      } else if (parsed.command === "JOIN" && parsed.prefix) {
+        trackViewer(parsed.prefix.split("!")[0]);
+      } else if (parsed.command === "PART" && parsed.prefix) {
+        const leftUser = parsed.prefix.split("!")[0]?.toLowerCase();
+        if (leftUser) presentViewers.delete(leftUser);
+      } else if (parsed.command === "PRIVMSG") {
+        trackViewer(parsed.tags["login"] || parsed.prefix?.split("!")[0]);
       }
 
       const actions = extractBotEvents(parsed, config.botUsername);
@@ -262,6 +339,7 @@ const healthServer = http.createServer((req, res) => {
         channel: `#${config.channel}`,
         connected: activeWs?.readyState === WebSocket.OPEN,
         connectedSince,
+        trackedViewers: presentViewers.size,
       }),
     );
     return;
@@ -274,11 +352,30 @@ healthServer.listen(config.healthPort, () => {
   console.log(`[bot] Health server activo en :${config.healthPort}/health`);
 });
 
+// Verify TWITCH_BOT_API_KEY against valorantcards.com on startup
+void callPlatformApi<{ chatMessage?: string }>("/api/v1/bot/leaderboard?limit=1").then((res) => {
+  if (res.data) {
+    console.log(`[bot] ✅ Conexión autenticada con ${config.apiBaseUrl} (TWITCH_BOT_API_KEY OK)`);
+  } else {
+    console.error(
+      `[bot] ❌ Error validando TWITCH_BOT_API_KEY contra ${config.apiBaseUrl}: ${res.error?.message ?? res.error?.code ?? "Error desconocido"}`,
+    );
+  }
+});
+
+// Award +25 GC every 30 minutes to registered viewers watching while the stream is LIVE
+const watchTimeTimer = setInterval(() => {
+  void runWatchTimeTick().catch((err) => {
+    console.error("[bot] Error en ciclo watch-time:", err);
+  });
+}, WATCH_TIME_INTERVAL_MS);
+
 connectToTwitchIrc();
 
 function shutdown(signal: string) {
   console.log(`[bot] Señal ${signal} recibida, cerrando conexión...`);
   try {
+    clearInterval(watchTimeTimer);
     activeWs?.close();
     healthServer.close();
   } finally {

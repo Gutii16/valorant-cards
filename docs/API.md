@@ -89,6 +89,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `GET` | `/api/v1/bot/users/[twitchId]/summary` | `Bot Bearer` | Respuesta para `!album` / `!saldo` con cartas únicas, porcentaje, saldo GC y Pity (`X/15`). |
 | `GET` | `/api/v1/bot/leaderboard` | `Bot Bearer` | Respuesta para `!top` con el Top 5 del canal. |
 | `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos por suscripción (2 sobres a elegir) o cheer >= 500 bits (1 Sobre Especial cada 500 bits). |
+| `POST` | `/api/v1/bot/rewards/watch-time` | `Bot Bearer` | Verifica vía Twitch Helix que el canal está LIVE y entrega idempotentemente `+25 GC` cada 30 min a los viewers registrados presentes en el chat. |
 
 ## OBS Overlay y Twitch EventSub
 

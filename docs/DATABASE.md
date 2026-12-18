@@ -19,6 +19,7 @@ Todas las migraciones son idempotentes y compatibles con **Supabase Cloud Postgr
 13. `0013_cooldown_15m.sql`: Ajuste del cooldown compartido del sobre gratis (web + `!pack`) a 900 segundos (15 minutos).
 14. `0014_achievements_and_profile_customization.sql`: 27 logros de coleccionista con recompensas de Gutocoins/XP y campos editables de perfil (`favorite_agent`, `favorite_role`, `collector_title`) manteniendo avatar y nickname vinculados a Twitch.
 15. `0015_pack_bundles.sql`: Soporte para lotes de sobres con descuento (`BUNDLE_PACK`, `BUNDLE_PURCHASE`, `BUNDLE_VOUCHER`) y clave `discord_webhook_url` para anunciar Legendarias en Discord.
+16. `0016_watch_time_and_battle_pass_collection.sql`: Configuración de recompensas de visionado (`watch_time_reward_gc = 25`, `watch_time_interval_minutes = 30`), colección `pases-de-batalla` e importación histórica completa de skins, tarjetas de Pase de Batalla, agentes y mapas desde Ep. 1 hasta hoy.
 
 ## Invariantes Críticos
 

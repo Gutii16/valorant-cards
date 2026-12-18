@@ -1035,7 +1035,7 @@ export function PackShopClient({
             Cómo conseguir sobres gratis en el canal de @gutaardo16_
           </h2>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
               1. Pack de Bienvenida
@@ -1055,8 +1055,18 @@ export function PackShopClient({
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              3. Ver el Directo
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Por cada <strong>30 minutos viendo el stream</strong> de{" "}
+              <strong>@gutaardo16_</strong> ganas automáticamente <strong>+25 Gutocoins</strong>{" "}
+              para canjear por sobres.
+            </p>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-purple-300">
-              3. Suscripción Twitch
+              4. Suscripción Twitch
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Al suscribirte al canal de <strong>@gutaardo16_</strong> recibes{" "}
@@ -1065,7 +1075,7 @@ export function PackShopClient({
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
-              4. 500 Bits en Twitch
+              5. 500 Bits en Twitch
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Por cada <strong>500 Bits</strong> recibes{" "}
