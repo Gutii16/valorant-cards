@@ -22,7 +22,7 @@ export async function Footer() {
                   {creatorConfig.paypalMessage}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  Apoyo 100% voluntario para el dominio y hosting. No vende cartas, sobres ni
+                  Apoyo 100% voluntario para el dominio y hosting. No vende cartas, packs ni
                   ventajas.
                 </p>
               </div>
@@ -60,7 +60,7 @@ export async function Footer() {
                 Colecciones
               </Link>
               <Link href="/packs" className="hover:text-white">
-                Sobres
+                Packs
               </Link>
               <Link href="/leaderboard" className="hover:text-white">
                 Ranking

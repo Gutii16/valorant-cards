@@ -64,7 +64,7 @@ export async function GET(
       return apiOk(
         {
           registered: false,
-          chatMessage: `${mention}todavía no tienes cartas. Usa !pack para abrir tu primer sobre gratis → ${cleanHost}`,
+          chatMessage: `${mention}todavía no tienes cartas. Usa !pack para abrir tu primer pack gratis → ${cleanHost}`,
         },
         { requestId: getRequestId(request) },
       );

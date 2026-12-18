@@ -132,7 +132,7 @@ export default async function LeaderboardPage({
         <EmptyState
           icon={<Trophy className="h-6 w-6" />}
           title="Aún no hay coleccionistas en el ranking"
-          description="Inicia sesión con Twitch y abre tus primeros sobres para liderar el ranking de GutaCrew."
+          description="Inicia sesión con Twitch y abre tus primeros packs para liderar el ranking de GutaCrew."
         />
       ) : (
         <div className="flex flex-col gap-6">

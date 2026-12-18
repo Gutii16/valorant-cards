@@ -45,7 +45,7 @@ function formatShortTimer(seconds: number): string {
 const NAV_ITEMS = [
   { href: "/album", label: "Álbum", icon: BookOpen },
   { href: "/collection", label: "Colecciones", icon: Layers },
-  { href: "/packs", label: "Sobres", icon: PackageOpen },
+  { href: "/packs", label: "Packs", icon: PackageOpen },
   { href: "/inventory", label: "Inventario", icon: Shield },
   { href: "/trades", label: "Intercambios", icon: ArrowLeftRight },
   { href: "/leaderboard", label: "Ranking", icon: Trophy },
@@ -144,8 +144,8 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 href="/packs"
                 title={
                   freePackRemainingSec === 0
-                    ? "¡Tienes tu sobre gratis listo para abrir!"
-                    : "Tiempo restante para tu próximo sobre gratis"
+                    ? "¡Tienes tu pack gratis listo para abrir!"
+                    : "Tiempo restante para tu próximo pack gratis"
                 }
                 className={cn(
                   "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors",
@@ -155,7 +155,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 )}
               >
                 <Clock className="h-3.5 w-3.5" />
-                {freePackRemainingSec === 0 ? "¡Sobre listo!" : formatShortTimer(freePackRemainingSec)}
+                {freePackRemainingSec === 0 ? "¡Pack listo!" : formatShortTimer(freePackRemainingSec)}
               </Link>
 
               <div

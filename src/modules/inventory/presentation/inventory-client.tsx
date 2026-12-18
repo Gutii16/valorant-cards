@@ -44,7 +44,7 @@ const RARITY_LABELS_ES: Record<RarityCode, string> = {
 };
 
 const MOVEMENT_LABELS: Record<string, string> = {
-  PACK_OPEN: "Apertura de Sobre",
+  PACK_OPEN: "Apertura de pack",
   DUPLICATE_RECYCLE: "Reciclaje de Duplicado",
   TRADE_IN: "Intercambio Recibido",
   TRADE_OUT: "Intercambio Entregado",
@@ -56,7 +56,7 @@ const MOVEMENT_LABELS: Record<string, string> = {
 const WALLET_TX_LABELS: Record<string, string> = {
   WELCOME_BONUS: "Bono de Bienvenida",
   DAILY_BONUS: "Bono Diario",
-  PACK_PURCHASE: "Compra de Sobre",
+  PACK_PURCHASE: "Compra de pack",
   DUPLICATE_RECYCLE: "Reciclaje de Duplicados (+)",
   ACHIEVEMENT_REWARD: "Logro Desbloqueado",
   EVENT_REWARD: "Evento Comunitario",
@@ -186,7 +186,7 @@ export function InventoryClient({
         <Button asChild>
           <Link href="/packs">
             <PackageOpen className="h-4 w-4" />
-            Abrir Sobres
+            Abrir Packs
           </Link>
         </Button>
       </div>
@@ -445,13 +445,13 @@ export function InventoryClient({
               title="Sin cartas en esta vista"
               description={
                 entries.length === 0
-                  ? "Todavía no tienes cartas en tu inventario. Reclama tu bono diario y abre tu primer sobre."
+                  ? "Todavía no tienes cartas en tu inventario. Reclama tu bono diario y abre tu primer pack."
                   : "Ninguna carta coincide con los filtros actuales."
               }
               action={
                 entries.length === 0 ? (
                   <Button asChild>
-                    <Link href="/packs">Ir a Sobres</Link>
+                    <Link href="/packs">Ir a Packs</Link>
                   </Button>
                 ) : undefined
               }
@@ -545,7 +545,7 @@ export function InventoryClient({
         movements.length === 0 ? (
           <EmptyState
             title="Sin historial de adquisiciones"
-            description="Cada carta obtenida en sobres, intercambios o eventos quedará registrada aquí."
+            description="Cada carta obtenida en packs, intercambios o eventos quedará registrada aquí."
           />
         ) : (
           <TacticalPanel>
@@ -600,7 +600,7 @@ export function InventoryClient({
         walletTransactions.length === 0 ? (
           <EmptyState
             title="Sin movimientos de Gutocoins"
-            description="Tus bonos, recompensas y compras de sobres aparecerán en este ledger contable."
+            description="Tus bonos, recompensas y compras de packs aparecerán en este ledger contable."
           />
         ) : (
           <TacticalPanel>

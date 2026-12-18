@@ -299,7 +299,7 @@ export function PackOpeningStage({
                   )}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/60 to-transparent px-4 py-3 text-center">
                     <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-white">
-                      Abriendo sobre...
+                      Abriendo pack...
                     </p>
                   </div>
                 </motion.div>
@@ -509,7 +509,7 @@ export function PackOpeningStage({
                     )
                   ) : null}
                   <Button type="button" variant="primary" onClick={onClose}>
-                    Abrir otro sobre
+                    Abrir otro pack
                   </Button>
                   <Button asChild variant="secondary">
                     <Link href="/album">

@@ -300,7 +300,7 @@ export function AlbumBinderClient({
       {result.items.length === 0 ? (
         <EmptyState
           title="No hay cartas en esta vista"
-          description="Prueba limpiando los filtros o abre nuevos sobres para descubrir cartas en tu álbum."
+          description="Prueba limpiando los filtros o abre nuevos packs para descubrir cartas en tu álbum."
         />
       ) : (
         <AnimatePresence mode="wait">

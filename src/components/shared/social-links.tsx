@@ -128,7 +128,7 @@ export function HostingSupportCard({ config }: { config: CreatorCommunityConfig 
             <div>
               <p className="text-sm font-medium text-slate-100">{config.paypalMessage}</p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                Apoyo 100% voluntario para el hosting y dominio. No vende cartas, sobres ni ventajas.
+                Apoyo 100% voluntario para el hosting y dominio. No vende cartas, packs ni ventajas.
               </p>
             </div>
             <a
@@ -146,7 +146,7 @@ export function HostingSupportCard({ config }: { config: CreatorCommunityConfig 
               Sigue a @gutaardo16_
             </p>
             <p className="mt-0.5 text-xs text-slate-400">
-              Directos, sorteos de sobres y novedades de la comunidad GutaCrew.
+              Directos, sorteos de packs y novedades de la comunidad GutaCrew.
             </p>
           </div>
         )}

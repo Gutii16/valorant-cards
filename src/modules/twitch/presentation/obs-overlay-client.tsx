@@ -12,7 +12,7 @@ const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
   collectorUsername: "gutaardo16_",
-  packName: "Sobre Táctico Básico (!pack)",
+  packName: "Pack Táctico Básico (!pack)",
   source: "FREE_COOLDOWN",
   wasNewDiscovery: true,
   card: {
@@ -33,7 +33,7 @@ const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "GutaViewer",
   collectorUsername: "gutaviewer",
-  packName: "Sobre Protocolo Especial",
+  packName: "Pack Protocolo Especial",
   source: "TWITCH_VOUCHER",
   wasNewDiscovery: true,
   card: {

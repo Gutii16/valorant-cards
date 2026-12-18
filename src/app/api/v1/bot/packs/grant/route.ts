@@ -19,22 +19,22 @@ const ALL_PACK_CODES = [
 ] as const;
 
 const PACK_ALIAS_MAP: Record<string, { codes: string[]; label: string }> = {
-  basico: { codes: ["BASIC_PACK"], label: "Sobre Táctico Básico" },
-  básico: { codes: ["BASIC_PACK"], label: "Sobre Táctico Básico" },
-  basic: { codes: ["BASIC_PACK"], label: "Sobre Táctico Básico" },
-  normal: { codes: ["BASIC_PACK"], label: "Sobre Táctico Básico" },
-  premium: { codes: ["PREMIUM_PACK"], label: "Sobre Operativo Premium" },
-  especial: { codes: ["SPECIAL_PACK"], label: "Sobre Protocolo Especial" },
-  special: { codes: ["SPECIAL_PACK"], label: "Sobre Protocolo Especial" },
-  evento: { codes: ["EVENT_PACK"], label: "Sobre de Evento GutaCrew" },
-  event: { codes: ["EVENT_PACK"], label: "Sobre de Evento GutaCrew" },
+  basico: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  básico: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  basic: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  normal: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  premium: { codes: ["PREMIUM_PACK"], label: "Pack Operativo Premium" },
+  especial: { codes: ["SPECIAL_PACK"], label: "Pack Protocolo Especial" },
+  special: { codes: ["SPECIAL_PACK"], label: "Pack Protocolo Especial" },
+  evento: { codes: ["EVENT_PACK"], label: "Pack de Evento GutaCrew" },
+  event: { codes: ["EVENT_PACK"], label: "Pack de Evento GutaCrew" },
   legendario: { codes: ["LEGENDARY_PACK"], label: "Sobre Carmesí Legendario" },
   legendary: { codes: ["LEGENDARY_PACK"], label: "Sobre Carmesí Legendario" },
-  radiante: { codes: ["RADIANT_PACK"], label: "Sobre Radiante Supremo" },
-  radiant: { codes: ["RADIANT_PACK"], label: "Sobre Radiante Supremo" },
-  supremo: { codes: ["RADIANT_PACK"], label: "Sobre Radiante Supremo" },
-  elegir: { codes: [...ALL_PACK_CODES], label: "Sobre a elegir (cualquier calidad)" },
-  any: { codes: [...ALL_PACK_CODES], label: "Sobre a elegir (cualquier calidad)" },
+  radiante: { codes: ["RADIANT_PACK"], label: "Pack Radiante Supremo" },
+  radiant: { codes: ["RADIANT_PACK"], label: "Pack Radiante Supremo" },
+  supremo: { codes: ["RADIANT_PACK"], label: "Pack Radiante Supremo" },
+  elegir: { codes: [...ALL_PACK_CODES], label: "Pack a elegir (cualquier calidad)" },
+  any: { codes: [...ALL_PACK_CODES], label: "Pack a elegir (cualquier calidad)" },
 };
 
 const botGrantSchema = z.object({

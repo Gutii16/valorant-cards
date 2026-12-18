@@ -602,7 +602,7 @@ export class DrizzlePacksRepository {
 
       const pack = packRows[0];
       if (!pack) {
-        throw new NotFoundError("Sobre no encontrado");
+        throw new NotFoundError("Pack no encontrado");
       }
 
       assertPackAvailable(pack);
@@ -614,7 +614,7 @@ export class DrizzlePacksRepository {
 
       if (mode === "FREE_COOLDOWN") {
         if (pack.code !== "BASIC_PACK") {
-          throw new ValidationError("El sobre gratis cada 15 minutos corresponde únicamente al Sobre Básico (3 cartas).");
+          throw new ValidationError("El pack gratis cada 15 minutos corresponde únicamente al pack Básico (3 cartas).");
         }
         const [settingRows, lastFreeRows] = await Promise.all([
           tx
@@ -649,7 +649,7 @@ export class DrizzlePacksRepository {
         if (!status.canClaim) {
           const pretty = formatRemainingCooldownEs(status.remainingSeconds);
           throw new RateLimitError(
-            `Tu próximo sobre gratis estará listo en ${pretty}.`,
+            `Tu próximo pack gratis estará listo en ${pretty}.`,
             {
               remainingSeconds: status.remainingSeconds,
               nextClaimAt: status.nextClaimAt,
@@ -662,7 +662,7 @@ export class DrizzlePacksRepository {
         effectiveCost = 0;
       } else if (mode === "VOUCHER") {
         if (!params.voucherId || !UUID_REGEX.test(params.voucherId)) {
-          throw new ValidationError("Identificador de cupón de sobre inválido.");
+          throw new ValidationError("Identificador de cupón de pack inválido.");
         }
 
         const voucherRows = await tx
@@ -673,20 +673,20 @@ export class DrizzlePacksRepository {
 
         const voucher = voucherRows[0];
         if (!voucher) {
-          throw new NotFoundError("Sobre gratis pendiente no encontrado.");
+          throw new NotFoundError("pack gratis pendiente no encontrado.");
         }
         if (voucher.userId !== params.userId) {
-          throw new ForbiddenError("No puedes canjear un sobre gratis de otro usuario.");
+          throw new ForbiddenError("No puedes canjear un pack gratis de otro usuario.");
         }
         if (voucher.redeemedAt !== null) {
-          throw new ConflictError("Este sobre gratis ya ha sido canjeado.");
+          throw new ConflictError("Este pack gratis ya ha sido canjeado.");
         }
         if (voucher.expiresAt && voucher.expiresAt.getTime() <= Date.now()) {
-          throw new ConflictError("Este sobre gratis ha expirado.");
+          throw new ConflictError("Este pack gratis ha expirado.");
         }
         if (!voucher.allowedPackCodes.includes(pack.code)) {
           throw new ValidationError(
-            `Este sobre gratis no puede canjearse por ${pack.name}.`,
+            `Este pack gratis no puede canjearse por ${pack.name}.`,
           );
         }
 
@@ -895,7 +895,7 @@ export class DrizzlePacksRepository {
           userId: params.userId,
           amount: -effectiveCost,
           txType: "PACK_PURCHASE",
-          reason: `Apertura de sobre: ${pack.name}`,
+          reason: `Apertura de pack: ${pack.name}`,
           referenceType: "PACK",
           referenceId: pack.id,
           idempotencyKey: `pack-open:${params.idempotencyKey}`,
@@ -1167,7 +1167,7 @@ export class DrizzlePacksRepository {
 
       const pack = packRows[0];
       if (!pack) {
-        throw new NotFoundError("Sobre no encontrado.");
+        throw new NotFoundError("Pack no encontrado.");
       }
 
       assertPackAvailable(pack);
@@ -1735,13 +1735,13 @@ export class DrizzlePacksRepository {
 
       const voucher = voucherRows[0];
       if (!voucher) {
-        throw new NotFoundError("Sobre no encontrado en tu inventario de vales.");
+        throw new NotFoundError("Pack no encontrado en tu inventario de vales.");
       }
       if (voucher.redeemedAt !== null) {
-        throw new ConflictError("Este sobre ya fue abierto o vendido.");
+        throw new ConflictError("Este pack ya fue abierto o vendido.");
       }
       if (voucher.expiresAt && voucher.expiresAt.getTime() <= Date.now()) {
-        throw new ConflictError("Este vale de sobre ha expirado.");
+        throw new ConflictError("Este vale de pack ha expirado.");
       }
 
       const activePacks = await tx
@@ -1756,7 +1756,7 @@ export class DrizzlePacksRepository {
         userId: params.userId,
         amount: sellCoins,
         txType: "PACK_SELL",
-        reason: `Venta de sobre sin abrir: ${voucher.label} (+${sellCoins} GC)`,
+        reason: `Venta de pack sin abrir: ${voucher.label} (+${sellCoins} GC)`,
         referenceType: "USER_PACK_VOUCHER",
         referenceId: voucher.id,
         idempotencyKey: `voucher-sell:${voucher.id}`,
@@ -1801,7 +1801,7 @@ export class DrizzlePacksRepository {
         .limit(1);
       const pack = packRows[0];
       if (!pack) {
-        throw new NotFoundError("Sobre no encontrado.");
+        throw new NotFoundError("Pack no encontrado.");
       }
       assertPackAvailable(pack);
 
@@ -1824,7 +1824,7 @@ export class DrizzlePacksRepository {
       );
 
       if (validVouchers.length === 0) {
-        throw new ConflictError("No hay vales disponibles válidos para abrir este sobre.");
+        throw new ConflictError("No hay vales disponibles válidos para abrir este pack.");
       }
 
       const [rarityRows, customWeights, poolRows] = await Promise.all([
@@ -2118,7 +2118,7 @@ export class DrizzlePacksRepository {
         pack: {
           id: pack.id,
           code: pack.code,
-          name: `${pack.name} · ${validVouchers.length} sobres (${itemsDto.length} cartas)`,
+          name: `${pack.name} · ${validVouchers.length} packs (${itemsDto.length} cartas)`,
           packType: pack.packType as PackType,
         },
         costPaid: 0,

@@ -183,7 +183,7 @@ export function TradesClient({
             {ownedCards.length === 0 ? (
               <EmptyState
                 title="No tienes cartas disponibles para ofrecer"
-                description="Abre sobres primero para conseguir cartas y duplicados intercambiables."
+                description="Abre packs primero para conseguir cartas y duplicados intercambiables."
               />
             ) : (
               <form onSubmit={handleCreateTrade} className="grid gap-5 md:grid-cols-2">

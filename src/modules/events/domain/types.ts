@@ -63,7 +63,7 @@ export function evaluateEventParticipation(
   if (minPacksOpened > 0 && collector.packsOpenedCount < minPacksOpened) {
     return {
       eligible: false,
-      reason: `Requiere haber abierto al menos ${minPacksOpened} sobres.`,
+      reason: `Requiere haber abierto al menos ${minPacksOpened} packs.`,
     };
   }
 

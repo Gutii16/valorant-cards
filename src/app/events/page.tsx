@@ -34,7 +34,7 @@ export default async function EventsPage() {
           Eventos de la Comunidad
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Participa en operaciones por tiempo limitado para conseguir cartas exclusivas, sobres
+          Participa en operaciones por tiempo limitado para conseguir cartas exclusivas, packs
           especiales y Gutocoins.
         </p>
       </div>

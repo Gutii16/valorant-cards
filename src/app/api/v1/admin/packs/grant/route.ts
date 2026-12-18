@@ -25,13 +25,13 @@ const grantPacksSchema = z.object({
 });
 
 const PACK_DISPLAY_NAMES: Record<string, string> = {
-  ANY: "Sobre a elegir (cualquier calidad)",
-  BASIC_PACK: "Sobre Táctico Básico",
-  PREMIUM_PACK: "Sobre Operativo Premium",
-  SPECIAL_PACK: "Sobre Protocolo Especial",
-  EVENT_PACK: "Sobre de Evento GutaCrew",
+  ANY: "Pack a elegir (cualquier calidad)",
+  BASIC_PACK: "Pack Táctico Básico",
+  PREMIUM_PACK: "Pack Operativo Premium",
+  SPECIAL_PACK: "Pack Protocolo Especial",
+  EVENT_PACK: "Pack de Evento GutaCrew",
   LEGENDARY_PACK: "Sobre Carmesí Legendario",
-  RADIANT_PACK: "Sobre Radiante Supremo",
+  RADIANT_PACK: "Pack Radiante Supremo",
 };
 
 export async function POST(request: NextRequest) {
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         .where(inArray(schema.users.id, uniqueUserIds));
 
       if (existingUsers.length === 0) {
-        throw new NotFoundError("No se encontraron usuarios válidos para entregar los sobres.");
+        throw new NotFoundError("No se encontraron usuarios válidos para entregar los packs.");
       }
 
       const allowedPackCodes =

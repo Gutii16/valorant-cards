@@ -179,7 +179,7 @@ export function CardInspectModal({
                 <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4 text-sm text-slate-300">
                   <p className="font-semibold text-white">Aún no has descubierto esta carta.</p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                    Abre sobres de la colección{" "}
+                    Abre packs de la colección{" "}
                     <strong className="text-slate-200">{entry.collectionName}</strong> o negocia
                     intercambios con la comunidad GutaCrew para desbloquear este espacio del álbum.
                   </p>

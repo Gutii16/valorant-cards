@@ -171,8 +171,8 @@ export default async function HomePage() {
               Colecciona <strong className="text-white">{community.activeCardsCount} cartas en HD</strong>{" "}
               (agentes, armas, skins, mapas, tarjetas, grafitis, amuletos y rangos) en la comunidad
               de <strong className="text-white">@gutaardo16_</strong>. Al entrar recibes{" "}
-              <strong className="text-emerald-300">500 Gutocoins + 1 sobre gratis</strong> y puedes
-              reclamar un sobre de 3 cartas cada 15 minutos en la web o con{" "}
+              <strong className="text-emerald-300">500 Gutocoins + 1 pack gratis</strong> y puedes
+              reclamar un pack de 3 cartas cada 15 minutos en la web o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch.
             </p>
 
@@ -188,7 +188,7 @@ export default async function HomePage() {
                   <Button asChild size="lg" variant="secondary">
                     <Link href="/packs">
                       <PackageOpen className="h-4 w-4" />
-                      Abrir Sobres
+                      Abrir Packs
                     </Link>
                   </Button>
                   <Button asChild size="lg" variant="ghost">
@@ -261,7 +261,7 @@ export default async function HomePage() {
           },
           {
             href: "/packs",
-            label: "Sobres Abiertos",
+            label: "Packs Abiertos",
             value:
               isSignedIn && auth
                 ? auth.stats.packsOpenedCount.toLocaleString("es-ES")
@@ -269,7 +269,7 @@ export default async function HomePage() {
             sublabel:
               isSignedIn && auth
                 ? `Abiertos por ti (${community.packsOpenedCount.toLocaleString("es-ES")} global) · Abrir`
-                : "Abrir sobres y lotes",
+                : "Abrir packs y lotes",
             icon: PackageOpen,
             accent: "text-purple-400",
           },
@@ -393,21 +393,21 @@ export default async function HomePage() {
               title: "Conecta con Twitch",
               icon: Tv,
               accent: "border-purple-500/30 text-purple-300",
-              desc: "Inicia sesión en 1 clic con tu Twitch ID y recibe al instante 500 Gutocoins + 1 Sobre Normal Gratis para estrenar tu álbum.",
+              desc: "Inicia sesión en 1 clic con tu Twitch ID y recibe al instante 500 Gutocoins + 1 Pack Normal Gratis para estrenar tu álbum.",
             },
             {
               step: "02",
-              title: "Sobre Gratis cada 15 min",
+              title: "Pack Gratis cada 15 min",
               icon: Clock,
               accent: "border-emerald-500/30 text-emerald-300",
-              desc: "Abre un sobre de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 67% para Legendaria al sobre 15!",
+              desc: "Abre un pack de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 67% para Legendaria al pack 15!",
             },
             {
               step: "03",
               title: "Recicla e Intercambia",
               icon: Recycle,
               accent: "border-amber-500/30 text-amber-300",
-              desc: "Convierte cartas duplicadas en Gutocoins para comprar sobres mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
+              desc: "Convierte cartas duplicadas en Gutocoins para comprar packs mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -474,13 +474,13 @@ export default async function HomePage() {
               </h2>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/packs">Ver sobres →</Link>
+              <Link href="/packs">Ver packs →</Link>
             </Button>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-            En sobres básicos aplican las probabilidades base; los sobres Especiales, Legendarios y{" "}
+            En packs básicos aplican las probabilidades base; los packs Especiales, Legendarios y{" "}
             <strong className="text-amber-300">Radiante Supremo (20% Legendaria)</strong> disparan
-            tus opciones. Además, tras 10 sobres sin Legendaria sube +5%/sobre y en el 15º alcanzas{" "}
+            tus opciones. Además, tras 10 packs sin Legendaria sube +5%/sobre y en el 15º alcanzas{" "}
             <strong className="text-amber-300">67% de probabilidad de Legendaria</strong>.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -520,14 +520,14 @@ export default async function HomePage() {
           <ul className="mt-3 space-y-2.5 text-xs text-slate-300">
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Pack de bienvenida</span>
-              <strong className="shrink-0 text-emerald-300">500 GC + 1 Sobre</strong>
+              <strong className="shrink-0 text-emerald-300">500 GC + 1 pack</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>
                 <code className="rounded bg-white/8 px-1.5 py-0.5 text-crimson-300">!pack</code>{" "}
                 cada 15 min
               </span>
-              <strong className="shrink-0 text-white">1 Sobre (3 cartas)</strong>
+              <strong className="shrink-0 text-white">1 pack (3 cartas)</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Ver el directo de @gutaardo16_</span>
@@ -535,11 +535,11 @@ export default async function HomePage() {
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Suscripción en Twitch</span>
-              <strong className="shrink-0 text-purple-300">2 Sobres a elegir</strong>
+              <strong className="shrink-0 text-purple-300">2 Packs a elegir</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>500 Bits en el canal</span>
-              <strong className="shrink-0 text-sky-300">1 Sobre Especial</strong>
+              <strong className="shrink-0 text-sky-300">1 Pack Especial</strong>
             </li>
             <li className="flex items-center justify-between gap-2">
               <span>Consultar progreso y ranking</span>

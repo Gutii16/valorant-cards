@@ -180,7 +180,7 @@ export async function executeBotPackOpening(params: {
         opening: null,
         onCooldown: true,
         remainingSeconds,
-        chatMessage: `@${displayName} ⏳ Próximo !pack gratis en ${pretty}. Puedes abrir sobres extra en ${cleanHost}/packs`,
+        chatMessage: `@${displayName} ⏳ Próximo !pack gratis en ${pretty}. Puedes abrir packs extra en ${cleanHost}/packs`,
         userCreated: userResult.isNewUser,
       };
     }

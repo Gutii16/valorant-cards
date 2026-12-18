@@ -94,7 +94,7 @@ export function isPackAvailableAt(pack: PackAvailabilityInput, now = new Date())
 export function assertPackAvailable(pack: PackAvailabilityInput, now = new Date()): void {
   if (!isPackAvailableAt(pack, now)) {
     throw new AppError(
-      "Este sobre no se encuentra disponible en este momento.",
+      "Este pack no se encuentra disponible en este momento.",
       "PACK_UNAVAILABLE",
       422,
     );
@@ -111,7 +111,7 @@ export function renormalizeWeightsTo10000(
   const positive = entries.filter((e) => e.weightBps > 0);
   if (positive.length === 0) {
     throw new AppError(
-      "No hay rarezas con peso positivo disponibles para este sobre.",
+      "No hay rarezas con peso positivo disponibles para este pack.",
       "PACK_UNAVAILABLE",
       422,
     );
@@ -279,7 +279,7 @@ export function rollPackSlots(params: {
 
   if (params.poolCandidates.length === 0) {
     throw new AppError(
-      "Este sobre no tiene cartas activas configuradas en su pool.",
+      "Este pack no tiene cartas activas configuradas en su pool.",
       "PACK_UNAVAILABLE",
       422,
     );
@@ -319,7 +319,7 @@ export function rollPackSlots(params: {
     );
     if (eligibleGuaranteed.length === 0) {
       throw new AppError(
-        "El sobre requiere rareza mínima garantizada pero no hay cartas elegibles en el pool.",
+        "El pack requiere rareza mínima garantizada pero no hay cartas elegibles en el pool.",
         "PACK_UNAVAILABLE",
         422,
       );
@@ -428,7 +428,7 @@ export function computePackBundlePricing(
   }
   if (!Number.isInteger(unitCostGutocoins) || unitCostGutocoins <= 0) {
     throw new AppError(
-      "Este sobre no admite compra por lote con Gutocoins.",
+      "Este pack no admite compra por lote con Gutocoins.",
       "VALIDATION_ERROR",
       400,
     );

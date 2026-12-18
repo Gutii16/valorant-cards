@@ -65,7 +65,7 @@ const NAV_SECTIONS: Array<{ id: AdminSection; label: string; icon: typeof Layout
   { id: "categories", label: "Categorías", icon: FolderKanban },
   { id: "collections", label: "Colecciones", icon: Layers },
   { id: "rarities", label: "Rarezas y Prob.", icon: Percent },
-  { id: "packs", label: "Sobres", icon: PackageOpen },
+  { id: "packs", label: "Packs", icon: PackageOpen },
   { id: "economy", label: "Economía / Premios", icon: Coins },
   { id: "transactions", label: "Transacciones", icon: Receipt },
   { id: "trades", label: "Intercambios", icon: ArrowLeftRight },
@@ -342,7 +342,7 @@ export function AdminConsoleClient({
                   label: "Cartas Activas / Total",
                   value: `${snapshot.kpis.activeCards} / ${snapshot.kpis.totalCards}`,
                 },
-                { label: "Sobres Abiertos", value: snapshot.kpis.packsOpened },
+                { label: "Packs Abiertos", value: snapshot.kpis.packsOpened },
                 {
                   label: "Gutocoins Circulando",
                   value: `${snapshot.kpis.gutocoinsCirculating.toLocaleString("es-ES")} GC`,
@@ -374,7 +374,7 @@ export function AdminConsoleClient({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-white">
                       <Gift className="h-4 w-4 text-amber-300" />
-                      Regalar Sobres a Usuarios ({selectedGiftUserIds.size} seleccionados)
+                      Regalar Packs a Usuarios ({selectedGiftUserIds.size} seleccionados)
                     </h2>
                     <Badge variant="legendary">Aparecen al instante en /packs</Badge>
                   </div>
@@ -382,7 +382,7 @@ export function AdminConsoleClient({
                 <TacticalPanelContent className="grid gap-3 p-5 md:grid-cols-12">
                   <div className="md:col-span-4">
                     <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Tipo de sobre
+                      Tipo de pack
                     </label>
                     <select
                       value={giftPackCode}
@@ -390,12 +390,12 @@ export function AdminConsoleClient({
                       className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
                     >
                       <option value="ANY">A elegir por el usuario (cualquiera)</option>
-                      <option value="BASIC_PACK">Sobre Táctico Básico (3 cartas)</option>
-                      <option value="PREMIUM_PACK">Sobre Operativo Premium (5 cartas)</option>
-                      <option value="SPECIAL_PACK">Sobre Protocolo Especial (5 cartas · 1 Rara+)</option>
-                      <option value="EVENT_PACK">Sobre de Evento GutaCrew (5 cartas · 1 Rara+)</option>
+                      <option value="BASIC_PACK">Pack Táctico Básico (3 cartas)</option>
+                      <option value="PREMIUM_PACK">Pack Operativo Premium (5 cartas)</option>
+                      <option value="SPECIAL_PACK">Pack Protocolo Especial (5 cartas · 1 Rara+)</option>
+                      <option value="EVENT_PACK">Pack de Evento GutaCrew (5 cartas · 1 Rara+)</option>
                       <option value="LEGENDARY_PACK">Sobre Carmesí Legendario (5 cartas · 1 Épica+)</option>
-                      <option value="RADIANT_PACK">Sobre Radiante Supremo (5 cartas · 30% Leg.)</option>
+                      <option value="RADIANT_PACK">Pack Radiante Supremo (5 cartas · 30% Leg.)</option>
                     </select>
                   </div>
                   <div className="md:col-span-2">
@@ -439,7 +439,7 @@ export function AdminConsoleClient({
                               reason: giftPackReason.trim() || "Regalo de administrador",
                             }),
                           },
-                          `Entregados ${qty} sobre(s) a ${selectedGiftUserIds.size} usuario(s).`,
+                          `Entregados ${qty} pack(s) a ${selectedGiftUserIds.size} usuario(s).`,
                         );
                         if (ok) {
                           setSelectedGiftUserIds(new Set());
@@ -596,7 +596,7 @@ export function AdminConsoleClient({
                                 }
                               >
                                 <Gift className="h-3.5 w-3.5" />
-                                {isSelected ? "Elegido" : "Elegir sobre"}
+                                {isSelected ? "Elegido" : "Elegir pack"}
                               </Button>
                               <Button
                                 type="button"
@@ -1105,7 +1105,7 @@ export function AdminConsoleClient({
             <TacticalPanel>
               <TacticalPanelHeader>
                 <h2 className="font-display text-lg font-bold uppercase text-white">
-                  Gestión de Sobres ({snapshot.packs.length})
+                  Gestión de Packs ({snapshot.packs.length})
                 </h2>
               </TacticalPanelHeader>
               <TacticalPanelContent className="flex flex-col gap-5">
@@ -1143,7 +1143,7 @@ export function AdminConsoleClient({
                   />
                   <Input
                     required
-                    placeholder="Nombre del sobre"
+                    placeholder="Nombre del pack"
                     value={packName}
                     onChange={(e) => setPackName(e.target.value)}
                   />

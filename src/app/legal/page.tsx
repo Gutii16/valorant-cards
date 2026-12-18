@@ -68,7 +68,7 @@ export default function LegalPage() {
           </blockquote>
           <p className="text-xs leading-relaxed text-slate-400">
             Este álbum digital es un proyecto fan <strong>100% gratuito y sin muros de pago</strong>
-            . Todas las cartas y sobres son obtenibles gratuitamente jugando en la web o participando
+            . Todas las cartas y packs son obtenibles gratuitamente jugando en la web o participando
             en el chat de Twitch (<code className="text-slate-200">!pack</code>). No existe venta de
             cartas, apuestas, dinero real ni mercado secundario con valor monetario.
           </p>
@@ -93,7 +93,7 @@ export default function LegalPage() {
               <strong>Donaciones Voluntarias (PayPal):</strong> Si decides apoyar voluntariamente el
               coste del dominio y hosting mediante el enlace de PayPal, tu aportación es una
               donación sin contraprestación.{" "}
-              <strong>No otorga cartas, sobres, Gutocoins ni ventajas</strong> en el álbum ni en el
+              <strong>No otorga cartas, packs, Gutocoins ni ventajas</strong> en el álbum ni en el
               ranking.
             </li>
             <li>

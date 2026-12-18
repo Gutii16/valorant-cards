@@ -152,7 +152,7 @@ export class DrizzleAuthRepository implements AuthRepository {
           .values({
             userId,
             voucherType: "WELCOME_BASIC",
-            label: "Sobre Normal de Bienvenida (Gratis)",
+            label: "Pack Normal de Bienvenida (Gratis)",
             allowedPackCodes: ["BASIC_PACK"],
             source: "WELCOME",
             idempotencyKey: `welcome-pack:${userId}`,

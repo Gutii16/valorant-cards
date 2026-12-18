@@ -50,7 +50,7 @@ export default async function LoginPage({
               Acceso de Coleccionista
             </h1>
             <p className="text-sm leading-relaxed text-slate-400">
-              Inicia sesión con tu cuenta de Twitch para acceder a tu álbum personal, abrir sobres,
+              Inicia sesión con tu cuenta de Twitch para acceder a tu álbum personal, abrir packs,
               gestionar tu inventario de Gutocoins e intercambiar cartas con la comunidad.
             </p>
           </div>

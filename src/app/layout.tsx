@@ -18,11 +18,11 @@ export const metadata: Metadata = {
     template: "%s | VALORANT COLLECTION | GUTACREW",
   },
   description:
-    "VALORANT COLLECTION | GUTACREW — Álbum digital de cartas coleccionables de VALORANT en HD creado por @gutaardo16_ para Twitch. Abre sobres gratis cada 15 min con !pack o en la web.",
+    "VALORANT COLLECTION | GUTACREW — Álbum digital de cartas coleccionables de VALORANT en HD creado por @gutaardo16_ para Twitch. Abre packs gratis cada 15 min con !pack o en la web.",
   openGraph: {
     title: "VALORANT COLLECTION | GUTACREW",
     description:
-      "Más de 4.890 cartas HD de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Sobre gratis cada 15 min con !pack en Twitch.",
+      "Más de 4.890 cartas HD de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). pack gratis cada 15 min con !pack en Twitch.",
     siteName: "VALORANT COLLECTION | GUTACREW",
     locale: "es_ES",
     type: "website",

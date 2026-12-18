@@ -55,8 +55,8 @@ export default async function PacksPage() {
       <div className="mx-auto max-w-4xl px-4 py-16">
         <EmptyState
           icon={<Database className="h-6 w-6" />}
-          title="Servicio de sobres no disponible"
-          description="Conecta PostgreSQL/Supabase y ejecuta las migraciones y seed para abrir sobres."
+          title="Servicio de packs no disponible"
+          description="Conecta PostgreSQL/Supabase y ejecuta las migraciones y seed para abrir packs."
         />
       </div>
     );

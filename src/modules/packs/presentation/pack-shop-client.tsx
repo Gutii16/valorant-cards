@@ -262,7 +262,7 @@ export function PackShopClient({
           setLocalNextClaimAt(json.error.details.nextClaimAt);
           setNowMs(Date.now());
         }
-        throw new Error(json.error?.message ?? "No se pudo reclamar el sobre gratis.");
+        throw new Error(json.error?.message ?? "No se pudo reclamar el pack gratis.");
       }
 
       const nextClaimAt = new Date(
@@ -276,7 +276,7 @@ export function PackShopClient({
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al reclamar el sobre gratis.");
+      setError(err instanceof Error ? err.message : "Error al reclamar el pack gratis.");
     } finally {
       setClaimingFree(false);
     }
@@ -305,7 +305,7 @@ export function PackShopClient({
       };
 
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudo canjear el sobre gratis.");
+        throw new Error(json.error?.message ?? "No se pudo canjear el pack gratis.");
       }
 
       setRedeemedIds((prev) => {
@@ -319,7 +319,7 @@ export function PackShopClient({
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado al canjear el sobre.");
+      setError(err instanceof Error ? err.message : "Error inesperado al canjear el pack.");
     } finally {
       setRedeemingVoucherId(null);
     }
@@ -346,7 +346,7 @@ export function PackShopClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudieron abrir los sobres del lote.");
+        throw new Error(json.error?.message ?? "No se pudieron abrir los packs del lote.");
       }
 
       setRedeemedIds((prev) => {
@@ -360,7 +360,7 @@ export function PackShopClient({
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado al abrir los sobres.");
+      setError(err instanceof Error ? err.message : "Error inesperado al abrir los packs.");
     } finally {
       setRedeemingVoucherId(null);
     }
@@ -381,7 +381,7 @@ export function PackShopClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudo vender el sobre.");
+        throw new Error(json.error?.message ?? "No se pudo vender el pack.");
       }
 
       setRedeemedIds((prev) => {
@@ -398,11 +398,11 @@ export function PackShopClient({
         },
       });
       setBundleNotice(
-        `Sobre vendido correctamente: +${json.data.coinsEarned.toLocaleString("es-ES")} GC añadidos a tu saldo.`,
+        `Pack vendido correctamente: +${json.data.coinsEarned.toLocaleString("es-ES")} GC añadidos a tu saldo.`,
       );
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado al vender el sobre.");
+      setError(err instanceof Error ? err.message : "Error inesperado al vender el pack.");
     } finally {
       setSellingVoucherId(null);
     }
@@ -436,7 +436,7 @@ export function PackShopClient({
       };
 
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudo comprar el lote de sobres.");
+        throw new Error(json.error?.message ?? "No se pudo comprar el lote de packs.");
       }
 
       setWalletOverride({
@@ -482,7 +482,7 @@ export function PackShopClient({
       };
 
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudo abrir el sobre.");
+        throw new Error(json.error?.message ?? "No se pudo abrir el pack.");
       }
 
       setWalletOverride({
@@ -499,7 +499,7 @@ export function PackShopClient({
       setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado al abrir el sobre.");
+      setError(err instanceof Error ? err.message : "Error inesperado al abrir el pack.");
     } finally {
       setOpeningPackId(null);
     }
@@ -513,14 +513,14 @@ export function PackShopClient({
           <div>
             <Badge variant="crimson">
               <PackageOpen className="h-3 w-3" />
-              Arsenal de Sobres · @gutaardo16_
+              Arsenal de Packs · @gutaardo16_
             </Badge>
             <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
-              Abrir Sobres Coleccionables
+              Abrir Packs Coleccionables
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Reclama tu sobre gratis cada 15 minutos aquí o con{" "}
-              <strong className="text-crimson-300">!pack</strong> en Twitch, canjea sobres de
+              Reclama tu pack gratis cada 15 minutos aquí o con{" "}
+              <strong className="text-crimson-300">!pack</strong> en Twitch, canjea packs de
               bienvenida/subs/bits o usa tus Gutocoins.
             </p>
           </div>
@@ -597,7 +597,7 @@ export function PackShopClient({
             ) : null}
           </div>
           <span className="font-mono text-xs font-bold text-slate-200">
-            {pity.counter} / {pity.hardCap} sobres sin Legendaria
+            {pity.counter} / {pity.hardCap} packs sin Legendaria
           </span>
         </div>
         <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
@@ -612,8 +612,8 @@ export function PackShopClient({
           />
         </div>
         <p className="mt-1.5 text-[11px] text-slate-400">
-          A partir del sobre {pity.softStart} sin Legendaria sube +5% tu probabilidad cada sobre, y en
-          el sobre {pity.hardCap} alcanzas el tope de protección:{" "}
+          A partir del pack {pity.softStart} sin Legendaria sube +5% tu probabilidad cada pack, y en
+          el pack {pity.hardCap} alcanzas el tope de protección:{" "}
           <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong> (y si no sale,
           mantienes ese 67% hasta conseguirla; cuenta tanto en web como con{" "}
           <code className="text-slate-200">!pack</code>).
@@ -641,7 +641,7 @@ export function PackShopClient({
             >
               <Image
                 src="/packs/basic-pack.jpg"
-                alt="Sobre Táctico Básico"
+                alt="Pack Táctico Básico"
                 fill
                 sizes="80px"
                 className="object-cover object-center"
@@ -667,7 +667,7 @@ export function PackShopClient({
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Sobre Táctico Básico (3 cartas) — GRATIS
+                Pack Táctico Básico (3 cartas) — GRATIS
               </h2>
               <p className="mt-0.5 text-xs text-slate-300">
                 Ábrelo aquí con animación completa o escribe{" "}
@@ -708,7 +708,7 @@ export function PackShopClient({
               {claimingFree
                 ? "Abriendo..."
                 : canClaimFreeNow
-                  ? "Reclamar Sobre Gratis"
+                  ? "Reclamar Pack Gratis"
                   : "En espera"}
             </Button>
           </div>
@@ -724,7 +724,7 @@ export function PackShopClient({
                 Recompensas y lotes listos para abrir
               </p>
               <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
-                Tus Sobres Listos para Abrir ({vouchers.length})
+                Tus Packs Listos para Abrir ({vouchers.length})
               </h2>
             </div>
           </div>
@@ -792,7 +792,7 @@ export function PackShopClient({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                       <span className="font-mono text-xs text-slate-400">
-                        {packMeta ? `${packMeta.cardsCount} cartas por sobre` : "Listo para abrir"}
+                        {packMeta ? `${packMeta.cardsCount} cartas por pack` : "Listo para abrir"}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
@@ -801,7 +801,7 @@ export function PackShopClient({
                           variant="outline"
                           disabled={isAnyBusy}
                           onClick={() => handleSellVoucher(nextVoucher)}
-                          title="Vende 1 sobre sin abrir por Gutocoins (60% de su valor)"
+                          title="Vende 1 pack sin abrir por Gutocoins (60% de su valor)"
                         >
                           <Coins className="h-3.5 w-3.5 text-amber-300" />
                           {sellingVoucherId === nextVoucher.id
@@ -871,7 +871,7 @@ export function PackShopClient({
                             {voucher.label}
                           </p>
                           <p className="text-xs text-slate-400">
-                            Elige la calidad del sobre que quieres abrir gratis (0 GC)
+                            Elige la calidad del pack que quieres abrir gratis (0 GC)
                           </p>
                         </div>
                       </div>
@@ -880,7 +880,7 @@ export function PackShopClient({
 
                     <div className="flex flex-col gap-2">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                        Elige tu sobre:
+                        Elige tu pack:
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {voucher.allowedPackCodes.map((code) => {
@@ -924,7 +924,7 @@ export function PackShopClient({
                                 <p className="mt-0.5 truncate text-[10px] text-slate-400">
                                   {packMeta
                                     ? `${packMeta.cardsCount} cartas${packMeta.guaranteedMinRarity ? ` · ${packMeta.guaranteedMinRarity.name}+` : ""}`
-                                    : "Sobre elegible"}
+                                    : "pack elegible"}
                                 </p>
                               </div>
                             </button>
@@ -973,10 +973,10 @@ export function PackShopClient({
             Tienda de Gutocoins · Agrupaciones y Probabilidades
           </p>
           <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
-            Todos los Sobres y sus Probabilidades
+            Todos los Packs y sus Probabilidades
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Dependiendo del tipo de sobre y la agrupación de cartas, cambian las probabilidades de
+            Dependiendo del tipo de pack y la agrupación de cartas, cambian las probabilidades de
             rareza y las cartas garantizadas. Todas las aperturas usan RNG criptográfico en servidor.
           </p>
         </div>
@@ -1096,7 +1096,7 @@ export function PackShopClient({
                             ? "No disponible"
                             : !canAfford
                               ? "Saldo insuficiente"
-                              : "Abrir 1 Sobre"}
+                              : "Abrir 1 Pack"}
                       </Button>
                     </div>
 
@@ -1166,7 +1166,7 @@ export function PackShopClient({
         <div className="flex items-center gap-2">
           <Tv className="h-4 w-4 text-purple-400" />
           <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-            Cómo conseguir sobres gratis en el canal de @gutaardo16_
+            Cómo conseguir packs gratis en el canal de @gutaardo16_
           </h2>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -1176,7 +1176,7 @@ export function PackShopClient({
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Al entrar por primera vez recibes <strong>500 Gutocoins</strong> +{" "}
-              <strong>1 Sobre Normal Gratis</strong> listo para abrir.
+              <strong>1 Pack Normal Gratis</strong> listo para abrir.
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
@@ -1184,7 +1184,7 @@ export function PackShopClient({
               2. Cada 15 Minutos (!pack)
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Reclama <strong>1 sobre de 3 cartas gratis cada 15 min</strong> desde aquí o usando{" "}
+              Reclama <strong>1 pack de 3 cartas gratis cada 15 min</strong> desde aquí o usando{" "}
               <code className="text-white">!pack</code> en el chat de Twitch.
             </p>
           </div>
@@ -1195,7 +1195,7 @@ export function PackShopClient({
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Por cada <strong>30 minutos viendo el stream</strong> de{" "}
               <strong>@gutaardo16_</strong> ganas automáticamente <strong>+25 Gutocoins</strong>{" "}
-              para canjear por sobres.
+              para canjear por packs.
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
@@ -1204,7 +1204,7 @@ export function PackShopClient({
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Al suscribirte al canal de <strong>@gutaardo16_</strong> recibes{" "}
-              <strong>2 sobres gratis a elegir</strong> (calidad normal o superior).
+              <strong>2 packs gratis a elegir</strong> (calidad normal o superior).
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
@@ -1213,7 +1213,7 @@ export function PackShopClient({
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Por cada <strong>500 Bits</strong> recibes{" "}
-              <strong>1 Sobre Protocolo Especial gratis</strong> (por encima de normal, con 1 Rara+
+              <strong>1 Pack Protocolo Especial gratis</strong> (por encima de normal, con 1 Rara+
               garantizada).
             </p>
           </div>

@@ -50,7 +50,7 @@ export function computeTwitchRewardVouchersPlan(input: {
       count,
       voucherType: "TWITCH_BITS_SPECIAL",
       source: "TWITCH_BITS",
-      label: `Recompensa ${MIN_BITS_FOR_SPECIAL_PACK}+ Bits (Sobre Especial)`,
+      label: `Recompensa ${MIN_BITS_FOR_SPECIAL_PACK}+ Bits (Pack Especial)`,
       allowedPackCodes: [...BITS_SPECIAL_PACK_CODES],
     };
   }
@@ -61,7 +61,7 @@ export function computeTwitchRewardVouchersPlan(input: {
     count: 2,
     voucherType: "TWITCH_SUB_CHOICE",
     source: "TWITCH_SUB",
-    label: "Recompensa Suscripción Twitch (Sobre a Elegir)",
+    label: "Recompensa Suscripción Twitch (Pack a Elegir)",
     allowedPackCodes: [...SUB_CHOICE_PACK_CODES],
   };
 }
@@ -122,8 +122,8 @@ export async function executeBotTwitchRewardEvent(rawBody: unknown): Promise<{
     grantedCount === 0
       ? ""
       : plan.source === "TWITCH_SUB"
-        ? `🎉 ¡Gracias @${displayName} por tu suscripción! Tienes ${grantedCount} sobres GRATIS a elegir (Normal o calidad superior) → ${cleanHost}/packs`
-        : `💎 ¡Gracias @${displayName} por los ${input.bits} Bits! Tienes ${grantedCount} Sobre${grantedCount > 1 ? "s" : ""} Protocolo Especial GRATIS → ${cleanHost}/packs`;
+        ? `🎉 ¡Gracias @${displayName} por tu suscripción! Tienes ${grantedCount} packs GRATIS a elegir (Normal o calidad superior) → ${cleanHost}/packs`
+        : `💎 ¡Gracias @${displayName} por los ${input.bits} Bits! Tienes ${grantedCount} Pack${grantedCount > 1 ? "s" : ""} Protocolo Especial GRATIS → ${cleanHost}/packs`;
 
   return {
     grantedCount,

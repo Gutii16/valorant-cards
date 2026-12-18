@@ -124,7 +124,7 @@ export const adminCreatePackSchema = z
       (Array.isArray(data.customWeights) &&
         data.customWeights.reduce((acc, w) => acc + w.weightBps, 0) === TOTAL_RARITY_BPS),
     {
-      message: "Los pesos personalizados del sobre deben sumar exactamente 10000 bps (100%).",
+      message: "Los pesos personalizados del pack deben sumar exactamente 10000 bps (100%).",
     },
   );
 

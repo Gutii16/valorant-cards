@@ -167,7 +167,7 @@ export default async function PublicProfilePage({
           { label: "Cartas Únicas", value: profile.stats.uniqueCardsCount },
           { label: "Cartas Totales", value: profile.stats.totalCardsCount },
           { label: "Legendarias", value: profile.stats.legendaryCardsCount },
-          { label: "Sobres Abiertos", value: profile.stats.packsOpenedCount },
+          { label: "Packs Abiertos", value: profile.stats.packsOpenedCount },
           { label: "Colecciones 100%", value: profile.stats.completedCollectionsCount },
           { label: "Álbum", value: `${profile.stats.albumCompletionPct}%` },
         ].map((metric) => (
