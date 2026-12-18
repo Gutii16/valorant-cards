@@ -119,4 +119,9 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `GET` / `POST` / `PATCH` | `/api/v1/admin/twitch/rules` | Consulta, crea y activa/desactiva reglas EventSub. |
 | `PUT` | `/api/v1/admin/settings` | Actualiza claves en `system_settings` (redes, PayPal, cooldown, rotación de `obs_overlay_token`, etc.) e invalida caché local. |
 | `POST` | `/api/v1/presence/heartbeat` | Registra presencia en vivo (sesión anónima o usuario logado con Twitch), incrementa `total_page_views` y `total_clicks` en `site_metrics`, y devuelve estadísticas en tiempo real (`onlineTotal`, `onlineTwitchCount`; `totalPageViews`/`totalClicks` solo para `ADMIN`). |
-| `POST` | `/api/v1/admin/packs/grant` | *(Solo ADMIN)* Entrega `1–50` sobres gratis (de tipo específico o `ANY` a elegir) a uno o varios usuarios seleccionados y registra `PACK_GRANT` en `audit_logs`. |
+| `POST` | `/api/v1/admin/packs/grant` | *(Solo ADMIN)* Entrega `1–50` packs gratis (de tipo específico o `ANY` a elegir) a uno o varios usuarios seleccionados y registra `PACK_GRANT` en `audit_logs`. |
+| `POST` | `/api/v1/admin/maintenance` | *(Solo ADMIN)* Activa o desactiva el modo mantenimiento global (`maintenance_mode` en `system_settings`) y registra `MAINTENANCE_TOGGLE` en `audit_logs`. |
+| `POST` | `/api/v1/packs/vouchers/[id]/sell` | Vende 1 pack sin abrir del usuario por el 60% de su coste en Gutocoins (`txType: PACK_SELL`). |
+| `POST` | `/api/v1/packs/vouchers/sell-bulk` | Vende de golpe `1–50` packs sin abrir del usuario en una sola transacción atómica (`txType: PACK_SELL`). |
+| `POST` | `/api/v1/packs/vouchers/redeem-bulk` | Abre de golpe hasta `20` packs apilados del mismo tipo en una sola transacción atómica con progresión Pity. |
+| `POST` | `/api/v1/bot/packs/grant` | *(Bot Twitch `TWITCH_BOT_API_KEY`)* Entrega `1–20` packs desde el chat (`!regalar @usuario <cantidad> [pack]`) a un usuario registrado. |

@@ -35,9 +35,8 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 - **Overlay OBS en Tiempo Real (`/overlay`) y Webhook de Discord**:
   - Fuente de navegador transparente protegida por token secreto rotativo (configurable en `/admin → Configuración`) para alertas con sonido al abrir cartas **Épicas** o **Legendarias**.
   - Webhook opcional de Discord para anunciar automáticamente cada carta **Legendaria** obtenida.
-- **Presencia en Vivo y Panel de Administración (`/admin`)**:
-  - Contador de personas conectadas en tiempo real (visible para todos) + contador acumulado de **visitas y clics visible solo para ADMIN**.
-  - 27 logros de coleccionista (hasta 29.650 GC en recompensas), intercambios P2P con escrow, rankings comunitarios, CRUD completo en `/admin`, `audit_logs` inmutables y **Vercel Web Analytics**.
+- **Panel `/admin`, Modo Mantenimiento y Contacto (`/contact`)**:
+  - Gestión completa de cartas/packs/usuarios, botón 1-clic de **Modo Mantenimiento** (solo ADMIN accede cuando está activo), entrega masiva de packs a usuarios seleccionados, presencia en vivo (con visitas/clics solo para ADMIN), etiquetas de comunidad de Twitch (`Follower`, `Suscriptor`, `VIP`, `Mod`, `Streamer`), `audit_logs` inmutables, **Vercel Web Analytics** y página profesional de contacto (`/contact`).
 
 ---
 
@@ -53,7 +52,7 @@ valorant-cards/
 ├── public/
 │   ├── packs/                # 6 portadas propias de sobres (5 JPG 3D + radiant-pack.svg)
 │   └── collections/          # Portadas propias de Amuletos, Títulos y Especiales GutaCrew
-├── supabase/migrations/      # 20 migraciones SQL versionadas (0001–0020)
+├── supabase/migrations/      # 22 migraciones SQL versionadas (0001–0022)
 ├── twitch-bot/               # Bot autónomo de chat Twitch (IRC/TLS, iniciar-bot.bat + Dockerfile)
 ├── scripts/                  # db-migrate.ts, db-seed.ts, smoke-verify.mjs
 ├── tests/                    # 11 suites unitarias (72 tests Vitest) + E2E Playwright
@@ -84,7 +83,7 @@ npm run dev
 | `npm run test:unit` | Ejecuta las 11 suites unitarias en Vitest (72 tests) |
 | `npm run test:e2e` | Ejecuta la suite end-to-end en Playwright |
 | `npm run qa` | Gate completo: `lint` + `typecheck` + `test:unit` + `build` |
-| `npm run db:migrate` | Aplica migraciones SQL pendientes (`0001`–`0020`) |
+| `npm run db:migrate` | Aplica migraciones SQL pendientes (`0001`–`0022`) |
 | `npm run db:seed` | Inserta datos base e iniciales (idempotente) |
 
 ---
