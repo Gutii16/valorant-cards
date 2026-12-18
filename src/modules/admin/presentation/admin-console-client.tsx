@@ -3,11 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   ArrowLeftRight,
   Award,
   CalendarClock,
   Check,
   Coins,
+  ExternalLink,
   FileSearch,
   FolderKanban,
   Gift,
@@ -16,6 +18,7 @@ import {
   PackageOpen,
   Percent,
   Receipt,
+  RefreshCw,
   Settings,
   ShieldAlert,
   Sparkles,
@@ -25,6 +28,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import type { AdminLiveAnalyticsDto } from "@/app/api/v1/admin/analytics/live/route";
 import { CommunityRoleBadge } from "@/components/users/community-badge";
 import { ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +47,7 @@ type AdminSnapshot = Awaited<ReturnType<typeof getAdminOverviewSnapshot>>;
 
 type AdminSection =
   | "dashboard"
+  | "analytics"
   | "users"
   | "cards"
   | "categories"
@@ -60,6 +65,7 @@ type AdminSection =
 
 const NAV_SECTIONS: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "analytics", label: "En Vivo / Analíticas", icon: Activity },
   { id: "users", label: "Usuarios", icon: Users },
   { id: "cards", label: "Cartas", icon: Sparkles },
   { id: "categories", label: "Categorías", icon: FolderKanban },
@@ -248,6 +254,45 @@ export function AdminConsoleClient({
       "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
   );
 
+  // Live Analytics (auto-refresh every 15s while on the "analytics" tab)
+  const [liveAnalytics, setLiveAnalytics] = React.useState<AdminLiveAnalyticsDto | null>(null);
+  const [loadingLive, setLoadingLive] = React.useState(false);
+
+  const fetchLiveAnalytics = React.useCallback(async () => {
+    setLoadingLive(true);
+    try {
+      const res = await fetch("/api/v1/admin/analytics/live", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { data?: AdminLiveAnalyticsDto };
+      if (json.data) setLiveAnalytics(json.data);
+    } finally {
+      setLoadingLive(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (section !== "analytics") return;
+    let cancelled = false;
+    async function poll() {
+      try {
+        const res = await fetch("/api/v1/admin/analytics/live", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { data?: AdminLiveAnalyticsDto };
+        if (json.data && !cancelled) setLiveAnalytics(json.data);
+      } catch {
+        // Non-critical live poll
+      }
+    }
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [section]);
+
   const totalWeightsBps = Object.values(rarityWeights).reduce((acc, v) => acc + (Number(v) || 0), 0);
 
   return (
@@ -362,6 +407,161 @@ export function AdminConsoleClient({
                   </TacticalPanelContent>
                 </TacticalPanel>
               ))}
+            </div>
+          ) : null}
+
+          {/* 1b. LIVE ANALYTICS */}
+          {section === "analytics" ? (
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="flex items-center gap-2 font-display text-xl font-black uppercase text-white">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />
+                    Visitantes en Tiempo Real y Analíticas
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Se actualiza automáticamente cada 15 segundos. Solo visible para ti como ADMIN.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={loadingLive}
+                    onClick={() => void fetchLiveAnalytics()}
+                  >
+                    <RefreshCw className={cn("h-3.5 w-3.5", loadingLive && "animate-spin")} />
+                    Actualizar ahora
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <a
+                      href="https://vercel.com/gtd-org/valorant-cards/analytics"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Vercel Analytics (Países / Gráficas)
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {[
+                  {
+                    label: "Conectados ahora",
+                    value: liveAnalytics?.onlineTotal ?? 0,
+                    accent: "text-emerald-300",
+                  },
+                  {
+                    label: "Logeados con Twitch",
+                    value: liveAnalytics?.onlineTwitchCount ?? 0,
+                    accent: "text-purple-300",
+                  },
+                  {
+                    label: "Visitantes sin login",
+                    value: liveAnalytics?.onlineAnonymousCount ?? 0,
+                    accent: "text-slate-300",
+                  },
+                  {
+                    label: "Visitas acumuladas",
+                    value: (liveAnalytics?.totalPageViews ?? 0).toLocaleString("es-ES"),
+                    accent: "text-sky-300",
+                  },
+                ].map((stat) => (
+                  <TacticalPanel key={stat.label}>
+                    <TacticalPanelContent className="p-4">
+                      <p className={cn("font-mono text-2xl font-bold", stat.accent)}>
+                        {stat.value}
+                      </p>
+                      <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        {stat.label}
+                      </p>
+                    </TacticalPanelContent>
+                  </TacticalPanel>
+                ))}
+              </div>
+
+              {liveAnalytics && liveAnalytics.topPages.length > 0 ? (
+                <TacticalPanel>
+                  <TacticalPanelHeader>
+                    <h3 className="font-display text-sm font-bold uppercase tracking-wider text-white">
+                      Páginas activas ahora mismo
+                    </h3>
+                  </TacticalPanelHeader>
+                  <TacticalPanelContent className="flex flex-wrap gap-2 p-4">
+                    {liveAnalytics.topPages.map((p) => (
+                      <span
+                        key={p.path}
+                        className="inline-flex items-center gap-2 rounded-md border border-white/12 bg-obsidian/80 px-3 py-1.5 font-mono text-xs text-slate-200"
+                      >
+                        <span>{p.path}</span>
+                        <Badge variant="crimson">{p.count}</Badge>
+                      </span>
+                    ))}
+                  </TacticalPanelContent>
+                </TacticalPanel>
+              ) : null}
+
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <h3 className="font-display text-base font-bold uppercase text-white">
+                    Quién está mirando la web ahora ({liveAnalytics?.viewers.length ?? 0})
+                  </h3>
+                </TacticalPanelHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                      <tr>
+                        <th className="px-4 py-3">Visitante / Usuario Twitch</th>
+                        <th className="px-4 py-3">Página actual</th>
+                        <th className="px-4 py-3 text-right">Último pulso</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/8">
+                      {!liveAnalytics || liveAnalytics.viewers.length === 0 ? (
+                        <tr>
+                          <td colSpan={3} className="px-4 py-6 text-center text-slate-400">
+                            No hay visitantes activos en los últimos 2 minutos.
+                          </td>
+                        </tr>
+                      ) : (
+                        liveAnalytics.viewers.map((v) => (
+                          <tr key={`${v.visitorIdShort}-${v.lastSeenAt}`}>
+                            <td className="px-4 py-3">
+                              {v.username ? (
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="epic">Twitch</Badge>
+                                  <span className="font-semibold text-white">
+                                    {v.displayName ?? v.username}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-slate-400">
+                                    @{v.username}
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="default">Anónimo</Badge>
+                                  <span className="font-mono text-[11px] text-slate-400">
+                                    Sesión #{v.visitorIdShort}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-crimson-200">
+                              {v.currentPath}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-slate-400">
+                              Hace {v.secondsAgo}s
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </TacticalPanel>
             </div>
           ) : null}
 
