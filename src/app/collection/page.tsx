@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Database, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Crown, Database, Gift, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
@@ -45,6 +45,27 @@ export default async function CollectionsPage() {
             Abrir mi Álbum
           </Link>
         </Button>
+      </div>
+
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/10 via-crimson-500/8 to-graphite-900/90 px-5 py-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-300/45 bg-amber-500/15 text-amber-300">
+            <Gift className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="flex flex-wrap items-center gap-2 font-display text-sm font-black uppercase tracking-wide text-white">
+              <Crown className="h-3.5 w-3.5 text-amber-300" />
+              Premio Especial por Completar el 100% del Álbum
+              <Badge variant="legendary" className="text-[10px]">
+                Se publicará pronto
+              </Badge>
+            </p>
+            <p className="mt-0.5 text-xs text-slate-300">
+              Completa todas las cartas históricas de VALORANT COLLECTION para optar a un premio
+              exclusivo de <strong>@gutaardo16_</strong> que se anunciará próximamente en directo.
+            </p>
+          </div>
+        </div>
       </div>
 
       {result.status === "unavailable" ? (

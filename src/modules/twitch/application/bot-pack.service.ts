@@ -21,6 +21,10 @@ const PACK_CODE_ALIASES: Record<string, string> = {
   especial: "SPECIAL_PACK",
   legendary: "LEGENDARY_PACK",
   legendario: "LEGENDARY_PACK",
+  radiant: "RADIANT_PACK",
+  radiante: "RADIANT_PACK",
+  supremo: "RADIANT_PACK",
+  supreme: "RADIANT_PACK",
   event: "EVENT_PACK",
   evento: "EVENT_PACK",
 };

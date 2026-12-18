@@ -48,6 +48,7 @@ const PACK_ACCENTS: Record<string, string> = {
   PREMIUM_PACK: "border-sky-500/45",
   SPECIAL_PACK: "border-purple-500/50",
   LEGENDARY_PACK: "border-crimson-500/75 shadow-[0_0_28px_rgba(255,46,76,0.18)]",
+  RADIANT_PACK: "border-amber-300/85 shadow-[0_0_38px_rgba(251,191,36,0.28)]",
   EVENT_PACK: "border-amber-500/55",
 };
 
@@ -56,6 +57,7 @@ const PACK_TIER_LABELS: Record<string, string> = {
   PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
   SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
   LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
+  RADIANT_PACK: "Calidad Suprema · 20% Legendaria",
   EVENT_PACK: "Edición Especial GutaCrew",
 };
 
@@ -64,6 +66,7 @@ const PACK_ARTWORK_FALLBACK: Record<string, string> = {
   PREMIUM_PACK: "/packs/premium-pack.jpg",
   SPECIAL_PACK: "/packs/special-pack.jpg",
   LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  RADIANT_PACK: "/packs/radiant-pack.svg",
   EVENT_PACK: "/packs/event-pack.jpg",
 };
 
@@ -506,7 +509,7 @@ export function PackShopClient({
               Protección de Mala Suerte (Pity Legendaria)
             </span>
             {pity.nextPackGuaranteedLegendary ? (
-              <Badge variant="legendary">¡Siguiente sobre = Legendaria GARANTIZADA!</Badge>
+              <Badge variant="legendary">¡Siguiente sobre = 67% Legendaria!</Badge>
             ) : pity.bonusLegendaryPct > 0 ? (
               <Badge variant="crimson">Soft Pity activo (+{pity.bonusLegendaryPct}% Legendaria)</Badge>
             ) : null}
@@ -528,8 +531,10 @@ export function PackShopClient({
         </div>
         <p className="mt-1.5 text-[11px] text-slate-400">
           A partir del sobre {pity.softStart} sin Legendaria sube +5% tu probabilidad cada sobre, y en
-          el sobre {pity.hardCap} tienes <strong>1 Legendaria 100% garantizada</strong> (cuenta tanto en
-          web como con <code className="text-slate-200">!pack</code>).
+          el sobre {pity.hardCap} alcanzas el tope de protección:{" "}
+          <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong> (y si no sale,
+          mantienes ese 67% hasta conseguirla; cuenta tanto en web como con{" "}
+          <code className="text-slate-200">!pack</code>).
         </p>
       </div>
 

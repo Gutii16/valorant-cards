@@ -3,6 +3,7 @@ export const PACK_TYPES = [
   "PREMIUM_PACK",
   "SPECIAL_PACK",
   "LEGENDARY_PACK",
+  "RADIANT_PACK",
   "EVENT_PACK",
 ] as const;
 

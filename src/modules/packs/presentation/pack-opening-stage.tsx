@@ -20,6 +20,7 @@ const PACK_ARTWORK_BY_CODE: Record<string, string> = {
   PREMIUM_PACK: "/packs/premium-pack.jpg",
   SPECIAL_PACK: "/packs/special-pack.jpg",
   LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  RADIANT_PACK: "/packs/radiant-pack.svg",
   EVENT_PACK: "/packs/event-pack.jpg",
 };
 

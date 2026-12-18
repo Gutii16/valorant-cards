@@ -160,12 +160,15 @@ export function pickWeightedCandidate(
 export const PITY_SOFT_START = 10;
 export const PITY_HARD_CAP = 15;
 export const PITY_SOFT_STEP_BPS = 500; // +5% Legendary chance per pack from 10 to 14
+export const PITY_HARD_CAP_LEGENDARY_BPS = 6700; // 67% Legendary chance on the 15th+ pack without Legendary
+export const PITY_HARD_CAP_LEGENDARY_PCT = 67;
 
 export interface PityStatusDto {
   counter: number;
   softStart: number;
   hardCap: number;
   bonusLegendaryPct: number;
+  hardCapLegendaryPct: number;
   nextPackGuaranteedLegendary: boolean;
 }
 
@@ -177,6 +180,7 @@ export function computePityStatus(counter: number): PityStatusDto {
     softStart: PITY_SOFT_START,
     hardCap: PITY_HARD_CAP,
     bonusLegendaryPct: Number(((softSteps * PITY_SOFT_STEP_BPS) / 100).toFixed(1)),
+    hardCapLegendaryPct: PITY_HARD_CAP_LEGENDARY_PCT,
     nextPackGuaranteedLegendary: safe >= PITY_HARD_CAP - 1,
   };
 }
@@ -335,19 +339,39 @@ export function rollPackSlots(params: {
   for (let slotIndex = 0; slotIndex < params.cardsCount; slotIndex += 1) {
     const isLastSlot = slotIndex === params.cardsCount - 1;
 
-    // Hard pity: on the 15th pack without Legendary, guarantee a Legendary on the final slot if none rolled yet
+    // Pity cap (pack 15+ without Legendary): 67% chance to award Legendary on the final slot.
+    // On the remaining 33%, upgrade the slot to Epic (or highest non-legendary available) and keep pity active.
     if (isLastSlot && pityResult.isHardPityGuaranteed && !alreadyRolledLegendary && legendaryEntry) {
-      const pool = candidatesByRarityId.get(legendaryEntry.rarityId) ?? [];
-      const candidate = pickWeightedCandidate(pool, randomInt);
-      wasHardPityTriggered = true;
-      alreadyRolledLegendary = true;
-      slots.push({
-        slotIndex,
-        candidate,
-        rolledBps: 9999,
-        wasGuaranteedSlot: true,
-      });
-      continue;
+      const pityRoll = randomInt(0, TOTAL_RARITY_BPS);
+      if (pityRoll < PITY_HARD_CAP_LEGENDARY_BPS) {
+        const pool = candidatesByRarityId.get(legendaryEntry.rarityId) ?? [];
+        const candidate = pickWeightedCandidate(pool, randomInt);
+        wasHardPityTriggered = true;
+        alreadyRolledLegendary = true;
+        slots.push({
+          slotIndex,
+          candidate,
+          rolledBps: pityRoll,
+          wasGuaranteedSlot: true,
+        });
+        continue;
+      }
+
+      const fallbackEntry = normalizedBaseWeights
+        .filter((e) => e.code !== "LEGENDARY" && (candidatesByRarityId.get(e.rarityId)?.length ?? 0) > 0)
+        .sort((a, b) => b.rankOrder - a.rankOrder)[0];
+
+      if (fallbackEntry) {
+        const fallbackPool = candidatesByRarityId.get(fallbackEntry.rarityId) ?? [];
+        const candidate = pickWeightedCandidate(fallbackPool, randomInt);
+        slots.push({
+          slotIndex,
+          candidate,
+          rolledBps: pityRoll,
+          wasGuaranteedSlot: true,
+        });
+        continue;
+      }
     }
 
     const isGuaranteed = slotIndex >= normalSlotsCount && normalizedGuaranteedWeights !== null;

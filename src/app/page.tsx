@@ -2,9 +2,11 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import {
   ArrowLeftRight,
+  ArrowUpRight,
   BookOpen,
   Clock,
   Crown,
+  Gift,
   Layers,
   PackageOpen,
   Recycle,
@@ -116,6 +118,23 @@ export default async function HomePage() {
 
   const isSignedIn = Boolean(auth && !auth.user.isBanned);
 
+  let userTradesCount = 0;
+  if (isSignedIn && auth) {
+    try {
+      const db = getDb();
+      const rows = await db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.trades)
+        .where(
+          sql`(${schema.trades.initiatorUserId} = ${auth.user.id}::uuid OR ${schema.trades.recipientUserId} = ${auth.user.id}::uuid) AND ${schema.trades.status} IN ('PENDING', 'ACCEPTED')`,
+        );
+      userTradesCount = rows[0]?.count ?? 0;
+    } catch {
+      userTradesCount = 0;
+    }
+  }
+  const userCompletionPct = auth ? (auth.stats.albumCompletionBps / 100).toFixed(1) : "0.0";
+
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       {/* Tactical Hero — Informative & Session-Aware */}
@@ -212,50 +231,148 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Live Community Telemetry Strip */}
+      {/* Live Community & Personal Telemetry Strip (Clickable Navigation Cards) */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           {
+            href: isSignedIn ? "/album" : "/collection",
             label: "Cartas HD Activas",
-            value: community.activeCardsCount.toLocaleString("es-ES"),
+            value:
+              isSignedIn && auth
+                ? `${auth.stats.uniqueCardsCount.toLocaleString("es-ES")} / ${community.activeCardsCount.toLocaleString("es-ES")}`
+                : community.activeCardsCount.toLocaleString("es-ES"),
+            sublabel:
+              isSignedIn && auth
+                ? `Tu álbum (${userCompletionPct}%) · Abrir álbum`
+                : "Ver catálogo y colecciones",
             icon: Layers,
             accent: "text-crimson-400",
           },
           {
+            href: "/leaderboard",
             label: "Coleccionistas",
             value: community.collectorsCount.toLocaleString("es-ES"),
+            sublabel:
+              isSignedIn && auth
+                ? `Tu nivel: N${auth.user.level} · Ver ranking`
+                : "Explorar el ranking",
             icon: Users,
             accent: "text-sky-400",
           },
           {
+            href: "/packs",
             label: "Sobres Abiertos",
-            value: community.packsOpenedCount.toLocaleString("es-ES"),
+            value:
+              isSignedIn && auth
+                ? auth.stats.packsOpenedCount.toLocaleString("es-ES")
+                : community.packsOpenedCount.toLocaleString("es-ES"),
+            sublabel:
+              isSignedIn && auth
+                ? `Abiertos por ti (${community.packsOpenedCount.toLocaleString("es-ES")} global) · Abrir`
+                : "Abrir sobres y lotes",
             icon: PackageOpen,
             accent: "text-purple-400",
           },
           {
+            href: "/trades",
             label: "Intercambios",
-            value: community.tradesCompletedCount.toLocaleString("es-ES"),
+            value:
+              isSignedIn && auth
+                ? userTradesCount.toLocaleString("es-ES")
+                : community.tradesCompletedCount.toLocaleString("es-ES"),
+            sublabel:
+              isSignedIn && auth
+                ? `Tuyos activos/aceptados (${community.tradesCompletedCount.toLocaleString("es-ES")} global)`
+                : "Ir a intercambios",
             icon: ArrowLeftRight,
             accent: "text-emerald-400",
           },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
-            <div
+            <Link
               key={stat.label}
-              className="group relative overflow-hidden rounded-xl border border-white/10 bg-graphite-900/80 px-4 py-4 transition-colors hover:border-crimson-500/35"
+              href={stat.href}
+              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-graphite-900/80 px-4 py-4 transition-all hover:-translate-y-0.5 hover:border-crimson-500/45 hover:bg-graphite-900"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-2xl font-bold text-white">{stat.value}</p>
+                <p className="font-mono text-xl font-bold text-white sm:text-2xl">{stat.value}</p>
                 <Icon className={`h-4 w-4 shrink-0 ${stat.accent}`} />
               </div>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                {stat.label}
-              </p>
-            </div>
+              <div className="mt-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  {stat.label}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400 transition-colors group-hover:text-crimson-300">
+                  <span className="truncate">{stat.sublabel}</span>
+                  <ArrowUpRight className="h-3 w-3 shrink-0" />
+                </p>
+              </div>
+            </Link>
           );
         })}
+      </section>
+
+      {/* Grand Prize — Complete 100% Album Challenge */}
+      <section className="relative overflow-hidden rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-500/[0.12] via-crimson-600/[0.1] to-graphite-950 p-6 shadow-[0_0_40px_rgba(251,191,36,0.12)] sm:p-7">
+        <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl" />
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 bg-amber-500/15 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.28)]">
+              <Gift className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="legendary">
+                  <Crown className="h-3 w-3" />
+                  Desafío Colección 100%
+                </Badge>
+                <Badge variant="default">Se publicará pronto</Badge>
+              </div>
+              <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white sm:text-2xl">
+                Premio Especial por Completar Todas las Cartas
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                ¿Conseguirás reunir las{" "}
+                <strong className="text-white">
+                  {community.activeCardsCount.toLocaleString("es-ES")} cartas HD
+                </strong>{" "}
+                de VALORANT? Quienes completen el álbum al{" "}
+                <strong className="text-amber-300">100%</strong> optarán a un{" "}
+                <strong className="text-white">premio especial exclusivo de @gutaardo16_</strong>{" "}
+                que se anunciará muy pronto en directo.
+              </p>
+              {isSignedIn && auth ? (
+                <div className="mt-3 max-w-md">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-amber-200">
+                    <span>
+                      Tu progreso: {auth.stats.uniqueCardsCount.toLocaleString("es-ES")} /{" "}
+                      {community.activeCardsCount.toLocaleString("es-ES")} cartas
+                    </span>
+                    <span>{userCompletionPct}%</span>
+                  </div>
+                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-crimson-500"
+                      style={{
+                        width: `${Math.min(100, Math.max(1, Number(userCompletionPct)))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button asChild size="md" variant="primary">
+              <Link href={isSignedIn ? "/packs" : "/collection"}>
+                <Sparkles className="h-4 w-4" />
+                {isSignedIn ? "Seguir coleccionando" : "Ver todas las cartas"}
+              </Link>
+            </Button>
+          </div>
+        </div>
       </section>
 
       {/* How It Works — 3 Clear Steps */}
@@ -283,7 +400,7 @@ export default async function HomePage() {
               title: "Sobre Gratis cada 15 min",
               icon: Clock,
               accent: "border-emerald-500/30 text-emerald-300",
-              desc: "Abre un sobre de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con Pity Legendaria garantizada al sobre 15!",
+              desc: "Abre un sobre de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 67% para Legendaria al sobre 15!",
             },
             {
               step: "03",
@@ -324,7 +441,7 @@ export default async function HomePage() {
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
-              Catálogo Oficial HD · 7 Colecciones
+              Catálogo Oficial HD · 8 Colecciones
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
               Cartas Destacadas de VALORANT
@@ -332,7 +449,7 @@ export default async function HomePage() {
           </div>
           <Button asChild variant="ghost" size="sm">
             <Link href={isSignedIn ? "/album" : "/collection"}>
-              {isSignedIn ? "Abrir mi Álbum →" : "Ver las 7 Colecciones →"}
+              {isSignedIn ? "Abrir mi Álbum →" : "Ver las 8 Colecciones →"}
             </Link>
           </Button>
         </div>
@@ -361,9 +478,10 @@ export default async function HomePage() {
             </Button>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-            En sobres básicos aplican las probabilidades base; los sobres Especiales, de Evento y
-            Legendarios garantizan rarezas superiores. Además, tras 10 sobres sin Legendaria sube tu
-            probabilidad y en el 15º tienes <strong className="text-amber-300">1 Legendaria garantizada</strong>.
+            En sobres básicos aplican las probabilidades base; los sobres Especiales, Legendarios y{" "}
+            <strong className="text-amber-300">Radiante Supremo (20% Legendaria)</strong> disparan
+            tus opciones. Además, tras 10 sobres sin Legendaria sube +5%/sobre y en el 15º alcanzas{" "}
+            <strong className="text-amber-300">67% de probabilidad de Legendaria</strong>.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[

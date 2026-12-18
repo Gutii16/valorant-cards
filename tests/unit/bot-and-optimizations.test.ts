@@ -197,7 +197,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(() => botOpenPackSchema.parse({ twitchId: "", username: "gutafan" })).toThrow();
   });
 
-  it("applies soft pity from 10 packs and guarantees Legendary on 15th pack (hard pity)", () => {
+  it("applies soft pity from 10 packs and 67% Legendary cap on 15th pack", () => {
     const baseWeights = [
       { rarityId: "r1", code: "COMMON" as const, rankOrder: 1, weightBps: 5000 },
       { rarityId: "r2", code: "UNCOMMON" as const, rankOrder: 2, weightBps: 2500 },
@@ -209,6 +209,9 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(computePityStatus(0).bonusLegendaryPct).toBe(0);
     expect(computePityStatus(PITY_SOFT_START).bonusLegendaryPct).toBe(5);
     expect(computePityStatus(PITY_HARD_CAP - 1).nextPackGuaranteedLegendary).toBe(true);
+    expect(computePityStatus(PITY_HARD_CAP - 1).hardCapLegendaryPct).toBe(67);
+    expect(resolvePackCodeAlias("radiante")).toBe("RADIANT_PACK");
+    expect(resolvePackCodeAlias("supremo")).toBe("RADIANT_PACK");
 
     const soft = applyLegendaryPityToWeights(baseWeights, 12);
     expect(soft.bonusLegendaryBps).toBe(1500);
@@ -262,8 +265,8 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
       },
     ];
 
-    // Even when deterministic RNG always rolls 0 (Common), hard pity at counter=14 guarantees Legendary!
-    const hardRoll = rollPackSlots({
+    // Roll < 6700 (67% window) triggers Legendary on the 15th pack
+    const pityHit = rollPackSlots({
       cardsCount: 3,
       guaranteedSlots: 0,
       guaranteedMinRankOrder: null,
@@ -272,8 +275,26 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
       pityCounter: PITY_HARD_CAP - 1,
       randomInt: () => 0,
     });
-    expect(hardRoll.wasHardPityTriggered).toBe(true);
-    expect(hardRoll.slots.some((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(true);
+    expect(pityHit.wasHardPityTriggered).toBe(true);
+    expect(pityHit.slots.some((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(true);
+
+    // Roll >= 6700 (33% miss window) falls back without triggering hard pity
+    let callIdx = 0;
+    const pityMiss = rollPackSlots({
+      cardsCount: 3,
+      guaranteedSlots: 0,
+      guaranteedMinRankOrder: null,
+      effectiveWeights: baseWeights,
+      poolCandidates: pool,
+      pityCounter: PITY_HARD_CAP - 1,
+      randomInt: (_min, max) => {
+        callIdx += 1;
+        // First 2 slots roll Common (0), last slot pity roll >= 6700 (7000)
+        return max === 10000 && callIdx >= 5 ? 7000 : 0;
+      },
+    });
+    expect(pityMiss.wasHardPityTriggered).toBe(false);
+    expect(pityMiss.slots.some((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(false);
   });
 
   it("never allows recycling the last copy or copies locked in pending trades", () => {
