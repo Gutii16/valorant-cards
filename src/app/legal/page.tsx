@@ -134,81 +134,62 @@ export default function LegalPage() {
 
       {/* 2. POLÍTICA DE PRIVACIDAD (RGPD / LOPDGDD) */}
       <TacticalPanel id="privacidad" className="scroll-mt-24">
-        <TacticalPanelContent className="flex flex-col gap-4 p-6">
+        <TacticalPanelContent className="flex flex-col gap-3 p-6">
           <h2 className="flex items-center gap-2 font-display text-xl font-bold uppercase tracking-wider text-white">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
             2. Política de Privacidad (RGPD / LOPDGDD)
           </h2>
 
           <p className="text-sm leading-relaxed text-slate-300">
-            El tratamiento de datos personales realizado en{" "}
-            <code className="text-slate-200">https://valorantcards.com</code> cumple íntegramente
-            con el Reglamento (UE) 2016/679 General de Protección de Datos (<strong>RGPD</strong>) y
-            la Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos
-            digitales (<strong>LOPDGDD</strong>).
+            El tratamiento de datos en <code className="text-slate-200">valorantcards.com</code> se
+            rige por el Reglamento (UE) 2016/679 (<strong>RGPD</strong>) y la Ley Orgánica 3/2018 (
+            <strong>LOPDGDD</strong>).
           </p>
 
-          <ul className="list-disc space-y-2.5 pl-5 text-sm leading-relaxed text-slate-300">
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-300">
             <li>
-              <strong className="text-white">Responsable del tratamiento:</strong> Diego Gutiérrez
-              Toledo (<code className="text-slate-200">gutiigames2020@gmail.com</code>, Madrid,
-              España).
-            </li>
-            <li>
-              <strong className="text-white">Datos recopilados (principio de minimización):</strong>{" "}
-              Al iniciar sesión mediante Twitch OAuth 2.0 únicamente almacenamos tu identificador
-              numérico de Twitch (<code>twitch_id</code>), nombre de usuario, nombre visible, avatar
-              público de Twitch, etiqueta comunitaria del canal (Follower/Sub/VIP/Mod) y tu progreso
-              dentro del juego (álbum, inventario, historial de packs, intercambios, logros y saldo
-              virtual de Gutocoins). No solicitamos ni almacenamos tu contraseña de Twitch, correo
-              personal ni datos bancarios.
-            </li>
-            <li>
-              <strong className="text-white">Finalidad y base jurídica:</strong> Gestionar tu cuenta
-              de coleccionista, sincronizar recompensas con el chat de Twitch (<code>!pack</code>),
-              mostrar rankings públicos si tu perfil es público y prevenir fraudes o abusos técnicos.
-              La base legal es tu consentimiento expreso al conectar tu cuenta de Twitch (art. 6.1.a
-              RGPD), la prestación del servicio solicitado (art. 6.1.b) y el interés legítimo en la
-              seguridad informática (art. 6.1.f).
-            </li>
-            <li>
-              <strong className="text-white">Encargados de tratamiento e infraestructura:</strong>{" "}
-              Los datos se alojan en infraestructura segura mediante <strong>Supabase</strong>{" "}
-              (región Unión Europea <code>eu-west-3</code>, París) y <strong>Vercel</strong> para el
-              alojamiento web, bajo sus respectivos acuerdos de protección de datos y cláusulas
-              contractuales tipo. Nunca vendemos ni cedemos datos a terceros con fines comerciales.
-            </li>
-            <li>
-              <strong className="text-white">Plazo de conservación:</strong> Tus datos se conservan
-              mientras mantengas activa tu cuenta en la plataforma. Las sesiones inactivas y
-              registros temporales de presencia online se purgan automáticamente.
-            </li>
-            <li>
-              <strong className="text-white">Tus derechos (ARSOPOL):</strong> Puedes ejercer en
-              cualquier momento tus derechos de acceso, rectificación, supresión, oposición,
-              limitación del tratamiento y portabilidad escribiendo a{" "}
+              <strong className="text-white">Responsable:</strong> Diego Gutiérrez Toledo (Madrid,
+              España ·{" "}
               <a
                 href="mailto:gutiigames2020@gmail.com"
                 className="text-crimson-300 underline hover:text-crimson-200"
               >
                 gutiigames2020@gmail.com
               </a>
-              . Además, puedes <strong>eliminar definitivamente tu perfil y todos tus datos</strong>{" "}
-              de forma inmediata y autónoma desde{" "}
+              ).
+            </li>
+            <li>
+              <strong className="text-white">Datos y finalidad:</strong> Únicamente los datos
+              básicos de tu perfil público de Twitch y tu actividad en el álbum, con la sola
+              finalidad de prestar el servicio. No se ceden ni venden datos a terceros.
+            </li>
+            <li>
+              <strong className="text-white">Base legal y conservación:</strong> Consentimiento al
+              iniciar sesión y ejecución del servicio, conservándose mientras tu cuenta siga activa.
+            </li>
+            <li>
+              <strong className="text-white">Derechos:</strong> Puedes ejercer tus derechos de
+              acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a{" "}
+              <a
+                href="mailto:gutiigames2020@gmail.com"
+                className="text-crimson-300 underline hover:text-crimson-200"
+              >
+                gutiigames2020@gmail.com
+              </a>{" "}
+              o eliminar tu cuenta directamente desde{" "}
               <Link href="/profile" className="text-crimson-300 underline hover:text-crimson-200">
                 tu perfil
               </Link>
-              . También tienes derecho a presentar una reclamación ante la Agencia Española de
-              Protección de Datos (
+              , así como reclamar ante la{" "}
               <a
                 href="https://www.aepd.es"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-200 underline hover:text-white"
               >
-                www.aepd.es
+                AEPD
               </a>
-              ).
+              .
             </li>
           </ul>
         </TacticalPanelContent>
