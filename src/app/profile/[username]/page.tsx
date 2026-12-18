@@ -145,21 +145,23 @@ export default async function PublicProfilePage({
                   <Badge variant="rare">{profile.favoriteRole}</Badge>
                 ) : null}
               </div>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-purple-300">
-                <Tv className="h-3 w-3" />@{profile.username}
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-purple-300">
+                  <Tv className="h-3.5 w-3.5" />@{profile.username}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Coleccionista desde {new Date(profile.joinedAt).toLocaleDateString("es-ES")}
+                </span>
+              </div>
               {profile.collectorTitle ? (
-                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
                   {profile.collectorTitle}
                 </p>
               ) : null}
               {profile.bio ? (
                 <p className="mt-2 max-w-xl text-sm text-slate-300">{profile.bio}</p>
               ) : null}
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500">
-                <Calendar className="h-3.5 w-3.5" />
-                Coleccionista desde {new Date(profile.joinedAt).toLocaleDateString("es-ES")}
-              </p>
             </div>
           </div>
 
