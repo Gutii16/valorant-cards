@@ -28,17 +28,56 @@ export function TradesClient({
   initialTrades,
   ownedCards,
   catalogCards,
+  initialRecipient,
+  initialRequestedCardId,
+  initialRequestedCardName,
 }: {
   initialTrades: TradeDto[];
   ownedCards: InventoryCardEntry[];
   catalogCards: CardCatalogItem[];
+  initialRecipient?: string;
+  initialRequestedCardId?: string;
+  initialRequestedCardName?: string;
 }) {
   const router = useRouter();
-  const [tab, setTab] = React.useState<"incoming" | "outgoing" | "history" | "new">("incoming");
-  const [recipientUsername, setRecipientUsername] = React.useState("");
+  const hasPrefill = Boolean(initialRecipient || initialRequestedCardId);
+  const [tab, setTab] = React.useState<"incoming" | "outgoing" | "history" | "new">(
+    hasPrefill ? "new" : "incoming",
+  );
+  const [recipientUsername, setRecipientUsername] = React.useState(initialRecipient ?? "");
   const [offeredCardId, setOfferedCardId] = React.useState(ownedCards[0]?.card.id ?? "");
-  const [requestedCardId, setRequestedCardId] = React.useState(catalogCards[0]?.id ?? "");
+  const [requestedCardId, setRequestedCardId] = React.useState(
+    initialRequestedCardId || catalogCards[0]?.id || "",
+  );
   const [note, setNote] = React.useState("");
+
+  const requestableCatalogCards = React.useMemo(() => {
+    if (!initialRequestedCardId) return catalogCards;
+    if (catalogCards.some((c) => c.id === initialRequestedCardId)) return catalogCards;
+    const synthetic: CardCatalogItem = {
+      id: initialRequestedCardId,
+      code: "SELECTED",
+      name: initialRequestedCardName || "Carta seleccionada del álbum",
+      description: "",
+      subcategory: null,
+      frontImageUrl: "/placeholders/card-emblem.svg",
+      backImageUrl: null,
+      season: "S01",
+      publishedAt: new Date().toISOString(),
+      countsForMainAlbum: true,
+      metadata: {},
+      category: { id: "", code: "PLAYER_CARDS", name: "Del álbum", icon: "layers" },
+      rarity: {
+        id: "",
+        code: "RARE",
+        name: "Seleccionada",
+        rankOrder: 3,
+        colorHex: "#FF2E4C",
+        effectStyle: "none",
+      },
+    };
+    return [synthetic, ...catalogCards];
+  }, [catalogCards, initialRequestedCardId, initialRequestedCardName]);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -238,7 +277,7 @@ export function TradesClient({
                     onChange={(e) => setRequestedCardId(e.target.value)}
                     className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
                   >
-                    {catalogCards.map((card) => (
+                    {requestableCatalogCards.map((card) => (
                       <option key={card.id} value={card.id}>
                         {card.name} ({card.rarity.name} · {card.category.name})
                       </option>

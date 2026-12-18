@@ -37,8 +37,12 @@ async function loadTradesData(userId: string): Promise<TradesLoadResult> {
   }
 }
 
-export default async function TradesPage() {
-  const auth = await requirePageAuth("/trades");
+export default async function TradesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ to?: string; want?: string; wantName?: string }>;
+}) {
+  const [auth, sp] = await Promise.all([requirePageAuth("/trades"), searchParams]);
   const result = await loadTradesData(auth.user.id);
 
   if (result.status === "unavailable") {
@@ -59,6 +63,9 @@ export default async function TradesPage() {
         initialTrades={result.trades}
         ownedCards={result.ownedCards}
         catalogCards={result.catalogCards}
+        initialRecipient={sp.to?.trim() || undefined}
+        initialRequestedCardId={sp.want?.trim() || undefined}
+        initialRequestedCardName={sp.wantName?.trim() || undefined}
       />
     </div>
   );

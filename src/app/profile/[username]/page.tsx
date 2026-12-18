@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ArrowLeftRight,
   Award,
   Calendar,
   CheckCircle2,
@@ -23,11 +24,19 @@ import { ForbiddenError, NotFoundError } from "@/lib/http/errors";
 import type { UserAchievementDto } from "@/modules/achievements/domain/types";
 import { listUserAchievements } from "@/modules/achievements/infrastructure/achievements.repository";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
+import type { InventoryCardEntry } from "@/modules/inventory/domain/types";
+import { inventoryRepository } from "@/modules/inventory/infrastructure/inventory.repository";
 import { getVisibleProfileByUsername } from "@/modules/users/application/profile.service";
 import type { PublicProfileDto } from "@/modules/users/domain/profile";
+import { PublicAlbumBrowserClient } from "@/modules/users/presentation/public-album-browser-client";
 
 type ProfileLoadResult =
-  | { status: "ok"; profile: PublicProfileDto; achievements: UserAchievementDto[] }
+  | {
+      status: "ok";
+      profile: PublicProfileDto;
+      achievements: UserAchievementDto[];
+      ownedCards: InventoryCardEntry[];
+    }
   | { status: "private" }
   | { status: "not_found" }
   | { status: "unavailable" };
@@ -36,8 +45,11 @@ async function loadProfile(username: string): Promise<ProfileLoadResult> {
   const viewer = await getCurrentAuthContext();
   try {
     const profile = await getVisibleProfileByUsername(username, viewer);
-    const achievements = await listUserAchievements(profile.id);
-    return { status: "ok", profile, achievements };
+    const [achievements, ownedCards] = await Promise.all([
+      listUserAchievements(profile.id),
+      inventoryRepository.listOwnedCardsForUser(profile.id),
+    ]);
+    return { status: "ok", profile, achievements, ownedCards };
   } catch (error) {
     if (error instanceof ForbiddenError) {
       return { status: "private" };
@@ -103,7 +115,7 @@ export default async function PublicProfilePage({
     );
   }
 
-  const { profile, achievements } = result;
+  const { profile, achievements, ownedCards } = result;
   const unlockedAchievements = achievements.filter((a) => a.unlockedAt !== null);
 
   return (
@@ -158,7 +170,14 @@ export default async function PublicProfilePage({
                 Editar mi perfil
               </Link>
             </Button>
-          ) : null}
+          ) : (
+            <Button asChild variant="primary" size="sm">
+              <Link href={`/trades?to=${encodeURIComponent(profile.username)}`}>
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                Proponer intercambio
+              </Link>
+            </Button>
+          )}
         </TacticalPanelContent>
       </TacticalPanel>
 
@@ -182,6 +201,14 @@ export default async function PublicProfilePage({
           </TacticalPanel>
         ))}
       </div>
+
+      {/* Public Album & Tradeable Duplicates Browser */}
+      <PublicAlbumBrowserClient
+        ownerUsername={profile.username}
+        ownerDisplayName={profile.displayName}
+        isOwner={profile.isOwner}
+        entries={ownedCards}
+      />
 
       {/* Unlocked Achievements Showcase */}
       <TacticalPanel>

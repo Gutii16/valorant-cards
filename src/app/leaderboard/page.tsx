@@ -223,7 +223,7 @@ export default async function LeaderboardPage({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-5 text-xs">
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
                     <span className="hidden font-mono text-slate-400 sm:inline">
                       {entry.uniqueCardsCount} únicas · {entry.legendaryCardsCount} leg. ·{" "}
                       {entry.albumCompletionPct}%
@@ -231,6 +231,14 @@ export default async function LeaderboardPage({
                     <span className="rounded bg-crimson-500/15 px-3 py-1 font-mono font-bold text-crimson-200 ring-1 ring-crimson-500/35">
                       {currentMeta.formatValue(entry)}
                     </span>
+                    {entry.isProfilePublic ? (
+                      <Link
+                        href={`/profile/${entry.username}`}
+                        className="rounded-md border border-white/15 bg-graphite-800/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-crimson-500/50 hover:text-white"
+                      >
+                        Ver álbum →
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               ))}
