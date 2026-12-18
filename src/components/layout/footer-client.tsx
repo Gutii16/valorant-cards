@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ExternalLink, Heart } from "lucide-react";
+import { openCookieSettings } from "@/components/legal/cookie-consent";
 import { SocialLinksRow } from "@/components/shared/social-links";
 import type { CreatorCommunityConfig } from "@/lib/site-config";
 import { APP_VERSION } from "@/lib/version";
@@ -99,9 +100,22 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
             >
               Contacto
             </Link>
-            <Link href="/legal" className="transition-colors hover:text-white">
+            <Link href="/legal#aviso-legal" className="transition-colors hover:text-white">
               Aviso Legal
             </Link>
+            <Link href="/legal#privacidad" className="transition-colors hover:text-white">
+              Privacidad
+            </Link>
+            <Link href="/legal#cookies" className="transition-colors hover:text-white">
+              Cookies
+            </Link>
+            <button
+              type="button"
+              onClick={openCookieSettings}
+              className="transition-colors hover:text-white cursor-pointer"
+            >
+              Gestionar cookies
+            </button>
             <a
               href="https://linktr.ee/gutaardo16_"
               target="_blank"

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShieldAlert, Tv, Wrench } from "lucide-react";
+import { CookieConsentManager } from "@/components/legal/cookie-consent";
 import { Button } from "@/components/ui/button";
 import type { MaintenanceModeConfig } from "@/lib/site-config/maintenance";
 import { LivePresenceBar } from "./presence-bar";
@@ -106,6 +107,7 @@ export function LayoutShell({
       <main className="flex-1">{children}</main>
       <LivePresenceBar />
       {footer}
+      <CookieConsentManager />
     </>
   );
 }
