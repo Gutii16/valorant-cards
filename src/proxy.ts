@@ -9,7 +9,13 @@ const PROTECTED_PAGE_PREFIXES = [
   "/admin",
 ] as const;
 
+const STATIC_ASSET_EXT = /\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|css|js|map)$/i;
+
 function isProtectedPagePath(pathname: string): boolean {
+  // Never auth-gate static public assets (e.g. /packs/basic-pack.jpg, /packs/radiant-pack.svg)
+  if (STATIC_ASSET_EXT.test(pathname)) {
+    return false;
+  }
   // `/profile/[username]` is public (privacy controlled inside page); `/profile` exact is private dashboard
   if (pathname === "/profile") {
     return true;
