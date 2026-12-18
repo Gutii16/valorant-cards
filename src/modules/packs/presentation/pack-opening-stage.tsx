@@ -179,7 +179,12 @@ export function PackOpeningStage({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8">
+    <div
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8",
+        isBulkOpening ? "justify-start" : "justify-center",
+      )}
+    >
       {/* Legendary Shockwave Overlay */}
       <AnimatePresence>
         {legendaryFlash ? (
@@ -308,8 +313,13 @@ export function PackOpeningStage({
           </div>
         ) : (
           <>
-            {/* Stage B: Interactive Card-by-Card Reveal */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {/* Stage B: Interactive Card-by-Card Reveal (always centered, adapts from 1 pack to bulk) */}
+            <div
+              className={cn(
+                "flex flex-wrap items-center justify-center",
+                isBulkOpening ? "gap-3" : "gap-4 sm:gap-5",
+              )}
+            >
               {displayedItems.map((item, idx) => {
                 const isRevealed = revealedIndices.has(item.slotIndex);
                 const rarityStyle = RARITY_VISUALS[item.card.rarityCode];
@@ -337,6 +347,13 @@ export function PackOpeningStage({
                       stiffness: 260,
                       damping: 22,
                     }}
+                    className={cn(
+                      isBulkOpening
+                        ? "w-[calc(50%-0.5rem)] sm:w-[180px] lg:w-[196px]"
+                        : opening.items.length <= 3
+                          ? "w-[calc(50%-0.5rem)] sm:w-[225px] lg:w-[250px]"
+                          : "w-[calc(50%-0.5rem)] sm:w-[195px] lg:w-[205px]",
+                    )}
                   >
                     {!isRevealed ? (
                       <motion.button
