@@ -28,7 +28,7 @@ export async function Footer() {
                 © 2026 @gutaardo16_ · {APP_RELEASE_STAGE}
               </span>
             </div>
-            <SocialLinksRow config={creatorConfig} iconsOnly includeDiscord />
+            <SocialLinksRow config={creatorConfig} iconsOnly />
           </div>
 
           <nav
