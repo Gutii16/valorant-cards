@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { Eye, MousePointerClick, Tv } from "lucide-react";
+import { Eye, Tv } from "lucide-react";
 import type { LivePresenceStatsDto } from "@/app/api/v1/presence/heartbeat/route";
 
 const VISITOR_STORAGE_KEY = "vc_gtd_visitor_id";
@@ -22,17 +22,7 @@ function getOrCreateVisitorId(): string {
 export function LivePresenceBar() {
   const pathname = usePathname();
   const [stats, setStats] = React.useState<LivePresenceStatsDto | null>(null);
-  const clicksRef = React.useRef(0);
   const lastPathRef = React.useRef<string | null>(null);
-
-  // Track user clicks smoothly in memory (flushed on heartbeat every 40s)
-  React.useEffect(() => {
-    const onClick = () => {
-      clicksRef.current = Math.min(200, clicksRef.current + 1);
-    };
-    window.addEventListener("click", onClick, { passive: true });
-    return () => window.removeEventListener("click", onClick);
-  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -40,8 +30,6 @@ export function LivePresenceBar() {
 
     async function sendHeartbeat(isPageView: boolean) {
       if (document.visibilityState === "hidden" && !isPageView) return;
-      const clicksDelta = clicksRef.current;
-      clicksRef.current = 0;
 
       try {
         const res = await fetch("/api/v1/presence/heartbeat", {
@@ -51,7 +39,6 @@ export function LivePresenceBar() {
             visitorId,
             path: pathname || "/",
             isPageView,
-            clicksDelta,
           }),
         });
         if (!res.ok || cancelled) return;
@@ -108,18 +95,14 @@ export function LivePresenceBar() {
           </span>
         </div>
 
-        {stats.isAdmin && stats.totalPageViews !== null && stats.totalClicks !== null ? (
-          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+        {stats.isAdmin && stats.totalPageViews !== null ? (
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
             <span className="rounded bg-crimson-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-crimson-300 ring-1 ring-crimson-500/35">
               Solo Admin
             </span>
             <span className="inline-flex items-center gap-1 text-slate-300">
               <Eye className="h-3 w-3 text-sky-400" />
               {stats.totalPageViews.toLocaleString("es-ES")} visitas
-            </span>
-            <span className="inline-flex items-center gap-1 text-slate-300">
-              <MousePointerClick className="h-3 w-3 text-crimson-400" />
-              {stats.totalClicks.toLocaleString("es-ES")} clics
             </span>
           </div>
         ) : null}

@@ -13,7 +13,6 @@ const heartbeatSchema = z.object({
   visitorId: z.string().trim().min(8).max(64),
   path: z.string().trim().min(1).max(120).default("/"),
   isPageView: z.boolean().default(false),
-  clicksDelta: z.number().int().min(0).max(200).default(0),
 });
 
 export interface LivePresenceStatsDto {
@@ -22,7 +21,6 @@ export interface LivePresenceStatsDto {
   onlineTwitchUsers: string[];
   isAdmin: boolean;
   totalPageViews: number | null;
-  totalClicks: number | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -59,16 +57,6 @@ export async function POST(request: NextRequest) {
       `);
     }
 
-    if (body.clicksDelta > 0) {
-      await db.execute(sql`
-        INSERT INTO public.site_metrics (key, value_bigint, updated_at)
-        VALUES ('total_clicks', ${body.clicksDelta}, NOW())
-        ON CONFLICT (key) DO UPDATE
-        SET value_bigint = public.site_metrics.value_bigint + ${body.clicksDelta},
-            updated_at = NOW()
-      `);
-    }
-
     // Periodically prune stale sessions older than 10 minutes
     await db.execute(sql`
       DELETE FROM public.site_presence WHERE last_seen_at < NOW() - INTERVAL '10 minutes'
@@ -89,21 +77,20 @@ export async function POST(request: NextRequest) {
       `),
       isAdmin
         ? db.execute<{ key: string; value_bigint: string | number }>(sql`
-            SELECT key, value_bigint FROM public.site_metrics WHERE key IN ('total_page_views', 'total_clicks')
+            SELECT key, value_bigint FROM public.site_metrics WHERE key = 'total_page_views'
           `)
         : Promise.resolve([]),
     ]);
 
     const pRow = presenceRows[0];
-    const metricsMap = new Map(metricRows.map((r) => [r.key, Number(r.value_bigint ?? 0)]));
+    const totalPageViews = Number(metricRows[0]?.value_bigint ?? 0);
 
     const data: LivePresenceStatsDto = {
       onlineTotal: Math.max(1, pRow?.online_total ?? 1),
       onlineTwitchCount: pRow?.online_twitch ?? 0,
       onlineTwitchUsers: (pRow?.twitch_names ?? []).slice(0, 6),
       isAdmin,
-      totalPageViews: isAdmin ? (metricsMap.get("total_page_views") ?? 0) : null,
-      totalClicks: isAdmin ? (metricsMap.get("total_clicks") ?? 0) : null,
+      totalPageViews: isAdmin ? totalPageViews : null,
     };
 
     return apiOk(data, { requestId: getRequestId(request) });
