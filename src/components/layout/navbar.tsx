@@ -50,6 +50,9 @@ const NAV_ITEMS = [
   { href: "/inventory", label: "Inventario", icon: Shield },
   { href: "/trades", label: "Intercambios", icon: ArrowLeftRight },
   { href: "/leaderboard", label: "Ranking", icon: Trophy },
+] as const;
+
+const MOBILE_EXTRA_ITEMS = [
   { href: "/events", label: "Eventos", icon: CalendarClock },
   { href: "/contact", label: "Contacto", icon: Mail },
 ] as const;
@@ -99,25 +102,25 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-3">
-          <div className="tactical-clip flex h-10 w-10 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
-            <span className="font-display text-sm font-black tracking-tighter text-white">VC</span>
-            <span className="mt-0.5 rounded-xs bg-obsidian/80 px-1 py-[1px] font-mono text-[8px] font-extrabold tracking-[0.14em] text-crimson-300">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5">
+          <div className="tactical-clip flex h-9 w-9 shrink-0 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
+            <span className="font-display text-xs font-black tracking-tighter text-white">VC</span>
+            <span className="mt-0.5 rounded-xs bg-obsidian/80 px-1 py-[1px] font-mono text-[7px] font-extrabold tracking-[0.12em] text-crimson-300">
               GTD
             </span>
           </div>
-          <div className="flex flex-col leading-none">
-            <span className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">
+          <div className="flex flex-col leading-none lg:hidden xl:flex">
+            <span className="whitespace-nowrap font-display text-xs font-bold uppercase tracking-[0.14em] text-white">
               {publicEnv.NEXT_PUBLIC_APP_NAME}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-crimson-400">
+            <span className="mt-0.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.18em] text-crimson-400">
               GUTACREW · @GUTAARDO16_
             </span>
           </div>
         </Link>
 
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Navegación principal" className="hidden min-w-0 items-center gap-0.5 lg:flex">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -126,22 +129,22 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors",
+                  "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors",
                   active
                     ? "bg-crimson-500/15 text-crimson-300 ring-1 ring-crimson-500/35"
                     : "text-slate-300 hover:bg-white/5 hover:text-white",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {user ? (
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
               <Link
                 href="/packs"
                 title={
@@ -150,43 +153,48 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                     : "Tiempo restante para tu próximo pack gratis"
                 }
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors",
+                  "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1.5 font-mono text-[11px] font-bold transition-colors",
                   freePackRemainingSec === 0
                     ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
                     : "border-white/15 bg-white/5 text-slate-300 hover:border-white/30 hover:text-white",
                 )}
               >
-                <Clock className="h-3.5 w-3.5" />
-                {freePackRemainingSec === 0 ? "¡Pack listo!" : formatShortTimer(freePackRemainingSec)}
+                <Clock className="h-3 w-3 shrink-0" />
+                {freePackRemainingSec === 0 ? "Pack listo" : formatShortTimer(freePackRemainingSec)}
               </Link>
 
               <div
                 title="Saldo de Gutocoins"
-                className="flex items-center gap-1.5 rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-crimson-200"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2 py-1.5 font-mono text-[11px] font-bold text-crimson-200"
               >
-                <Coins className="h-3.5 w-3.5 text-crimson-400" />
+                <Coins className="h-3 w-3 shrink-0 text-crimson-400" />
                 {user.walletBalance.toLocaleString("es-ES")}
               </div>
 
               {user.isAdmin ? (
-                <Button asChild size="sm" variant="secondary">
-                  <Link href="/admin">
+                <Button asChild size="sm" variant="secondary" className="h-8 shrink-0 px-2 text-[11px]">
+                  <Link href="/admin" title="Panel de Administración">
                     <ShieldAlert className="h-3.5 w-3.5 text-crimson-400" />
-                    Admin
+                    <span className="hidden 2xl:inline">Admin</span>
                   </Link>
                 </Button>
               ) : null}
 
-              <Button asChild size="sm" variant="ghost" className="border border-white/10 pl-1.5">
-                <Link href="/profile">
+              <Button
+                asChild
+                size="sm"
+                variant="ghost"
+                className="h-8 shrink-0 border border-white/10 px-1.5 text-[11px]"
+              >
+                <Link href="/profile" title={`Mi perfil (${user.displayName})`}>
                   <TwitchAvatar
                     avatarUrl={user.avatarUrl}
                     displayName={user.displayName}
                     size="xs"
                     className="rounded-md"
                   />
-                  <span className="max-w-[110px] truncate">{user.displayName}</span>
-                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                  <span className="hidden max-w-[85px] truncate xl:inline">{user.displayName}</span>
+                  <span className="rounded bg-white/10 px-1 py-0.5 font-mono text-[10px] text-slate-300">
                     N{user.level}
                   </span>
                 </Link>
@@ -194,13 +202,16 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
 
               <Button
                 type="button"
-                size="icon"
+                size="sm"
                 variant="ghost"
                 aria-label="Cerrar sesión"
+                title="Cerrar sesión"
                 disabled={loggingOut}
                 onClick={handleLogout}
+                className="h-8 shrink-0 border border-white/10 px-2 text-slate-300 hover:border-crimson-500/50 hover:bg-crimson-500/15 hover:text-crimson-200"
               >
-                <LogOut className="h-4 w-4 text-slate-400 hover:text-white" />
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden 2xl:inline text-[11px]">Salir</span>
               </Button>
             </div>
           ) : (
@@ -236,7 +247,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
             className="overflow-hidden border-t border-white/10 bg-graphite-950/95 lg:hidden"
           >
             <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
-              {NAV_ITEMS.map((item) => {
+              {[...NAV_ITEMS, ...MOBILE_EXTRA_ITEMS].map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
