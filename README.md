@@ -8,27 +8,34 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 
 ## Funcionalidades Principales
 
-- **Autenticación Twitch OAuth 2.0 + PKCE (`S256`)**: Identificación canónica por `twitch_id`, sesiones opacas en PostgreSQL con cookies `HttpOnly/Secure/SameSite`, gestión y revocación de sesiones, RBAC server-side (`USER` / `ADMIN`) y eliminación definitiva de cuenta (GDPR) desde `/profile` o `/admin`.
-- **Catálogo HD de 461 Cartas y 7 Colecciones (`/collection`, `/collection/[id]`, `/album`)**:
-  - 9 categorías (`AGENTS`, `WEAPONS`, `WEAPON_SKINS`, `MAPS`, `PLAYER_CARDS`, `SPRAYS`, `GUN_BUDDIES`, `RANKS`, `SPECIAL`) en español (`es-ES`).
-  - Vitrina táctica HD dedicada para `GUN_BUDDIES` (render nativo 1:1 sin reescalado borroso) y portada 3D propia para la colección de Amuletos.
+- **Autenticación Twitch OAuth 2.0 + PKCE (`S256`)**: Identificación canónica por `twitch_id`, sesiones opacas en PostgreSQL con cookies `HttpOnly/Secure/SameSite`, perfil editable (avatar y nickname bloqueados a Twitch, con filtro de palabrotas), RBAC server-side (`USER` / `ADMIN`) y eliminación definitiva de cuenta (GDPR) desde `/profile` o `/admin`.
+- **Catálogo Completo de 4.897 Cartas HD y 10 Colecciones (`/collection`, `/collection/[id]`, `/album`)**:
+  - 11 categorías (`AGENTS`, `WEAPONS`, `WEAPON_SKINS`, `MAPS`, `PLAYER_CARDS`, `SPRAYS`, `GUN_BUDDIES`, `RANKS`, `TITLES`, `FLEX`, `SPECIAL`) en español (`es-ES`).
+  - Precios oficiales de VALORANT visibles en cada carta (**VP** para skins de armas, **Kingdom Credits (KC)** para tarjetas, grafitis, amuletos, títulos y flex, y etiqueta **No obtenible** para cosméticos exclusivos).
+  - Rarezas clasificadas por precio VP, exclusividad y época de lanzamiento (Exclusivas/No obtenibles, Ultra y Exclusivas de pago 2.175–4.350 VP → Legendarias; Prémium 1.775 VP → Épicas; Lujo 1.275 VP → Poco Comunes; Selecta 875 VP y Pase de Batalla → Comunes).
+  - Colección `Edición Radiante — Especiales GutaCrew` reservada (`0` cartas) para futuras cartas originales inventadas de la comunidad.
   - Álbum interactivo con siluetas para cartas bloqueadas, filtros, búsqueda, ordenación, paginación y modal de inspección con volteo anverso/reverso.
-- **Sobres 3D, RNG Criptográfico, Pity y Economía (`/packs`, `/inventory`)**:
-  - 5 sobres con portadas 3D metalizadas propias (`BASIC_PACK`, `PREMIUM_PACK`, `SPECIAL_PACK`, `LEGENDARY_PACK`, `EVENT_PACK`) y probabilidades verificadas en servidor (`10000` bps = `100%`).
+- **6 Sobres Progresivos, Lotes con Descuento, RNG Criptográfico, Pity y Economía (`/packs`, `/inventory`)**:
+  - 6 sobres con portadas propias y probabilidades estrictamente crecientes según su coste en Gutocoins:
+    - `BASIC_PACK` (100 GC, 3 cartas · 2% Legendaria) — gratis cada 15 min + lotes x5 (-10%) y x10 (-20% = 800 GC).
+    - `PREMIUM_PACK` (220 GC, 5 cartas · 4% Legendaria / 12% Épica).
+    - `SPECIAL_PACK` (380 GC, 5 cartas · 7% Legendaria / 16% Épica · 1 Rara+ garantizada · gratis con 500+ Bits).
+    - `EVENT_PACK` (500 GC, 5 cartas · 10% Legendaria / 20% Épica · 1 Rara+ garantizada).
+    - `LEGENDARY_PACK` (750 GC, 5 cartas · 17% Legendaria / 28% Épica · 1 Épica+ garantizada).
+    - `RADIANT_PACK` (1.500 GC, 5 cartas · 30% Legendaria / 35% Épica · 1 Épica+ garantizada).
   - **Pack de Bienvenida**: `500 Gutocoins + 1 Sobre Normal Gratis` al registrarse.
-  - **Sobre Gratis cada 15 minutos**: compartido y sincronizado entre la web (`/packs`) y **`!pack`** en el chat de Twitch.
-  - **Protección Pity Legendaria**: Soft Pity desde el sobre 10 (+5% por sobre) y **Legendaria 100% garantizada** en el sobre 15.
-  - **Reciclaje de Duplicados**: convierte copias sobrantes en Gutocoins (`10 / 25 / 50 / 120 / 300 GC` según rareza) sin tocar nunca la última copia del álbum ni cartas bloqueadas en intercambios.
-  - **Ledger inmutable** de Gutocoins e inventario, aperturas atómicas e idempotentes con `node:crypto.randomInt` y animaciones Framer Motion.
+  - **Temporizador en vivo** del sobre gratis cada 15 minutos en la barra superior y en `/packs`.
+  - **Protección Pity Legendaria**: probabilidad progresiva desde el sobre 10 hasta **67%** en el sobre 15.
+  - **Reciclaje de Duplicados**: convierte copias sobrantes en Gutocoins (`10 / 25 / 50 / 120 / 300 GC`) sin tocar la última copia ni cartas bloqueadas en intercambios.
 - **Bot Autónomo de Twitch (`twitch-bot/`)**:
-  - Zero-dependency (Node.js 22+) para cuenta bot dedicada con insignia de Moderador.
-  - Comandos `!pack`, `!album`, `!top`, `!ayuda` y recompensas automáticas por **Suscripción (2 sobres a elegir)** y **500+ Bits (1 Sobre Especial gratis)**.
-- **Overlay OBS en Tiempo Real (`/overlay`)**:
-  - Fuente de navegador transparente protegida por token secreto rotativo (configurable en `/admin → Configuración`) que lanza alertas animadas con sonido al abrir cartas **Épicas** o **Legendarias**.
-- **Intercambios P2P y Gamificación (`/trades`, `/leaderboard`, `/events`)**:
-  - Escrow (`locked_quantity`) anti-deadlock, estados `PENDING/ACCEPTED/REJECTED/CANCELLED/EXPIRED`, 5 rankings comunitarios, motor automático de logros y eventos temporales.
-- **Panel de Administración (`/admin`) y Analíticas**:
-  - Dashboard KPIs, CRUD + soft delete de cartas, subida segura de imágenes (validación de magic bytes) a Supabase Storage, editor de rarezas y sobres, ajustes económicos, configuración de redes/PayPal/OBS, eliminación de perfiles, `audit_logs` inmutables y **Vercel Web Analytics**.
+  - Zero-dependency (Node.js 22+) con lanzador de 1 clic en Windows (`twitch-bot/iniciar-bot.bat`).
+  - Comandos `!pack`, `!album`, `!top`, `!ayuda`, recompensas por **Suscripción (2 sobres a elegir)**, **500+ Bits (1 Sobre Especial)** y **+25 GC cada 30 min viendo el directo**.
+- **Overlay OBS en Tiempo Real (`/overlay`) y Webhook de Discord**:
+  - Fuente de navegador transparente protegida por token secreto rotativo (configurable en `/admin → Configuración`) para alertas con sonido al abrir cartas **Épicas** o **Legendarias**.
+  - Webhook opcional de Discord para anunciar automáticamente cada carta **Legendaria** obtenida.
+- **Presencia en Vivo y Panel de Administración (`/admin`)**:
+  - Contador de personas conectadas en tiempo real (visible para todos) + contador acumulado de **visitas y clics visible solo para ADMIN**.
+  - 27 logros de coleccionista (hasta 29.650 GC en recompensas), intercambios P2P con escrow, rankings comunitarios, CRUD completo en `/admin`, `audit_logs` inmutables y **Vercel Web Analytics**.
 
 ---
 
@@ -37,18 +44,18 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 ```text
 valorant-cards/
 ├── src/
-│   ├── app/                  # App Router: páginas SSR/RSC y Route Handlers /api/v1/*
-│   ├── components/           # UI reutilizable, layout, cartas HD (card-artwork.tsx) y estados
-│   ├── lib/                  # DB/Drizzle (Supavisor), env, seguridad (OAuth/CSRF/upload), site-config
+│   ├── app/                  # App Router: páginas SSR/RSC, favicon VC/GTD y Route Handlers /api/v1/*
+│   ├── components/           # UI reutilizable, layout, presencia en vivo, cartas HD y estados
+│   ├── lib/                  # DB/Drizzle (Supavisor), env, seguridad (OAuth/CSRF/profanity/upload), site-config
 │   └── modules/              # 13 dominios modulares (domain / application / infrastructure / presentation)
 ├── public/
-│   ├── packs/                # 5 portadas 3D metalizadas de sobres
-│   └── collections/          # Portada HD propia de Amuletos
-├── supabase/migrations/      # 12 migraciones SQL versionadas (0001–0012)
-├── twitch-bot/               # Bot autónomo de chat Twitch (IRC/TLS, zero-dependency + Dockerfile)
+│   ├── packs/                # 6 portadas propias de sobres (5 JPG 3D + radiant-pack.svg)
+│   └── collections/          # Portadas propias de Amuletos, Títulos y Especiales GutaCrew
+├── supabase/migrations/      # 20 migraciones SQL versionadas (0001–0020)
+├── twitch-bot/               # Bot autónomo de chat Twitch (IRC/TLS, iniciar-bot.bat + Dockerfile)
 ├── scripts/                  # db-migrate.ts, db-seed.ts, smoke-verify.mjs
-├── tests/                    # 10 suites unitarias (65 tests Vitest) + E2E Playwright
-└── docs/                     # Documentación técnica y guía de despliegue/bot
+├── tests/                    # 11 suites unitarias (72 tests Vitest) + E2E Playwright
+└── docs/                     # Documentación técnica, URLs y guía de control operativo
 ```
 
 ---
@@ -72,16 +79,17 @@ npm run dev
 | `npm run build` | Compila bundle standalone de producción |
 | `npm run lint` | Ejecuta ESLint |
 | `npm run typecheck` | Comprueba TypeScript en modo estricto (`tsc --noEmit`) |
-| `npm run test:unit` | Ejecuta las 10 suites unitarias en Vitest (65 tests) |
+| `npm run test:unit` | Ejecuta las 11 suites unitarias en Vitest (72 tests) |
 | `npm run test:e2e` | Ejecuta la suite end-to-end en Playwright |
 | `npm run qa` | Gate completo: `lint` + `typecheck` + `test:unit` + `build` |
-| `npm run db:migrate` | Aplica migraciones SQL pendientes (`0001`–`0012`) |
+| `npm run db:migrate` | Aplica migraciones SQL pendientes (`0001`–`0020`) |
 | `npm run db:seed` | Inserta datos base e iniciales (idempotente) |
 
 ---
 
-## Documentación Técnica
+## Documentación Técnica y Control Operativo
 
+- **[Panel de Control, Todas las URLs y Guía de Operación](./docs/CONTROL_PANEL_Y_URLS.md)** *(empieza por aquí)*
 - [Arquitectura](./docs/ARCHITECTURE.md)
 - [Base de Datos y Migraciones](./docs/DATABASE.md)
 - [Contratos API v1](./docs/API.md)
