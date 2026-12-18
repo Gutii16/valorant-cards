@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/security/profanity";
 import type { RarityCode } from "@/modules/cards/domain/rarities";
 import { TRADE_STATUSES, type TradeStatus } from "./state-machine";
 
@@ -22,7 +23,13 @@ export const createTradeSchema = z
       .array(tradeItemInputSchema)
       .min(1, "Debes solicitar al menos una carta")
       .max(10, "Máximo 10 cartas distintas por solicitud"),
-    note: z.string().trim().max(300).optional().default(""),
+    note: z
+      .string()
+      .trim()
+      .max(300)
+      .refine((v) => !containsProfanity(v), PROFANITY_ERROR_MESSAGE)
+      .optional()
+      .default(""),
   })
   .refine(
     (data) => new Set(data.offeredCards.map((c) => c.cardId)).size === data.offeredCards.length,

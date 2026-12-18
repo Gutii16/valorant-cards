@@ -10,6 +10,8 @@ export const CARD_CATEGORIES = [
   "GUN_BUDDIES",
   "RANKS",
   "SPECIAL",
+  "TITLES",
+  "FLEX",
 ] as const;
 
 export type CardCategoryCode = (typeof CARD_CATEGORIES)[number];

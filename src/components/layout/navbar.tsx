@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   BookOpen,
   CalendarClock,
+  Clock,
   Coins,
   Layers,
   LogOut,
@@ -31,6 +32,14 @@ export interface NavbarUser {
   level: number;
   walletBalance: number;
   isAdmin: boolean;
+  nextFreePackAt: string | null;
+}
+
+function formatShortTimer(seconds: number): string {
+  const safe = Math.max(0, Math.ceil(seconds));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 const NAV_ITEMS = [
@@ -48,7 +57,28 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
   const router = useRouter();
   const [openPath, setOpenPath] = React.useState<string | null>(null);
   const [loggingOut, setLoggingOut] = React.useState(false);
+  const [nowMs, setNowMs] = React.useState<number>(() => Date.now());
   const mobileOpen = openPath === pathname;
+
+  const nextFreePackAt = user?.nextFreePackAt ?? null;
+  React.useEffect(() => {
+    if (!nextFreePackAt) return;
+    const targetMs = Date.parse(nextFreePackAt);
+    if (Number.isNaN(targetMs) || targetMs <= Date.now()) return;
+    const id = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= targetMs) window.clearInterval(id);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [nextFreePackAt]);
+
+  const freePackRemainingSec = React.useMemo(() => {
+    if (!nextFreePackAt) return 0;
+    const targetMs = Date.parse(nextFreePackAt);
+    if (Number.isNaN(targetMs)) return 0;
+    return Math.max(0, Math.ceil((targetMs - nowMs) / 1000));
+  }, [nextFreePackAt, nowMs]);
 
   const toggleMobile = () => {
     setOpenPath((prev) => (prev === pathname ? null : pathname));
@@ -110,6 +140,24 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
         <div className="flex items-center gap-2">
           {user ? (
             <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                href="/packs"
+                title={
+                  freePackRemainingSec === 0
+                    ? "¡Tienes tu sobre gratis listo para abrir!"
+                    : "Tiempo restante para tu próximo sobre gratis"
+                }
+                className={cn(
+                  "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors",
+                  freePackRemainingSec === 0
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                    : "border-white/15 bg-white/5 text-slate-300 hover:border-white/30 hover:text-white",
+                )}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {freePackRemainingSec === 0 ? "¡Sobre listo!" : formatShortTimer(freePackRemainingSec)}
+              </Link>
+
               <div
                 title="Saldo de Gutocoins"
                 className="flex items-center gap-1.5 rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-crimson-200"

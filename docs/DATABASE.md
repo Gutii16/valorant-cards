@@ -30,3 +30,5 @@ Todas las migraciones son idempotentes y compatibles con **Supabase Cloud Postgr
 - `twitch_events` exige `UNIQUE (twitch_message_id)`.
 - El reciclaje de duplicados nunca permite reducir `quantity - locked_quantity` por debajo de `1` (la copia del álbum queda siempre protegida).
 - El borrado de usuario (`deleteUserProfileAtomically`) libera primero los bloqueos (`locked_quantity`) de las contrapartes en intercambios pendientes y registra `USER_DELETE` en `audit_logs`.
+- `site_presence` y `site_metrics` (migración `0019_presence_visits_titles_flex.sql`): contabilizan visitantes activos (ventana de 90s), usuarios conectados con Twitch, visitas acumuladas y clics totales con RLS habilitado.
+- Categorías completas del catálogo: `AGENTS`, `WEAPONS`, `WEAPON_SKINS`, `MAPS`, `PLAYER_CARDS`, `SPRAYS`, `GUN_BUDDIES`, `RANKS`, `TITLES`, `FLEX` y `SPECIAL`. Las cartas almacenan en `metadata` su precio oficial (`costVp`, `costKc`) y estado de disponibilidad (`unobtainable`).

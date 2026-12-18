@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
+import { LivePresenceBar } from "./presence-bar";
 
 export function LayoutShell({
   header,
@@ -39,6 +40,7 @@ export function LayoutShell({
     <>
       {header}
       <main className="flex-1">{children}</main>
+      <LivePresenceBar />
       {footer}
     </>
   );

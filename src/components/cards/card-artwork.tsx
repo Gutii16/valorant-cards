@@ -37,6 +37,36 @@ export function CardArtwork({
   const isFullBleed =
     categoryCode === "PLAYER_CARDS" || categoryCode === "MAPS" || categoryCode === "SPECIAL";
 
+  if (categoryCode === "TITLES") {
+    const cleanTitle = alt.replace(/^Título\s+/i, "").trim();
+    return (
+      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-graphite-900 via-obsidian to-obsidian p-4 text-center">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            background: `radial-gradient(circle at 50% 50%, ${rarityColorHex}, transparent 70%)`,
+          }}
+        />
+        <div className="relative z-10 flex w-full flex-col items-center gap-2 rounded-lg border border-white/15 bg-obsidian/90 px-3 py-4 shadow-inner">
+          <span className="font-mono text-[9px] font-bold uppercase tracking-[0.26em] text-slate-400">
+            TÍTULO DE JUGADOR
+          </span>
+          <div
+            className="h-[1px] w-14 opacity-70"
+            style={{ backgroundColor: rarityColorHex }}
+          />
+          <p className="line-clamp-3 font-display text-sm font-black uppercase tracking-[0.14em] text-white sm:text-base">
+            « {cleanTitle} »
+          </p>
+          <div
+            className="h-[1px] w-14 opacity-70"
+            style={{ backgroundColor: rarityColorHex }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (categoryCode === "GUN_BUDDIES") {
     const isLarge = variant === "modal" || variant === "overlay";
     return (

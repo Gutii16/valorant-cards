@@ -175,13 +175,15 @@ export function PackOpeningStage({
                 const categoryStyle = CATEGORY_VISUALS[item.card.categoryCode];
                 const CategoryIcon = categoryStyle.icon;
                 const hasCustomArtwork =
-                  Boolean(item.card.frontImageUrl) &&
-                  item.card.frontImageUrl !== "/placeholders/card-emblem.svg";
+                  item.card.categoryCode === "TITLES" ||
+                  (Boolean(item.card.frontImageUrl) &&
+                    item.card.frontImageUrl !== "/placeholders/card-emblem.svg");
                 const isFullBleedArtwork =
                   item.card.categoryCode === "PLAYER_CARDS" ||
                   item.card.categoryCode === "MAPS" ||
                   item.card.categoryCode === "SPECIAL" ||
-                  item.card.categoryCode === "GUN_BUDDIES";
+                  item.card.categoryCode === "GUN_BUDDIES" ||
+                  item.card.categoryCode === "TITLES";
 
                 return (
                   <motion.div

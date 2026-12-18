@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Copy, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { getCardCurrencyInfo } from "@/modules/cards/domain/pricing";
 import type { CardCatalogItem } from "@/modules/cards/domain/types";
 import { CardArtwork } from "./card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
@@ -73,12 +74,19 @@ export function CollectibleCard({
   }
 
   const hasCustomArtwork =
-    Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg";
+    card.category.code === "TITLES" ||
+    (Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg");
   const isFullBleedArtwork =
     card.category.code === "PLAYER_CARDS" ||
     card.category.code === "MAPS" ||
     card.category.code === "SPECIAL" ||
-    card.category.code === "GUN_BUDDIES";
+    card.category.code === "GUN_BUDDIES" ||
+    card.category.code === "TITLES";
+  const currencyInfo = getCardCurrencyInfo({
+    categoryCode: card.category.code,
+    rarityCode: card.rarity.code,
+    metadata: card.metadata,
+  });
 
   return (
     <motion.button
@@ -137,6 +145,22 @@ export function CollectibleCard({
             </span>
           </div>
         )}
+
+        {currencyInfo ? (
+          <div
+            title={currencyInfo.obtainability}
+            className={cn(
+              "absolute bottom-2 left-2 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ring-1 backdrop-blur-sm",
+              currencyInfo.currency === "VP"
+                ? "bg-crimson-950/90 text-crimson-200 ring-crimson-500/45"
+                : currencyInfo.currency === "KC"
+                  ? "bg-sky-950/90 text-sky-200 ring-sky-400/45"
+                  : "bg-amber-950/90 text-amber-200 ring-amber-400/50",
+            )}
+          >
+            {currencyInfo.label}
+          </div>
+        ) : null}
 
         {quantity > 0 ? (
           <div className="absolute right-2 bottom-2 flex items-center gap-1 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white ring-1 ring-white/15">

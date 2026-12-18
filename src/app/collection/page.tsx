@@ -99,7 +99,9 @@ export default async function CollectionsPage() {
                           col.slug === "arsenal-mapas-rangos" ||
                           col.slug === "tarjetas-de-agente" ||
                           col.slug === "pases-de-batalla" ||
-                          col.slug === "edicion-radiante-gutacrew"
+                          col.slug === "edicion-radiante-gutacrew" ||
+                          col.slug === "titulos-valorant" ||
+                          col.slug === "flex-valorant"
                             ? "object-cover object-center transition-transform duration-500 group-hover:scale-105"
                             : "object-contain p-3 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_8px_18px_rgba(0,0,0,0.75)]"
                         }

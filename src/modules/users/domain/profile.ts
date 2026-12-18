@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/security/profanity";
 import { isAdmin, type AuthContext } from "@/modules/auth/domain/types";
 
 export const VALORANT_AGENT_OPTIONS = [
@@ -45,7 +46,12 @@ export const VALORANT_ROLE_OPTIONS = [
 export const updateProfilePreferencesSchema = z
   .object({
     isProfilePublic: z.boolean().optional(),
-    bio: z.string().trim().max(300, "La biografía no puede superar los 300 caracteres").optional(),
+    bio: z
+      .string()
+      .trim()
+      .max(300, "La biografía no puede superar los 300 caracteres")
+      .refine((v) => !containsProfanity(v), PROFANITY_ERROR_MESSAGE)
+      .optional(),
     favoriteAgent: z
       .string()
       .trim()
@@ -60,6 +66,7 @@ export const updateProfilePreferencesSchema = z
       .string()
       .trim()
       .max(48, "El título de coleccionista no puede superar los 48 caracteres")
+      .refine((v) => !containsProfanity(v), PROFANITY_ERROR_MESSAGE)
       .optional(),
   })
   .refine(

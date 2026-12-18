@@ -6,6 +6,7 @@ import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-reac
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getCardCurrencyInfo } from "@/modules/cards/domain/pricing";
 import type { CollectionSlotItem } from "@/modules/collections/domain/types";
 import { CardArtwork } from "./card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "./card-visuals";
@@ -32,12 +33,19 @@ export function CardInspectModal({
   const CategoryIcon = categoryStyle.icon;
   const metadataEntries = Object.entries(card.metadata ?? {});
   const hasCustomArtwork =
-    Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg";
+    card.category.code === "TITLES" ||
+    (Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg");
   const isFullBleedArtwork =
     card.category.code === "PLAYER_CARDS" ||
     card.category.code === "MAPS" ||
     card.category.code === "SPECIAL" ||
-    card.category.code === "GUN_BUDDIES";
+    card.category.code === "GUN_BUDDIES" ||
+    card.category.code === "TITLES";
+  const currencyInfo = getCardCurrencyInfo({
+    categoryCode: card.category.code,
+    rarityCode: card.rarity.code,
+    metadata: card.metadata,
+  });
 
   return (
     <Dialog.Root open={Boolean(entry)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -197,6 +205,20 @@ export function CardInspectModal({
                     {new Date(card.publishedAt).toLocaleDateString("es-ES")} ({card.season})
                   </p>
                 </div>
+                {currencyInfo ? (
+                  <div className="col-span-2 rounded-md border border-white/10 bg-obsidian/65 p-3">
+                    <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                      Valor y Obtención en VALORANT
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm font-bold text-white">
+                      <span>{currencyInfo.label}</span>
+                      <span className="font-sans text-xs font-normal text-slate-400">
+                        · {currencyInfo.obtainability}
+                      </span>
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               {/* Ownership stats */}

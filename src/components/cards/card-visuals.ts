@@ -7,7 +7,9 @@ import {
   Shield,
   Sparkles,
   SprayCan,
+  Tag,
   UserCheck,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { CardCategoryCode, RarityCode } from "@/modules/cards/domain/rarities";
@@ -25,6 +27,8 @@ export const CATEGORY_VISUALS: Record<
   GUN_BUDDIES: { icon: Gem, shortLabel: "Buddy", accentClass: "text-purple-300" },
   RANKS: { icon: Shield, shortLabel: "Rango", accentClass: "text-rose-300" },
   SPECIAL: { icon: Crown, shortLabel: "Especial", accentClass: "text-crimson-300" },
+  TITLES: { icon: Tag, shortLabel: "Título", accentClass: "text-cyan-300" },
+  FLEX: { icon: Zap, shortLabel: "Flex", accentClass: "text-fuchsia-300" },
 };
 
 export const RARITY_VISUALS: Record<

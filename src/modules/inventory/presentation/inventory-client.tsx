@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Coins, Copy, History, Lock, PackageOpen, Recycle, Search, Shield } from "lucide-react";
+import { CATEGORY_VISUALS } from "@/components/cards/card-visuals";
 import { CollectibleCard } from "@/components/cards/collectible-card";
 
 const CardInspectModal = dynamic(
@@ -33,6 +34,14 @@ import {
   type InventoryMovementDto,
   type InventoryQuery,
 } from "@/modules/inventory/domain/types";
+
+const RARITY_LABELS_ES: Record<RarityCode, string> = {
+  COMMON: "Común",
+  UNCOMMON: "Poco Común",
+  RARE: "Rara",
+  EPIC: "Épica",
+  LEGENDARY: "Legendaria",
+};
 
 const MOVEMENT_LABELS: Record<string, string> = {
   PACK_OPEN: "Apertura de Sobre",
@@ -75,6 +84,7 @@ export function InventoryClient({
   const [duplicatesOnly, setDuplicatesOnly] = React.useState(false);
   const [sort, setSort] = React.useState<InventoryQuery["sort"]>("acquired_at");
   const [order, setOrder] = React.useState<InventoryQuery["order"]>("desc");
+  const [page, setPage] = React.useState(1);
   const [selected, setSelected] = React.useState<CollectionSlotItem | null>(null);
   const [recyclingKey, setRecyclingKey] = React.useState<string | null>(null);
   const [confirmAllAll, setConfirmAllAll] = React.useState(false);
@@ -150,10 +160,10 @@ export function InventoryClient({
         q: search || undefined,
         sort,
         order,
-        page: 1,
-        pageSize: 48,
+        page,
+        pageSize: 36,
       }),
-    [entries, category, rarity, duplicatesOnly, search, sort, order],
+    [entries, category, rarity, duplicatesOnly, search, sort, order, page],
   );
 
   return (
@@ -350,7 +360,10 @@ export function InventoryClient({
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Buscar en mi inventario..."
                 className="pl-9"
               />
@@ -359,13 +372,16 @@ export function InventoryClient({
             <select
               aria-label="Categoría"
               value={category}
-              onChange={(e) => setCategory(e.target.value as CardCategoryCode | "")}
+              onChange={(e) => {
+                setCategory(e.target.value as CardCategoryCode | "");
+                setPage(1);
+              }}
               className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white md:col-span-2"
             >
-              <option value="">Categorías</option>
+              <option value="">Todas las categorías</option>
               {CARD_CATEGORIES.map((code) => (
                 <option key={code} value={code}>
-                  {code}
+                  {CATEGORY_VISUALS[code].shortLabel}
                 </option>
               ))}
             </select>
@@ -373,13 +389,16 @@ export function InventoryClient({
             <select
               aria-label="Rareza"
               value={rarity}
-              onChange={(e) => setRarity(e.target.value as RarityCode | "")}
+              onChange={(e) => {
+                setRarity(e.target.value as RarityCode | "");
+                setPage(1);
+              }}
               className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white md:col-span-2"
             >
-              <option value="">Rarezas</option>
+              <option value="">Todas las rarezas</option>
               {RARITY_CODES.map((code) => (
                 <option key={code} value={code}>
-                  {code}
+                  {RARITY_LABELS_ES[code]}
                 </option>
               ))}
             </select>
@@ -410,7 +429,10 @@ export function InventoryClient({
                 type="button"
                 size="md"
                 variant={duplicatesOnly ? "primary" : "outline"}
-                onClick={() => setDuplicatesOnly((prev) => !prev)}
+                onClick={() => {
+                  setDuplicatesOnly((prev) => !prev);
+                  setPage(1);
+                }}
                 className="text-xs"
               >
                 Duplicados
@@ -486,6 +508,35 @@ export function InventoryClient({
               })}
             </div>
           )}
+
+          {result.pagination.totalPages > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-graphite-900/70 px-4 py-3 text-xs text-slate-300">
+              <span className="font-mono">
+                Mostrando página {result.pagination.page} de {result.pagination.totalPages} (
+                {result.pagination.total.toLocaleString("es-ES")} cartas)
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={result.pagination.page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={result.pagination.page >= result.pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(result.pagination.totalPages, p + 1))}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
