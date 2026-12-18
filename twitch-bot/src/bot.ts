@@ -35,10 +35,9 @@ const config = {
     return raw.startsWith("oauth:") ? raw : `oauth:${raw}`;
   })(),
   channel: requireEnv("TWITCH_CHANNEL").toLowerCase().replace(/^#/, "").replace(/^@/, ""),
-  apiBaseUrl: (process.env.VALORANT_CARDS_API_URL?.trim() || "https://valorantcards.com").replace(
-    /\/$/,
-    "",
-  ),
+  apiBaseUrl: (
+    process.env.VALORANT_CARDS_API_URL?.trim() || "https://gutacrew.valorantcards.com"
+  ).replace(/\/$/, ""),
   botApiKey: requireEnv("TWITCH_BOT_API_KEY"),
   healthPort: Number.parseInt(process.env.PORT ?? "8080", 10) || 8080,
 };
