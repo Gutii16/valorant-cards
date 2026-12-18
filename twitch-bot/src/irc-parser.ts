@@ -11,16 +11,20 @@ export interface ParsedIrcMessage {
   params: string[];
 }
 
+export type TwitchCommunityBadge = "FOLLOWER" | "SUBSCRIBER" | "VIP" | "MOD" | "BROADCASTER";
+
 export type BotActionEvent =
   | {
       kind: "command";
-      command: "pack" | "album" | "top" | "ayuda";
+      command: "pack" | "album" | "top" | "ayuda" | "regalar";
       args: string[];
       channel: string;
       messageId: string;
       twitchId: string;
       username: string;
       displayName: string;
+      communityBadge?: TwitchCommunityBadge;
+      isModOrBroadcaster?: boolean;
     }
   | {
       kind: "twitch_reward";
@@ -114,7 +118,7 @@ function extractLoginFromPrefix(prefix: string | null): string {
   return (bang === -1 ? prefix : prefix.slice(0, bang)).toLowerCase();
 }
 
-const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda"> = {
+const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda" | "regalar"> = {
   "!pack": "pack",
   "!sobre": "pack",
   "!album": "album",
@@ -125,8 +129,32 @@ const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda"> = {
   "!ranking": "top",
   "!valorant": "ayuda",
   "!ayuda": "ayuda",
+  "!comandos": "ayuda",
   "!vc": "ayuda",
+  "!regalar": "regalar",
+  "!gift": "regalar",
+  "!darsobre": "regalar",
 };
+
+function parseCommunityBadgeFromTags(badgesTag: string | undefined): {
+  communityBadge: TwitchCommunityBadge;
+  isModOrBroadcaster: boolean;
+} {
+  const badges = (badgesTag ?? "").toLowerCase();
+  if (badges.includes("broadcaster/")) {
+    return { communityBadge: "BROADCASTER", isModOrBroadcaster: true };
+  }
+  if (badges.includes("moderator/")) {
+    return { communityBadge: "MOD", isModOrBroadcaster: true };
+  }
+  if (badges.includes("vip/")) {
+    return { communityBadge: "VIP", isModOrBroadcaster: false };
+  }
+  if (badges.includes("subscriber/") || badges.includes("founder/")) {
+    return { communityBadge: "SUBSCRIBER", isModOrBroadcaster: false };
+  }
+  return { communityBadge: "FOLLOWER", isModOrBroadcaster: false };
+}
 
 /**
  * Extracts actionable bot events (commands, 500+ bits cheers, subs/resubs/subgifts)
@@ -171,6 +199,9 @@ export function extractBotEvents(
       const rawCmd = (parts[0] ?? "").toLowerCase();
       const canonical = COMMAND_ALIASES[rawCmd];
       if (canonical && twitchId) {
+        const { communityBadge, isModOrBroadcaster } = parseCommunityBadgeFromTags(
+          parsed.tags["badges"],
+        );
         events.push({
           kind: "command",
           command: canonical,
@@ -180,6 +211,8 @@ export function extractBotEvents(
           twitchId,
           username,
           displayName,
+          communityBadge,
+          isModOrBroadcaster,
         });
       }
     }

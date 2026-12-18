@@ -6,6 +6,9 @@ import { Footer } from "@/components/layout/footer";
 import { LayoutShell } from "@/components/layout/layout-shell";
 import { AppMotionProvider } from "@/components/providers/motion-provider";
 import { publicEnv } from "@/lib/env";
+import { getMaintenanceModeConfig } from "@/lib/site-config/maintenance";
+import { getCurrentAuthContext } from "@/modules/auth/application/guards";
+import { isAdmin } from "@/modules/auth/domain/types";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,12 +35,23 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const [maintenance, auth] = await Promise.all([
+    getMaintenanceModeConfig(),
+    getCurrentAuthContext().catch(() => null),
+  ]);
+  const isAdminUser = Boolean(auth && isAdmin(auth.user));
+
   return (
     <html lang="es" className="dark">
       <body className="flex min-h-screen flex-col">
         <AppMotionProvider>
-          <LayoutShell header={<SiteHeader />} footer={<Footer />}>
+          <LayoutShell
+            header={<SiteHeader />}
+            footer={<Footer />}
+            maintenance={maintenance}
+            isAdminUser={isAdminUser}
+          >
             {children}
           </LayoutShell>
         </AppMotionProvider>

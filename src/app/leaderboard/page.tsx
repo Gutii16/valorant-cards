@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Award, Crown, Database, Layers, Percent, Sparkles, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
+import { CommunityRoleBadge } from "@/components/users/community-badge";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
 import { getLeaderboardService } from "@/modules/leaderboard/application/leaderboard.service";
@@ -161,18 +162,21 @@ export default async function LeaderboardPage({
                         {entry.displayName.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        {entry.isProfilePublic ? (
-                          <Link
-                            href={`/profile/${entry.username}`}
-                            className="block truncate font-display text-lg font-bold uppercase text-white hover:text-crimson-300"
-                          >
-                            {entry.displayName}
-                          </Link>
-                        ) : (
-                          <p className="truncate font-display text-lg font-bold uppercase text-white">
-                            {entry.displayName}
-                          </p>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {entry.isProfilePublic ? (
+                            <Link
+                              href={`/profile/${entry.username}`}
+                              className="block truncate font-display text-lg font-bold uppercase text-white hover:text-crimson-300"
+                            >
+                              {entry.displayName}
+                            </Link>
+                          ) : (
+                            <p className="truncate font-display text-lg font-bold uppercase text-white">
+                              {entry.displayName}
+                            </p>
+                          )}
+                          <CommunityRoleBadge badge={entry.communityBadge} compact />
+                        </div>
                         <p className="font-mono text-xs text-slate-400">
                           Nivel {entry.level} · {entry.albumCompletionPct}% álbum
                         </p>
@@ -200,16 +204,19 @@ export default async function LeaderboardPage({
                       {entry.displayName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      {entry.isProfilePublic ? (
-                        <Link
-                          href={`/profile/${entry.username}`}
-                          className="font-semibold text-white hover:text-crimson-300"
-                        >
-                          {entry.displayName}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-white">{entry.displayName}</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {entry.isProfilePublic ? (
+                          <Link
+                            href={`/profile/${entry.username}`}
+                            className="font-semibold text-white hover:text-crimson-300"
+                          >
+                            {entry.displayName}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-white">{entry.displayName}</span>
+                        )}
+                        <CommunityRoleBadge badge={entry.communityBadge} compact />
+                      </div>
                       <p className="font-mono text-[11px] text-slate-500">
                         @{entry.username} · N{entry.level}
                       </p>

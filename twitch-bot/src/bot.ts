@@ -203,8 +203,40 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis cada 15m) · !album (progreso y saldo) · !top (ranking) | Ver el directo = +25 GC cada 30m · Subs = 2 sobres · 500 Bits = 1 Sobre Especial → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (sobre gratis c/15m) · !album (progreso y saldo) · !top (ranking) · !ayuda | ⏱️ Cada !pack tarda ~2–4s en abrirse, evita hacer spam para no saturar el bot | Directo = +25 GC/30m · Subs = 2 sobres · 500 Bits = 1 Especial → ${cleanHost}`,
     );
+    return;
+  }
+
+  if (event.command === "regalar") {
+    if (!event.isModOrBroadcaster) {
+      sendChat(event.channel, `@${event.displayName} Solo @${config.channel} y moderadores pueden usar !regalar.`);
+      return;
+    }
+    const targetRaw = event.args[0]?.trim() ?? "";
+    const qtyRaw = Number.parseInt(event.args[1] ?? "1", 10);
+    const packAlias = event.args[2]?.trim() || "basico";
+    if (!targetRaw) {
+      sendChat(
+        event.channel,
+        `@${event.displayName} Uso: !regalar @usuario <cantidad> [basico|premium|especial|evento|legendario|radiante|elegir]`,
+      );
+      return;
+    }
+    const res = await callPlatformApi<{ chatMessage: string }>("/api/v1/bot/packs/grant", {
+      method: "POST",
+      body: {
+        targetUsername: targetRaw,
+        quantity: Number.isFinite(qtyRaw) ? Math.max(1, Math.min(20, qtyRaw)) : 1,
+        packAlias,
+        giftedBy: event.displayName,
+      },
+    });
+    if (res.data?.chatMessage) {
+      sendChat(event.channel, res.data.chatMessage);
+    } else if (res.error?.message) {
+      sendChat(event.channel, `@${event.displayName} ${res.error.message}`);
+    }
     return;
   }
 
@@ -241,6 +273,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
         username: event.username,
         displayName: event.displayName,
         packCode: packArg || undefined,
+        communityBadge: event.communityBadge,
         messageId: idemKey,
       },
     });

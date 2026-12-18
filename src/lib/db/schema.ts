@@ -24,6 +24,7 @@ export const users = pgTable("users", {
   favoriteAgent: text("favorite_agent").notNull().default(""),
   favoriteRole: text("favorite_role").notNull().default(""),
   collectorTitle: text("collector_title").notNull().default(""),
+  communityBadge: text("community_badge").notNull().default("FOLLOWER"),
   isProfilePublic: boolean("is_profile_public").notNull().default(true),
   level: integer("level").notNull().default(1),
   xp: bigint("xp", { mode: "number" }).notNull().default(0),

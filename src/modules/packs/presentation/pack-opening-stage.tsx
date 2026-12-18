@@ -4,7 +4,8 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownWideNarrow, BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, Coins, Crown, Eye, Recycle, Sparkles, X } from "lucide-react";
+import { RECYCLE_VALUE_BY_RARITY } from "@/modules/inventory/domain/types";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
 import { Badge } from "@/components/ui/badge";
@@ -43,8 +44,88 @@ export function PackOpeningStage({
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
+  const [recyclingBatch, setRecyclingBatch] = React.useState(false);
+  const [recycledSummary, setRecycledSummary] = React.useState<{
+    cardsRecycled: number;
+    coinsEarned: number;
+    balanceAfter: number;
+  } | null>(null);
 
   const isBulkOpening = opening.items.length > 5;
+
+  const recyclableByCard = React.useMemo(() => {
+    const map = new Map<string, { qty: number; unitCoins: number }>();
+    for (const item of opening.items) {
+      if (!item.wasNewDiscovery) {
+        const unit = RECYCLE_VALUE_BY_RARITY[item.card.rarityCode] ?? 10;
+        const prev = map.get(item.card.id);
+        map.set(item.card.id, { qty: (prev?.qty ?? 0) + 1, unitCoins: unit });
+      }
+    }
+    return map;
+  }, [opening.items]);
+
+  const totalRecyclableCount = Array.from(recyclableByCard.values()).reduce(
+    (sum, v) => sum + v.qty,
+    0,
+  );
+  const totalRecyclableCoins = Array.from(recyclableByCard.values()).reduce(
+    (sum, v) => sum + v.qty * v.unitCoins,
+    0,
+  );
+
+  function revealLowRaritiesOnly() {
+    setRevealedIndices((prev) => {
+      const next = new Set(prev);
+      for (const item of opening.items) {
+        if (item.card.rarityCode === "COMMON" || item.card.rarityCode === "UNCOMMON") {
+          next.add(item.slotIndex);
+        }
+      }
+      return next;
+    });
+  }
+
+  async function handleRecycleOpenedDuplicates() {
+    if (recyclingBatch || recycledSummary || totalRecyclableCount === 0) return;
+    setRecyclingBatch(true);
+    try {
+      let cardsRecycled = 0;
+      let coinsEarned = 0;
+      let latestBalance = opening.balanceAfter;
+
+      for (const [cardId, info] of recyclableByCard.entries()) {
+        const res = await fetch("/api/v1/inventory/recycle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "single",
+            cardId,
+            quantity: info.qty,
+          }),
+        });
+        if (!res.ok) continue;
+        const json = (await res.json()) as {
+          data?: { cardsRecycled: number; coinsEarned: number; balanceAfter: number };
+        };
+        if (json.data) {
+          cardsRecycled += json.data.cardsRecycled;
+          coinsEarned += json.data.coinsEarned;
+          latestBalance = json.data.balanceAfter;
+        }
+      }
+
+      if (cardsRecycled > 0) {
+        setRecycledSummary({
+          cardsRecycled,
+          coinsEarned,
+          balanceAfter: latestBalance,
+        });
+      }
+    } finally {
+      setRecyclingBatch(false);
+    }
+  }
 
   const displayedItems = React.useMemo(() => {
     if (!sortBestFirst) return opening.items;
@@ -136,6 +217,18 @@ export function PackOpeningStage({
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {stage === "reveal" && isBulkOpening && !allRevealed ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={revealLowRaritiesOnly}
+                title="Revela Comunes y Poco Comunes al instante y deja boca abajo solo Raras, Épicas y Legendarias"
+              >
+                <Sparkles className="h-4 w-4 text-amber-300" />
+                Solo Highlights (Raras+)
+              </Button>
+            ) : null}
             {stage === "reveal" && isBulkOpening ? (
               <Button
                 type="button"
@@ -383,7 +476,7 @@ export function PackOpeningStage({
                     </p>
                     <p className="flex items-center gap-1 font-mono text-lg font-bold text-crimson-200">
                       <Coins className="h-4 w-4 text-crimson-400" />
-                      {opening.balanceAfter.toLocaleString("es-ES")} GC
+                      {(recycledSummary?.balanceAfter ?? opening.balanceAfter).toLocaleString("es-ES")} GC
                     </p>
                   </div>
                   {legendaryCount > 0 ? (
@@ -394,7 +487,27 @@ export function PackOpeningStage({
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {totalRecyclableCount > 0 ? (
+                    recycledSummary ? (
+                      <Badge variant="uncommon" className="px-3 py-1.5 text-xs">
+                        <Recycle className="h-3.5 w-3.5" />
+                        Reciclados {recycledSummary.cardsRecycled} dup. (+{recycledSummary.coinsEarned} GC)
+                      </Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={recyclingBatch}
+                        onClick={handleRecycleOpenedDuplicates}
+                      >
+                        <Recycle className="h-4 w-4 text-amber-300" />
+                        {recyclingBatch
+                          ? "Reciclando..."
+                          : `Reciclar ${totalRecyclableCount} dup. (+${totalRecyclableCoins} GC)`}
+                      </Button>
+                    )
+                  ) : null}
                   <Button type="button" variant="primary" onClick={onClose}>
                     Abrir otro sobre
                   </Button>

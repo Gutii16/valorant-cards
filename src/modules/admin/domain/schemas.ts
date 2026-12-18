@@ -150,6 +150,7 @@ export const adminUpdateUserSchema = z.object({
   userId: z.string().uuid(),
   isBanned: z.boolean().optional(),
   grantAdmin: z.boolean().optional(),
+  communityBadge: z.enum(["FOLLOWER", "SUBSCRIBER", "VIP", "MOD", "BROADCASTER"]).optional(),
   reason: z.string().trim().min(5, "Debes indicar un motivo auditable").max(250),
 });
 

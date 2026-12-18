@@ -23,7 +23,9 @@ import {
   Tv,
   Upload,
   Users,
+  Wrench,
 } from "lucide-react";
+import { CommunityRoleBadge } from "@/components/users/community-badge";
 import { ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -235,6 +237,17 @@ export function AdminConsoleClient({
     }
   }
 
+  const maintenanceSetting = snapshot.settings.find((s) => s.key === "maintenance_mode")?.value as
+    | { enabled?: boolean; message?: string }
+    | undefined;
+  const [maintenanceEnabled, setMaintenanceEnabled] = React.useState(
+    maintenanceSetting?.enabled === true,
+  );
+  const [maintenanceMsg] = React.useState(
+    maintenanceSetting?.message ||
+      "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
+  );
+
   const totalWeightsBps = Object.values(rarityWeights).reduce((acc, v) => acc + (Number(v) || 0), 0);
 
   return (
@@ -249,9 +262,38 @@ export function AdminConsoleClient({
             Centro de Comando — {adminName}
           </h1>
         </div>
-        <span className="font-mono text-xs text-slate-400">
-          Todas las mutaciones se registran en audit_logs
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            size="md"
+            variant={maintenanceEnabled ? "destructive" : "outline"}
+            disabled={busy}
+            onClick={async () => {
+              const nextEnabled = !maintenanceEnabled;
+              const ok = await runAdminRequest(
+                "/api/v1/admin/maintenance",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    enabled: nextEnabled,
+                    message: maintenanceMsg,
+                  }),
+                },
+                nextEnabled
+                  ? "Modo MANTENIMIENTO ACTIVADO. Los usuarios normales ven la pantalla de mantenimiento."
+                  : "Modo mantenimiento DESACTIVADO. La web vuelve a estar abierta al público.",
+              );
+              if (ok) setMaintenanceEnabled(nextEnabled);
+            }}
+          >
+            <Wrench className="h-4 w-4" />
+            {maintenanceEnabled ? "Mantenimiento: ACTIVO (Desactivar)" : "Activar Mantenimiento"}
+          </Button>
+          <span className="font-mono text-xs text-slate-400">
+            Mutaciones en audit_logs
+          </span>
+        </div>
       </div>
 
       {error ? <ErrorBanner message={error} /> : null}
@@ -490,7 +532,10 @@ export function AdminConsoleClient({
                             />
                           </td>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-white">{u.displayName}</p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-semibold text-white">{u.displayName}</p>
+                              <CommunityRoleBadge badge={u.communityBadge} compact />
+                            </div>
                             <p className="font-mono text-[10px] text-slate-400">
                               @{u.username} · {u.twitchId}
                             </p>
@@ -500,11 +545,38 @@ export function AdminConsoleClient({
                           </td>
                           <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
                           <td className="px-4 py-3">
-                            <div className="flex gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
                               <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
                                 {u.isBanned ? "Suspendido" : "Activo"}
                               </Badge>
+                              <select
+                                aria-label={`Etiqueta Twitch de ${u.username}`}
+                                defaultValue={u.communityBadge ?? "FOLLOWER"}
+                                disabled={busy}
+                                onChange={(e) =>
+                                  runAdminRequest(
+                                    "/api/v1/admin/users",
+                                    {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        userId: u.id,
+                                        communityBadge: e.target.value,
+                                        reason: `Etiqueta comunitaria de @${u.username} actualizada a ${e.target.value}`,
+                                      }),
+                                    },
+                                    `Etiqueta de @${u.username} actualizada.`,
+                                  )
+                                }
+                                className="h-7 rounded border border-white/15 bg-obsidian/90 px-1.5 text-[10px] font-semibold text-slate-200"
+                              >
+                                <option value="FOLLOWER">Follower</option>
+                                <option value="SUBSCRIBER">Suscriptor</option>
+                                <option value="VIP">VIP</option>
+                                <option value="MOD">Mod</option>
+                                <option value="BROADCASTER">Streamer</option>
+                              </select>
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">

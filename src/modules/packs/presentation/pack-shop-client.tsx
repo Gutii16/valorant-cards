@@ -32,6 +32,7 @@ import {
   type PackCatalogDto,
   type PityStatusDto,
 } from "@/modules/packs/domain/pack-engine";
+import { computePackVoucherSellValue } from "@/modules/packs/domain/types";
 import type {
   FreePackCooldownDto,
   PackOpeningResultDto,
@@ -150,6 +151,7 @@ export function PackShopClient({
   const [bundleNotice, setBundleNotice] = React.useState<string | null>(null);
   const [claimingFree, setClaimingFree] = React.useState(false);
   const [redeemingVoucherId, setRedeemingVoucherId] = React.useState<string | null>(null);
+  const [sellingVoucherId, setSellingVoucherId] = React.useState<string | null>(null);
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
@@ -320,6 +322,89 @@ export function PackShopClient({
       setError(err instanceof Error ? err.message : "Error inesperado al canjear el sobre.");
     } finally {
       setRedeemingVoucherId(null);
+    }
+  }
+
+  async function handleRedeemVoucherStack(stack: PackVoucherDto[], packCode: string) {
+    if (isAnyBusy || stack.length === 0) return;
+    const ids = stack.slice(0, 20).map((v) => v.id);
+    setRedeemingVoucherId(ids[0] ?? "bulk");
+    setError(null);
+    setBundleNotice(null);
+
+    try {
+      const res = await fetch("/api/v1/packs/vouchers/redeem-bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({ voucherIds: ids, packCode }),
+      });
+      const json = (await res.json()) as {
+        data?: PackOpeningResultDto & { redeemedVoucherIds: string[] };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudieron abrir los sobres del lote.");
+      }
+
+      setRedeemedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of json.data!.redeemedVoucherIds) next.add(id);
+        return next;
+      });
+      if (json.data.pity) {
+        setLocalPity({ baseCounter: initialPity.counter, pity: json.data.pity });
+      }
+      setActiveOpening(json.data);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al abrir los sobres.");
+    } finally {
+      setRedeemingVoucherId(null);
+    }
+  }
+
+  async function handleSellVoucher(voucher: PackVoucherDto) {
+    if (isAnyBusy) return;
+    setSellingVoucherId(voucher.id);
+    setError(null);
+    setBundleNotice(null);
+
+    try {
+      const res = await fetch(`/api/v1/packs/vouchers/${voucher.id}/sell`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as {
+        data?: { voucherId: string; coinsEarned: number; balanceAfter: number; label: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudo vender el sobre.");
+      }
+
+      setRedeemedIds((prev) => {
+        const next = new Set(prev);
+        next.add(voucher.id);
+        return next;
+      });
+      setWalletOverride({
+        baseBalance: initialWallet.balance,
+        wallet: {
+          ...wallet,
+          balance: json.data.balanceAfter,
+          lifetimeEarned: wallet.lifetimeEarned + json.data.coinsEarned,
+        },
+      });
+      setBundleNotice(
+        `Sobre vendido correctamente: +${json.data.coinsEarned.toLocaleString("es-ES")} GC añadidos a tu saldo.`,
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al vender el sobre.");
+    } finally {
+      setSellingVoucherId(null);
     }
   }
 
@@ -590,6 +675,9 @@ export function PackShopClient({
                 <strong className="text-purple-300">@gutaardo16_</strong>. Comparten el mismo
                 temporizador de 15 minutos.
               </p>
+              <p className="mt-1 font-mono text-[10px] text-slate-500">
+                Aviso: cada apertura tarda aprox. 2–4 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
+              </p>
             </div>
           </div>
 
@@ -702,23 +790,55 @@ export function PackShopClient({
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                       <span className="font-mono text-xs text-slate-400">
                         {packMeta ? `${packMeta.cardsCount} cartas por sobre` : "Listo para abrir"}
                       </span>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        disabled={isAnyBusy}
-                        onClick={() => handleRedeemVoucher(nextVoucher)}
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        {isRedeeming
-                          ? "Abriendo..."
-                          : stack.length > 1
-                            ? `Abrir 1 sobre (quedan ${stack.length})`
-                            : "Abrir sobre ahora"}
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isAnyBusy}
+                          onClick={() => handleSellVoucher(nextVoucher)}
+                          title="Vende 1 sobre sin abrir por Gutocoins (60% de su valor)"
+                        >
+                          <Coins className="h-3.5 w-3.5 text-amber-300" />
+                          {sellingVoucherId === nextVoucher.id
+                            ? "Vendiendo..."
+                            : `Vender (+${computePackVoucherSellValue(
+                                nextVoucher.allowedPackCodes,
+                                new Map(packs.map((p) => [p.code, p.costGutocoins])),
+                              )} GC)`}
+                        </Button>
+                        {stack.length > 1 ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={isAnyBusy}
+                            onClick={() => handleRedeemVoucherStack(stack, packCode)}
+                          >
+                            <Layers className="h-3.5 w-3.5" />
+                            Abrir todos ({Math.min(stack.length, 20)} ·{" "}
+                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 3)} cartas)
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="primary"
+                          disabled={isAnyBusy}
+                          onClick={() => handleRedeemVoucher(nextVoucher)}
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          {isRedeeming
+                            ? "Abriendo..."
+                            : stack.length > 1
+                              ? `Abrir 1`
+                              : "Abrir ahora"}
+                        </Button>
+                      </div>
                     </div>
                   </TacticalPanelContent>
                 </TacticalPanel>
@@ -813,7 +933,19 @@ export function PackShopClient({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-end border-t border-white/10 pt-3">
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isAnyBusy}
+                        onClick={() => handleSellVoucher(voucher)}
+                      >
+                        <Coins className="h-3.5 w-3.5 text-amber-300" />
+                        {sellingVoucherId === voucher.id
+                          ? "Vendiendo..."
+                          : `Vender (+${computePackVoucherSellValue(voucher.allowedPackCodes)} GC)`}
+                      </Button>
                       <Button
                         type="button"
                         variant="primary"

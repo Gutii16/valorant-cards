@@ -25,7 +25,7 @@ import {
   type PityStatusDto,
   type PoolCardCandidate,
 } from "@/modules/packs/domain/pack-engine";
-import type { PackType } from "@/modules/packs/domain/types";
+import { computePackVoucherSellValue, type PackType } from "@/modules/packs/domain/types";
 import { notifyDiscordLegendaryPull } from "@/modules/twitch/infrastructure/discord-webhook";
 import { computeLevelFromXp } from "@/modules/users/domain/level";
 
@@ -1707,6 +1707,432 @@ export class DrizzlePacksRepository {
           discountPct: pricing.discountPct,
           savings: pricing.savings,
         },
+      };
+    });
+  }
+
+  async sellPackVoucherAtomically(params: {
+    userId: string;
+    voucherId: string;
+  }): Promise<{
+    voucherId: string;
+    coinsEarned: number;
+    balanceAfter: number;
+    label: string;
+  }> {
+    const db = getDb();
+    return db.transaction(async (tx) => {
+      const voucherRows = await tx
+        .select()
+        .from(schema.userPackVouchers)
+        .where(
+          and(
+            eq(schema.userPackVouchers.id, params.voucherId),
+            eq(schema.userPackVouchers.userId, params.userId),
+          ),
+        )
+        .for("update");
+
+      const voucher = voucherRows[0];
+      if (!voucher) {
+        throw new NotFoundError("Sobre no encontrado en tu inventario de vales.");
+      }
+      if (voucher.redeemedAt !== null) {
+        throw new ConflictError("Este sobre ya fue abierto o vendido.");
+      }
+      if (voucher.expiresAt && voucher.expiresAt.getTime() <= Date.now()) {
+        throw new ConflictError("Este vale de sobre ha expirado.");
+      }
+
+      const activePacks = await tx
+        .select({ code: schema.packs.code, costGutocoins: schema.packs.costGutocoins })
+        .from(schema.packs)
+        .where(isNull(schema.packs.deletedAt));
+
+      const costMap = new Map(activePacks.map((p) => [p.code, p.costGutocoins]));
+      const sellCoins = computePackVoucherSellValue(voucher.allowedPackCodes, costMap);
+
+      const creditResult = await applyWalletLedgerEntryTx(tx, {
+        userId: params.userId,
+        amount: sellCoins,
+        txType: "PACK_SELL",
+        reason: `Venta de sobre sin abrir: ${voucher.label} (+${sellCoins} GC)`,
+        referenceType: "USER_PACK_VOUCHER",
+        referenceId: voucher.id,
+        idempotencyKey: `voucher-sell:${voucher.id}`,
+      });
+
+      await tx
+        .update(schema.userPackVouchers)
+        .set({ redeemedAt: new Date() })
+        .where(eq(schema.userPackVouchers.id, voucher.id));
+
+      return {
+        voucherId: voucher.id,
+        coinsEarned: sellCoins,
+        balanceAfter: creditResult.balanceAfter,
+        label: voucher.label,
+      };
+    });
+  }
+
+  async redeemVoucherStackAtomically(params: {
+    userId: string;
+    voucherIds: string[];
+    packCode: string;
+    idempotencyKey: string;
+  }): Promise<PackOpeningResultDto & { redeemedVoucherIds: string[] }> {
+    const db = getDb();
+    const uniqueVoucherIds = Array.from(new Set(params.voucherIds)).slice(0, 20);
+    const openingIdemKey = `voucher-bulk:${params.userId}:${params.idempotencyKey}`;
+
+    return db.transaction(async (tx) => {
+      const walletRows = await tx
+        .select({ balance: schema.walletAccounts.balance })
+        .from(schema.walletAccounts)
+        .where(eq(schema.walletAccounts.userId, params.userId))
+        .for("update");
+      const walletBalance = walletRows[0]?.balance ?? 0;
+
+      const packRows = await tx
+        .select()
+        .from(schema.packs)
+        .where(and(eq(schema.packs.code, params.packCode.trim().toUpperCase()), isNull(schema.packs.deletedAt)))
+        .limit(1);
+      const pack = packRows[0];
+      if (!pack) {
+        throw new NotFoundError("Sobre no encontrado.");
+      }
+      assertPackAvailable(pack);
+
+      const lockedVouchers = await tx
+        .select()
+        .from(schema.userPackVouchers)
+        .where(
+          and(
+            eq(schema.userPackVouchers.userId, params.userId),
+            inArray(schema.userPackVouchers.id, uniqueVoucherIds),
+          ),
+        )
+        .for("update");
+
+      const validVouchers = lockedVouchers.filter(
+        (v) =>
+          v.redeemedAt === null &&
+          (!v.expiresAt || v.expiresAt.getTime() > Date.now()) &&
+          v.allowedPackCodes.includes(pack.code),
+      );
+
+      if (validVouchers.length === 0) {
+        throw new ConflictError("No hay vales disponibles válidos para abrir este sobre.");
+      }
+
+      const [rarityRows, customWeights, poolRows] = await Promise.all([
+        tx
+          .select()
+          .from(schema.rarities)
+          .where(eq(schema.rarities.isActive, true))
+          .orderBy(asc(schema.rarities.rankOrder)),
+        tx
+          .select()
+          .from(schema.packRarityWeights)
+          .where(eq(schema.packRarityWeights.packId, pack.id)),
+        tx
+          .select()
+          .from(schema.packCardPools)
+          .where(eq(schema.packCardPools.packId, pack.id)),
+      ]);
+
+      const customWeightMap = new Map(customWeights.map((w) => [w.rarityId, w.weightBps]));
+      const effectiveWeights: RarityWeightEntry[] = rarityRows.map((r) => ({
+        rarityId: r.id,
+        code: r.code as RarityCode,
+        rankOrder: r.rankOrder,
+        weightBps: pack.useGlobalRarityWeights
+          ? r.defaultWeightBps
+          : (customWeightMap.get(r.id) ?? 0),
+      }));
+
+      const guaranteedMinRarity = pack.guaranteedMinRarityId
+        ? rarityRows.find((r) => r.id === pack.guaranteedMinRarityId) ?? null
+        : null;
+
+      const collectionIds = poolRows
+        .map((p) => p.collectionId)
+        .filter((id): id is string => id !== null);
+      const categoryIds = poolRows
+        .map((p) => p.categoryId)
+        .filter((id): id is string => id !== null);
+      const explicitCardIds = poolRows
+        .map((p) => p.cardId)
+        .filter((id): id is string => id !== null);
+
+      const poolCardFilters: SQL[] = [];
+      if (explicitCardIds.length > 0) poolCardFilters.push(inArray(schema.cards.id, explicitCardIds));
+      if (categoryIds.length > 0) poolCardFilters.push(inArray(schema.cards.categoryId, categoryIds));
+      if (collectionIds.length > 0) {
+        poolCardFilters.push(
+          sql`EXISTS (
+            SELECT 1 FROM ${schema.collectionCards}
+            WHERE ${schema.collectionCards.cardId} = ${schema.cards.id}
+              AND ${inArray(schema.collectionCards.collectionId, collectionIds)}
+          )`,
+        );
+      }
+
+      const poolWhereFilter =
+        poolRows.length > 0 && poolCardFilters.length > 0 ? or(...poolCardFilters) : undefined;
+
+      const allActiveCards = await tx
+        .select({
+          cardId: schema.cards.id,
+          code: schema.cards.code,
+          name: schema.cards.name,
+          description: schema.cards.description,
+          subcategory: schema.cards.subcategory,
+          frontImageUrl: schema.cards.frontImageUrl,
+          backImageUrl: schema.cards.backImageUrl,
+          season: schema.cards.season,
+          categoryId: schema.cardCategories.id,
+          categoryCode: schema.cardCategories.code,
+          categoryName: schema.cardCategories.name,
+          categoryIcon: schema.cardCategories.icon,
+          rarityId: schema.rarities.id,
+          rarityCode: schema.rarities.code,
+          rarityName: schema.rarities.name,
+          rarityRankOrder: schema.rarities.rankOrder,
+          rarityColorHex: schema.rarities.colorHex,
+          rarityEffectStyle: schema.rarities.effectStyle,
+          xpNewCard: schema.rarities.xpNewCard,
+          xpDuplicate: schema.rarities.xpDuplicate,
+        })
+        .from(schema.cards)
+        .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
+        .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
+        .where(
+          and(
+            eq(schema.cards.isActive, true),
+            isNull(schema.cards.deletedAt),
+            eq(schema.cardCategories.isActive, true),
+            eq(schema.rarities.isActive, true),
+            ...(poolWhereFilter ? [poolWhereFilter] : []),
+          ),
+        );
+
+      const poolCandidates: PoolCardCandidate[] = allActiveCards.map((row) => ({
+        cardId: row.cardId,
+        code: row.code,
+        name: row.name,
+        description: row.description,
+        categoryCode: row.categoryCode as CardCategoryCode,
+        categoryName: row.categoryName,
+        categoryIcon: row.categoryIcon,
+        subcategory: row.subcategory,
+        rarityId: row.rarityId,
+        rarityCode: row.rarityCode as RarityCode,
+        rarityName: row.rarityName,
+        rarityRankOrder: row.rarityRankOrder,
+        rarityColorHex: row.rarityColorHex,
+        rarityEffectStyle: row.rarityEffectStyle,
+        frontImageUrl: row.frontImageUrl,
+        backImageUrl: row.backImageUrl,
+        season: row.season,
+        xpNewCard: row.xpNewCard,
+        xpDuplicate: row.xpDuplicate,
+        weightMultiplier: 100,
+      }));
+
+      const pityRows = await tx
+        .select({ pityLegendaryCounter: schema.userStats.pityLegendaryCounter })
+        .from(schema.userStats)
+        .where(eq(schema.userStats.userId, params.userId))
+        .limit(1);
+
+      let runningPityCounter = pityRows[0]?.pityLegendaryCounter ?? 0;
+      let anyHardPityTriggered = false;
+      let lastWeightsSnapshot: Array<{ code: RarityCode; weightBps: number }> = [];
+      const allSlots: Array<{
+        slotIndex: number;
+        candidate: PoolCardCandidate;
+        rolledBps: number;
+        wasGuaranteedSlot: boolean;
+      }> = [];
+
+      let globalSlotIdx = 0;
+      for (let i = 0; i < validVouchers.length; i += 1) {
+        const rolled = rollPackSlots({
+          cardsCount: pack.cardsCount,
+          guaranteedSlots: pack.guaranteedSlots,
+          guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
+          effectiveWeights,
+          poolCandidates,
+          pityCounter: runningPityCounter,
+        });
+        lastWeightsSnapshot = rolled.weightsSnapshot;
+        if (rolled.wasHardPityTriggered) anyHardPityTriggered = true;
+        const pulledLegendary = rolled.slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
+        runningPityCounter = pulledLegendary ? 0 : runningPityCounter + 1;
+        for (const slot of rolled.slots) {
+          globalSlotIdx += 1;
+          allSlots.push({
+            slotIndex: globalSlotIdx,
+            candidate: slot.candidate,
+            rolledBps: slot.rolledBps,
+            wasGuaranteedSlot: slot.wasGuaranteedSlot,
+          });
+        }
+      }
+
+      const openedRows = await tx
+        .insert(schema.packOpenings)
+        .values({
+          userId: params.userId,
+          packId: pack.id,
+          idempotencyKey: openingIdemKey,
+          costPaid: 0,
+          walletTransactionId: null,
+          source: "BUNDLE_VOUCHER",
+          rarityWeightsSnapshot: lastWeightsSnapshot,
+        })
+        .returning({ id: schema.packOpenings.id, openedAt: schema.packOpenings.openedAt });
+
+      const opening = openedRows[0];
+      if (!opening) throw new Error("Failed to record bulk voucher opening");
+
+      const redeemedIds = validVouchers.map((v) => v.id);
+      await tx
+        .update(schema.userPackVouchers)
+        .set({ redeemedAt: new Date(), redeemedOpeningId: opening.id })
+        .where(inArray(schema.userPackVouchers.id, redeemedIds));
+
+      const distinctCardIds = Array.from(new Set(allSlots.map((s) => s.candidate.cardId))).sort();
+      const existingInvRows = await tx
+        .select({ cardId: schema.userInventory.cardId, quantity: schema.userInventory.quantity })
+        .from(schema.userInventory)
+        .where(
+          and(
+            eq(schema.userInventory.userId, params.userId),
+            inArray(schema.userInventory.cardId, distinctCardIds),
+          ),
+        )
+        .for("update");
+
+      const currentQtyMap = new Map(existingInvRows.map((r) => [r.cardId, r.quantity]));
+      const now = new Date();
+      let xpGained = 0;
+      const itemsDto: OpenedCardDto[] = [];
+      const movementValues: Array<typeof schema.inventoryMovements.$inferInsert> = [];
+      const openingItemValues: Array<typeof schema.packOpeningItems.$inferInsert> = [];
+      const touchedFinalQty = new Map<string, number>();
+
+      for (const slot of allSlots) {
+        const prevQty = currentQtyMap.get(slot.candidate.cardId) ?? 0;
+        const wasNewDiscovery = prevQty === 0;
+        const nextQty = prevQty + 1;
+        currentQtyMap.set(slot.candidate.cardId, nextQty);
+        touchedFinalQty.set(slot.candidate.cardId, nextQty);
+        xpGained += wasNewDiscovery ? slot.candidate.xpNewCard : slot.candidate.xpDuplicate;
+
+        movementValues.push({
+          userId: params.userId,
+          cardId: slot.candidate.cardId,
+          delta: 1,
+          balanceAfter: nextQty,
+          movementType: "PACK_OPEN",
+          referenceType: "PACK_OPENING",
+          referenceId: opening.id,
+        });
+
+        openingItemValues.push({
+          packOpeningId: opening.id,
+          slotIndex: slot.slotIndex,
+          cardId: slot.candidate.cardId,
+          rarityId: slot.candidate.rarityId,
+          wasNewDiscovery,
+          rolledBps: slot.rolledBps,
+          wasGuaranteedSlot: slot.wasGuaranteedSlot,
+        });
+
+        itemsDto.push({
+          slotIndex: slot.slotIndex,
+          wasNewDiscovery,
+          wasGuaranteedSlot: slot.wasGuaranteedSlot,
+          newQuantity: nextQty,
+          card: {
+            id: slot.candidate.cardId,
+            code: slot.candidate.code,
+            name: slot.candidate.name,
+            description: slot.candidate.description,
+            categoryCode: slot.candidate.categoryCode,
+            categoryName: slot.candidate.categoryName,
+            subcategory: slot.candidate.subcategory,
+            rarityCode: slot.candidate.rarityCode,
+            rarityName: slot.candidate.rarityName,
+            rarityColorHex: slot.candidate.rarityColorHex,
+            frontImageUrl: slot.candidate.frontImageUrl,
+            backImageUrl: slot.candidate.backImageUrl,
+            season: slot.candidate.season,
+          },
+        });
+      }
+
+      for (const [cardId, finalQty] of touchedFinalQty.entries()) {
+        await tx
+          .insert(schema.userInventory)
+          .values({
+            userId: params.userId,
+            cardId,
+            quantity: finalQty,
+            lockedQuantity: 0,
+            firstAcquiredAt: now,
+            lastAcquiredAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [schema.userInventory.userId, schema.userInventory.cardId],
+            set: { quantity: finalQty, lastAcquiredAt: now },
+          });
+      }
+
+      if (movementValues.length > 0) await tx.insert(schema.inventoryMovements).values(movementValues);
+      if (openingItemValues.length > 0) await tx.insert(schema.packOpeningItems).values(openingItemValues);
+
+      const userRows = await tx
+        .select({ xp: schema.users.xp })
+        .from(schema.users)
+        .where(eq(schema.users.id, params.userId))
+        .for("update");
+      const nextXp = (userRows[0]?.xp ?? 0) + xpGained;
+      const levelInfo = computeLevelFromXp(nextXp);
+      await tx.update(schema.users).set({ xp: nextXp, level: levelInfo.level }).where(eq(schema.users.id, params.userId));
+
+      const albumProgress = await refreshUserStatsTx(tx, params.userId);
+      await tx.update(schema.userStats).set({ pityLegendaryCounter: runningPityCounter }).where(eq(schema.userStats.userId, params.userId));
+      await evaluateUserAchievementsTx(tx, params.userId);
+
+      const pityStatus = computePityStatus(runningPityCounter);
+
+      return {
+        openingId: opening.id,
+        replayed: false,
+        source: "BUNDLE_VOUCHER",
+        pack: {
+          id: pack.id,
+          code: pack.code,
+          name: `${pack.name} · ${validVouchers.length} sobres (${itemsDto.length} cartas)`,
+          packType: pack.packType as PackType,
+        },
+        costPaid: 0,
+        balanceAfter: walletBalance,
+        xpGained,
+        newLevel: levelInfo.level,
+        openedAt: opening.openedAt.toISOString(),
+        albumProgress,
+        pity: {
+          ...pityStatus,
+          wasHardPityTriggered: anyHardPityTriggered,
+        },
+        items: itemsDto,
+        redeemedVoucherIds: redeemedIds,
       };
     });
   }

@@ -1,4 +1,6 @@
 import { type NextRequest } from "next/server";
+import { and, eq, ne } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db/client";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
 import {
@@ -7,6 +9,7 @@ import {
 } from "@/modules/twitch/application/bot-pack.service";
 
 const botRateLimiter = new SlidingWindowRateLimiter(60, 60_000);
+const VALID_BADGES = new Set(["FOLLOWER", "SUBSCRIBER", "VIP", "MOD", "BROADCASTER"]);
 
 /**
  * Server-to-server endpoint for Twitch chat bots (!pack).
@@ -31,6 +34,28 @@ export async function POST(request: NextRequest) {
       rawBody: body,
       headerIdempotencyKey: request.headers.get("idempotency-key"),
     });
+
+    // Sync Twitch community badge (BROADCASTER/MOD/VIP/SUBSCRIBER/FOLLOWER) non-blockingly
+    if (
+      body &&
+      typeof body === "object" &&
+      "communityBadge" in body &&
+      typeof (body as { communityBadge?: unknown }).communityBadge === "string"
+    ) {
+      const badge = (body as { communityBadge: string }).communityBadge.toUpperCase();
+      if (VALID_BADGES.has(badge) && twitchIdForRateLimit !== "unknown") {
+        void getDb()
+          .update(schema.users)
+          .set({ communityBadge: badge })
+          .where(
+            and(
+              eq(schema.users.twitchId, twitchIdForRateLimit),
+              ne(schema.users.communityBadge, "BROADCASTER"),
+            ),
+          )
+          .catch(() => undefined);
+      }
+    }
 
     return apiOk(result, {
       status: result.onCooldown || result.opening?.replayed ? 200 : 201,

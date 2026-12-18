@@ -96,6 +96,7 @@ export async function getAdminOverviewSnapshot() {
         twitchId: schema.users.twitchId,
         username: schema.users.username,
         displayName: schema.users.displayName,
+        communityBadge: schema.users.communityBadge,
         level: schema.users.level,
         isBanned: schema.users.isBanned,
         createdAt: schema.users.createdAt,
@@ -739,7 +740,12 @@ export async function updateUserAdmin(
   const db = getDb();
   return db.transaction(async (tx) => {
     const existing = await tx
-      .select({ id: schema.users.id, username: schema.users.username, isBanned: schema.users.isBanned })
+      .select({
+        id: schema.users.id,
+        username: schema.users.username,
+        isBanned: schema.users.isBanned,
+        communityBadge: schema.users.communityBadge,
+      })
       .from(schema.users)
       .where(eq(schema.users.id, input.userId))
       .limit(1);
@@ -747,10 +753,13 @@ export async function updateUserAdmin(
     const user = existing[0];
     if (!user) throw new NotFoundError("Usuario no encontrado");
 
-    if (input.isBanned !== undefined) {
+    if (input.isBanned !== undefined || input.communityBadge !== undefined) {
       await tx
         .update(schema.users)
-        .set({ isBanned: input.isBanned })
+        .set({
+          ...(input.isBanned !== undefined ? { isBanned: input.isBanned } : {}),
+          ...(input.communityBadge !== undefined ? { communityBadge: input.communityBadge } : {}),
+        })
         .where(eq(schema.users.id, input.userId));
     }
 

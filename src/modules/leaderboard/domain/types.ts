@@ -24,6 +24,7 @@ export interface LeaderboardEntryDto {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  communityBadge: string;
   isProfilePublic: boolean;
   level: number;
   xp: number;
