@@ -10,6 +10,7 @@ import {
   Coins,
   FileSearch,
   FolderKanban,
+  Gift,
   Layers,
   LayoutDashboard,
   PackageOpen,
@@ -109,6 +110,24 @@ export function AdminConsoleClient({
   const [grantCardId, setGrantCardId] = React.useState(snapshot.cards[0]?.id ?? "");
   const [grantQty, setGrantQty] = React.useState("1");
   const [grantReason, setGrantReason] = React.useState("");
+
+  // Grant packs to selected users state
+  const [userSearch, setUserSearch] = React.useState("");
+  const [selectedGiftUserIds, setSelectedGiftUserIds] = React.useState<Set<string>>(() => new Set());
+  const [giftPackCode, setGiftPackCode] = React.useState<string>("BASIC_PACK");
+  const [giftPackQty, setGiftPackQty] = React.useState("1");
+  const [giftPackReason, setGiftPackReason] = React.useState("Regalo de @gutaardo16_");
+
+  const filteredUsers = React.useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return snapshot.users;
+    return snapshot.users.filter(
+      (u) =>
+        u.username.toLowerCase().includes(q) ||
+        u.displayName.toLowerCase().includes(q) ||
+        u.twitchId.toLowerCase().includes(q),
+    );
+  }, [snapshot.users, userSearch]);
 
   // Pack create form state
   const [packCode, setPackCode] = React.useState("");
@@ -306,128 +325,291 @@ export function AdminConsoleClient({
 
           {/* 2. USERS */}
           {section === "users" ? (
-            <TacticalPanel>
-              <TacticalPanelHeader>
-                <h2 className="font-display text-lg font-bold uppercase text-white">
-                  Gestión de Usuarios ({snapshot.users.length})
-                </h2>
-              </TacticalPanelHeader>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
-                    <tr>
-                      <th className="px-4 py-3">Usuario</th>
-                      <th className="px-4 py-3">Nivel</th>
-                      <th className="px-4 py-3">Saldo</th>
-                      <th className="px-4 py-3">Estado</th>
-                      <th className="px-4 py-3 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/8">
-                    {snapshot.users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="px-4 py-3">
-                          <p className="font-semibold text-white">{u.displayName}</p>
-                          <p className="font-mono text-[10px] text-slate-400">
-                            @{u.username} · {u.twitchId}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-300">
-                          N{u.level} ({u.uniqueCards} cartas)
-                        </td>
-                        <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
-                        <td className="px-4 py-3">
-                          <div className="flex gap-1.5">
-                            {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
-                            <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
-                              {u.isBanned ? "Suspendido" : "Activo"}
-                            </Badge>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex flex-wrap justify-end gap-1.5">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={u.isBanned ? "secondary" : "outline"}
-                              disabled={busy}
-                              onClick={() =>
-                                runAdminRequest(
-                                  "/api/v1/admin/users",
-                                  {
-                                    method: "PATCH",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({
-                                      userId: u.id,
-                                      isBanned: !u.isBanned,
-                                      reason: u.isBanned
-                                        ? "Reactivación administrativa"
-                                        : "Suspensión desde panel admin",
-                                    }),
-                                  },
-                                  `Estado de @${u.username} actualizado.`,
-                                )
-                              }
-                            >
-                              {u.isBanned ? "Reactivar" : "Suspender"}
-                            </Button>
+            <div className="flex flex-col gap-5">
+              {/* Gift Packs to Selected Users */}
+              <TacticalPanel className="border-amber-400/30 bg-gradient-to-br from-amber-500/[0.06] via-graphite-900 to-graphite-900">
+                <TacticalPanelHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-white">
+                      <Gift className="h-4 w-4 text-amber-300" />
+                      Regalar Sobres a Usuarios ({selectedGiftUserIds.size} seleccionados)
+                    </h2>
+                    <Badge variant="legendary">Aparecen al instante en /packs</Badge>
+                  </div>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="grid gap-3 p-5 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Tipo de sobre
+                    </label>
+                    <select
+                      value={giftPackCode}
+                      onChange={(e) => setGiftPackCode(e.target.value)}
+                      className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                    >
+                      <option value="ANY">A elegir por el usuario (cualquiera)</option>
+                      <option value="BASIC_PACK">Sobre Táctico Básico (3 cartas)</option>
+                      <option value="PREMIUM_PACK">Sobre Operativo Premium (5 cartas)</option>
+                      <option value="SPECIAL_PACK">Sobre Protocolo Especial (5 cartas · 1 Rara+)</option>
+                      <option value="EVENT_PACK">Sobre de Evento GutaCrew (5 cartas · 1 Rara+)</option>
+                      <option value="LEGENDARY_PACK">Sobre Carmesí Legendario (5 cartas · 1 Épica+)</option>
+                      <option value="RADIANT_PACK">Sobre Radiante Supremo (5 cartas · 30% Leg.)</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Cantidad
+                    </label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={giftPackQty}
+                      onChange={(e) => setGiftPackQty(e.target.value)}
+                    />
+                  </div>
+                  <div className="md:col-span-4">
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Motivo / Etiqueta
+                    </label>
+                    <Input
+                      value={giftPackReason}
+                      onChange={(e) => setGiftPackReason(e.target.value)}
+                      placeholder="Ej: Ganador sorteo directo"
+                    />
+                  </div>
+                  <div className="flex items-end md:col-span-2">
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled={busy || selectedGiftUserIds.size === 0}
+                      onClick={async () => {
+                        const qty = Math.max(1, Math.min(50, Number(giftPackQty) || 1));
+                        const ok = await runAdminRequest(
+                          "/api/v1/admin/packs/grant",
+                          {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              userIds: Array.from(selectedGiftUserIds),
+                              packCode: giftPackCode,
+                              quantity: qty,
+                              reason: giftPackReason.trim() || "Regalo de administrador",
+                            }),
+                          },
+                          `Entregados ${qty} sobre(s) a ${selectedGiftUserIds.size} usuario(s).`,
+                        );
+                        if (ok) {
+                          setSelectedGiftUserIds(new Set());
+                        }
+                      }}
+                    >
+                      <Gift className="h-4 w-4" />
+                      Entregar
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-slate-400 md:col-span-12">
+                    Marca uno o varios usuarios en la tabla de abajo (o pulsa &quot;Seleccionar visibles&quot;) y pulsa <strong>Entregar</strong>. Recibirán sus vales gratis inmediatamente en <code>/packs</code> y quedará registrado en Auditoría.
+                  </p>
+                </TacticalPanelContent>
+              </TacticalPanel>
 
-                            {!u.isAdmin ? (
-                              confirmDeleteUserId === u.id ? (
-                                <>
+              <TacticalPanel>
+                <TacticalPanelHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-display text-lg font-bold uppercase text-white">
+                      Gestión de Usuarios ({filteredUsers.length} / {snapshot.users.length})
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Buscar por nombre o Twitch..."
+                        className="h-8 w-52 text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          setSelectedGiftUserIds(new Set(filteredUsers.map((u) => u.id)))
+                        }
+                      >
+                        Seleccionar visibles
+                      </Button>
+                      {selectedGiftUserIds.size > 0 ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setSelectedGiftUserIds(new Set())}
+                        >
+                          Limpiar ({selectedGiftUserIds.size})
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </TacticalPanelHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-white/10 bg-obsidian/70 uppercase text-slate-400">
+                      <tr>
+                        <th className="w-10 px-4 py-3">Sel.</th>
+                        <th className="px-4 py-3">Usuario</th>
+                        <th className="px-4 py-3">Nivel</th>
+                        <th className="px-4 py-3">Saldo</th>
+                        <th className="px-4 py-3">Estado</th>
+                        <th className="px-4 py-3 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/8">
+                      {filteredUsers.map((u) => {
+                        const isSelected = selectedGiftUserIds.has(u.id);
+                        return (
+                        <tr
+                          key={u.id}
+                          className={isSelected ? "bg-amber-500/[0.06]" : undefined}
+                        >
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              aria-label={`Seleccionar a ${u.displayName}`}
+                              checked={isSelected}
+                              onChange={() =>
+                                setSelectedGiftUserIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(u.id)) {
+                                    next.delete(u.id);
+                                  } else {
+                                    next.add(u.id);
+                                  }
+                                  return next;
+                                })
+                              }
+                              className="h-4 w-4 accent-crimson-500 cursor-pointer"
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-white">{u.displayName}</p>
+                            <p className="font-mono text-[10px] text-slate-400">
+                              @{u.username} · {u.twitchId}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-slate-300">
+                            N{u.level} ({u.uniqueCards} cartas)
+                          </td>
+                          <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
+                          <td className="px-4 py-3">
+                            <div className="flex gap-1.5">
+                              {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
+                              <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
+                                {u.isBanned ? "Suspendido" : "Activo"}
+                              </Badge>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={isSelected ? "primary" : "secondary"}
+                                disabled={busy}
+                                onClick={() =>
+                                  setSelectedGiftUserIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(u.id)) next.delete(u.id);
+                                    else next.add(u.id);
+                                    return next;
+                                  })
+                                }
+                              >
+                                <Gift className="h-3.5 w-3.5" />
+                                {isSelected ? "Elegido" : "Elegir sobre"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={u.isBanned ? "secondary" : "outline"}
+                                disabled={busy}
+                                onClick={() =>
+                                  runAdminRequest(
+                                    "/api/v1/admin/users",
+                                    {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        userId: u.id,
+                                        isBanned: !u.isBanned,
+                                        reason: u.isBanned
+                                          ? "Reactivación administrativa"
+                                          : "Suspensión desde panel admin",
+                                      }),
+                                    },
+                                    `Estado de @${u.username} actualizado.`,
+                                  )
+                                }
+                              >
+                                {u.isBanned ? "Reactivar" : "Suspender"}
+                              </Button>
+
+                              {!u.isAdmin ? (
+                                confirmDeleteUserId === u.id ? (
+                                  <>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="destructive"
+                                      disabled={busy}
+                                      onClick={async () => {
+                                        const ok = await runAdminRequest(
+                                          `/api/v1/admin/users/${u.id}`,
+                                          {
+                                            method: "DELETE",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({
+                                              reason: `Perfil @${u.username} eliminado por administrador`,
+                                            }),
+                                          },
+                                          `Perfil @${u.username} y todos sus datos eliminados permanentemente.`,
+                                        );
+                                        if (ok) setConfirmDeleteUserId(null);
+                                      }}
+                                    >
+                                      Confirmar borrado
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={busy}
+                                      onClick={() => setConfirmDeleteUserId(null)}
+                                    >
+                                      Cancelar
+                                    </Button>
+                                  </>
+                                ) : (
                                   <Button
                                     type="button"
                                     size="sm"
                                     variant="destructive"
                                     disabled={busy}
-                                    onClick={async () => {
-                                      const ok = await runAdminRequest(
-                                        `/api/v1/admin/users/${u.id}`,
-                                        {
-                                          method: "DELETE",
-                                          headers: { "Content-Type": "application/json" },
-                                          body: JSON.stringify({
-                                            reason: `Perfil @${u.username} eliminado por administrador`,
-                                          }),
-                                        },
-                                        `Perfil @${u.username} y todos sus datos eliminados permanentemente.`,
-                                      );
-                                      if (ok) setConfirmDeleteUserId(null);
-                                    }}
+                                    onClick={() => setConfirmDeleteUserId(u.id)}
                                   >
-                                    Confirmar borrado
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Eliminar
                                   </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={busy}
-                                    onClick={() => setConfirmDeleteUserId(null)}
-                                  >
-                                    Cancelar
-                                  </Button>
-                                </>
-                              ) : (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="destructive"
-                                  disabled={busy}
-                                  onClick={() => setConfirmDeleteUserId(u.id)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  Eliminar
-                                </Button>
-                              )
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </TacticalPanel>
+                                )
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </TacticalPanel>
+            </div>
           ) : null}
 
           {/* 3. CARDS CRUD + IMAGE UPLOAD */}

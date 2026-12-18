@@ -57,7 +57,7 @@ const PACK_TIER_LABELS: Record<string, string> = {
   PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
   SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
   LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
-  RADIANT_PACK: "Calidad Suprema · 20% Legendaria",
+  RADIANT_PACK: "Calidad Suprema · 30% Legendaria",
   EVENT_PACK: "Edición Especial GutaCrew",
 };
 
@@ -117,17 +117,10 @@ export function PackShopClient({
 
   const [nowMs, setNowMs] = React.useState<number>(() => Date.now());
   const [redeemedIds, setRedeemedIds] = React.useState<Set<string>>(() => new Set());
-  const [addedVouchers, setAddedVouchers] = React.useState<PackVoucherDto[]>([]);
-  const vouchers = React.useMemo(() => {
-    const byId = new Map<string, PackVoucherDto>();
-    for (const v of addedVouchers) {
-      if (!redeemedIds.has(v.id)) byId.set(v.id, v);
-    }
-    for (const v of initialVouchers) {
-      if (!redeemedIds.has(v.id) && !byId.has(v.id)) byId.set(v.id, v);
-    }
-    return Array.from(byId.values());
-  }, [addedVouchers, initialVouchers, redeemedIds]);
+  const vouchers = React.useMemo(
+    () => initialVouchers.filter((v) => !redeemedIds.has(v.id)),
+    [initialVouchers, redeemedIds],
+  );
 
   // Group identical single-pack vouchers (e.g., 10x Basic Pack from a bundle) into stacked cards
   const groupedVouchers = React.useMemo(() => {
@@ -347,13 +340,12 @@ export function PackShopClient({
         body: JSON.stringify({ quantity }),
       });
       const json = (await res.json()) as {
-        data?: {
-          quantity: number;
-          discountPct: number;
-          costPaid: number;
-          savings: number;
-          balanceAfter: number;
-          vouchers: PackVoucherDto[];
+        data?: PackOpeningResultDto & {
+          bundle?: {
+            quantity: number;
+            discountPct: number;
+            savings: number;
+          };
         };
         error?: { message?: string };
       };
@@ -370,10 +362,15 @@ export function PackShopClient({
           lifetimeSpent: wallet.lifetimeSpent + json.data.costPaid,
         },
       });
-      setAddedVouchers((prev) => [...json.data!.vouchers, ...prev]);
-      setBundleNotice(
-        `¡Lote x${json.data.quantity} de ${pack.name} comprado por ${json.data.costPaid.toLocaleString("es-ES")} GC (ahorraste ${json.data.savings.toLocaleString("es-ES")} GC · -${json.data.discountPct}%)! Ya los tienes arriba listos para abrir.`,
-      );
+      if (json.data.pity) {
+        setLocalPity({ baseCounter: initialPity.counter, pity: json.data.pity });
+      }
+      if (json.data.bundle) {
+        setBundleNotice(
+          `¡Lote x${json.data.bundle.quantity} (${json.data.items.length} cartas) abierto por ${json.data.costPaid.toLocaleString("es-ES")} GC (ahorraste ${json.data.bundle.savings.toLocaleString("es-ES")} GC · -${json.data.bundle.discountPct}%)!`,
+        );
+      }
+      setActiveOpening(json.data);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado al comprar el lote.");

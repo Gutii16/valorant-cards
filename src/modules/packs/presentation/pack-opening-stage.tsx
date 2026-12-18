@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, Coins, Crown, Eye, Sparkles, X } from "lucide-react";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,14 @@ const PACK_ARTWORK_BY_CODE: Record<string, string> = {
   EVENT_PACK: "/packs/event-pack.jpg",
 };
 
+const RARITY_RANK: Record<string, number> = {
+  LEGENDARY: 5,
+  EPIC: 4,
+  RARE: 3,
+  UNCOMMON: 2,
+  COMMON: 1,
+};
+
 export function PackOpeningStage({
   opening,
   onClose,
@@ -34,6 +42,19 @@ export function PackOpeningStage({
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
+  const [sortBestFirst, setSortBestFirst] = React.useState(false);
+
+  const isBulkOpening = opening.items.length > 5;
+
+  const displayedItems = React.useMemo(() => {
+    if (!sortBestFirst) return opening.items;
+    return [...opening.items].sort((a, b) => {
+      const diff = (RARITY_RANK[b.card.rarityCode] ?? 0) - (RARITY_RANK[a.card.rarityCode] ?? 0);
+      if (diff !== 0) return diff;
+      if (a.wasNewDiscovery !== b.wasNewDiscovery) return a.wasNewDiscovery ? -1 : 1;
+      return a.slotIndex - b.slotIndex;
+    });
+  }, [opening.items, sortBestFirst]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -44,7 +65,10 @@ export function PackOpeningStage({
 
   const allRevealed = revealedIndices.size === opening.items.length;
   const newCount = opening.items.filter((i) => i.wasNewDiscovery).length;
+  const duplicateCount = opening.items.length - newCount;
   const legendaryCount = opening.items.filter((i) => i.card.rarityCode === "LEGENDARY").length;
+  const epicCount = opening.items.filter((i) => i.card.rarityCode === "EPIC").length;
+  const rareCount = opening.items.filter((i) => i.card.rarityCode === "RARE").length;
 
   function revealCard(item: OpenedCardDto) {
     if (revealedIndices.has(item.slotIndex)) return;
@@ -74,7 +98,7 @@ export function PackOpeningStage({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8">
       {/* Legendary Shockwave Overlay */}
       <AnimatePresence>
         {legendaryFlash ? (
@@ -111,11 +135,22 @@ export function PackOpeningStage({
               {opening.pack.name}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {stage === "reveal" && isBulkOpening ? (
+              <Button
+                type="button"
+                variant={sortBestFirst ? "primary" : "outline"}
+                size="sm"
+                onClick={() => setSortBestFirst((prev) => !prev)}
+              >
+                <ArrowDownWideNarrow className="h-4 w-4" />
+                {sortBestFirst ? "Mejores arriba ✓" : "Ordenar por rareza"}
+              </Button>
+            ) : null}
             {stage === "reveal" && !allRevealed ? (
-              <Button type="button" variant="secondary" size="sm" onClick={revealAll}>
+              <Button type="button" variant={isBulkOpening ? "primary" : "secondary"} size="sm" onClick={revealAll}>
                 <Eye className="h-4 w-4" />
-                Revelar todas
+                Revelar todas ({opening.items.length})
               </Button>
             ) : null}
             <Button type="button" variant="ghost" size="icon" aria-label="Cerrar" onClick={onClose}>
@@ -123,6 +158,19 @@ export function PackOpeningStage({
             </Button>
           </div>
         </div>
+
+        {stage === "reveal" && isBulkOpening && allRevealed ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-graphite-900/80 px-4 py-2.5 text-xs">
+            <span className="font-semibold uppercase tracking-wider text-slate-400">
+              Resumen del lote:
+            </span>
+            <Badge variant="legendary">{legendaryCount} Legendarias</Badge>
+            <Badge variant="epic">{epicCount} Épicas</Badge>
+            <Badge variant="rare">{rareCount} Raras</Badge>
+            <Badge variant="uncommon">+{newCount} Nuevas</Badge>
+            <Badge variant="default">{duplicateCount} Duplicados</Badge>
+          </div>
+        ) : null}
 
         {/* Stage A: Pack Ignition & Burst */}
         {stage === "burst" ? (
@@ -168,8 +216,8 @@ export function PackOpeningStage({
         ) : (
           <>
             {/* Stage B: Interactive Card-by-Card Reveal */}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {opening.items.map((item, idx) => {
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {displayedItems.map((item, idx) => {
                 const isRevealed = revealedIndices.has(item.slotIndex);
                 const rarityStyle = RARITY_VISUALS[item.card.rarityCode];
                 const categoryStyle = CATEGORY_VISUALS[item.card.categoryCode];
@@ -190,7 +238,12 @@ export function PackOpeningStage({
                     key={`${opening.openingId}-${item.slotIndex}`}
                     initial={{ opacity: 0, y: 24, scale: 0.92 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: idx * 0.08, type: "spring", stiffness: 260, damping: 22 }}
+                    transition={{
+                      delay: isBulkOpening ? Math.min(idx * 0.025, 0.45) : idx * 0.08,
+                      type: "spring",
+                      stiffness: 260,
+                      damping: 22,
+                    }}
                   >
                     {!isRevealed ? (
                       <motion.button

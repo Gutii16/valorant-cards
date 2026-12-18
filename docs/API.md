@@ -118,4 +118,5 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/admin/achievements` | Crea logro configurable. |
 | `GET` / `POST` / `PATCH` | `/api/v1/admin/twitch/rules` | Consulta, crea y activa/desactiva reglas EventSub. |
 | `PUT` | `/api/v1/admin/settings` | Actualiza claves en `system_settings` (redes, PayPal, cooldown, rotación de `obs_overlay_token`, etc.) e invalida caché local. |
-| `POST` | `/api/v1/presence/heartbeat` | Registra presencia en vivo (sesión anónima o usuario logado con Twitch), incrementa `total_page_views` y `total_clicks` en `site_metrics`, y devuelve estadísticas en tiempo real (`onlineTotal`, `onlineLoggedIn`, `totalPageViews`, `totalClicks`). |
+| `POST` | `/api/v1/presence/heartbeat` | Registra presencia en vivo (sesión anónima o usuario logado con Twitch), incrementa `total_page_views` y `total_clicks` en `site_metrics`, y devuelve estadísticas en tiempo real (`onlineTotal`, `onlineTwitchCount`; `totalPageViews`/`totalClicks` solo para `ADMIN`). |
+| `POST` | `/api/v1/admin/packs/grant` | *(Solo ADMIN)* Entrega `1–50` sobres gratis (de tipo específico o `ANY` a elegir) a uno o varios usuarios seleccionados y registra `PACK_GRANT` en `audit_logs`. |
