@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExternalLink, Heart } from "lucide-react";
+import { SocialLinksRow } from "@/components/shared/social-links";
 import { getCreatorCommunityConfig } from "@/lib/site-config";
 
 export async function Footer() {
@@ -10,12 +11,15 @@ export async function Footer() {
     <footer className="mt-auto border-t border-white/10 bg-graphite-950/95">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
-              VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
-            </span>
-            <span className="text-[11px] text-slate-500">·</span>
-            <span className="text-xs text-slate-400">© 2026 @gutaardo16_</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
+                VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
+              </span>
+              <span className="text-[11px] text-slate-500">·</span>
+              <span className="text-xs text-slate-400">© 2026 @gutaardo16_</span>
+            </div>
+            <SocialLinksRow config={creatorConfig} iconsOnly includeDiscord />
           </div>
 
           <nav
