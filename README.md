@@ -1,6 +1,8 @@
-# VALORANT COLLECTION | GUTACREW
+# VALORANT COLLECTION | GUTACREW · `v1.0.0`
 
 Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORANT** en HD creada por **Diego (`@gutaardo16_`)** para la comunidad **GutaCrew** en Twitch, desplegada en **`https://valorantcards.com`**.
+
+> **Versión actual**: **`v1.0.0` (Primera versión en actualización continua)** — Consulta el historial de versiones en [CHANGELOG.md](./CHANGELOG.md).
 
 > **Propiedad y Aviso Legal**: Software privado con **todos los derechos reservados © 2026 Diego (`@gutaardo16_` / GutaCrew)** — ver [LICENSE](./LICENSE). Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**Gutocoins**) sin dinero real, pagos ni compraventa.
 
@@ -89,6 +91,7 @@ npm run dev
 
 ## Documentación Técnica y Control Operativo
 
+- **[Historial de Versiones (Changelog)](./CHANGELOG.md)**
 - **[Panel de Control, Todas las URLs y Guía de Operación](./docs/CONTROL_PANEL_Y_URLS.md)** *(empieza por aquí)*
 - [Arquitectura](./docs/ARCHITECTURE.md)
 - [Base de Datos y Migraciones](./docs/DATABASE.md)

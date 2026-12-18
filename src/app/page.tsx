@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel } from "@/components/ui/tactical-panel";
 import { getDb, schema } from "@/lib/db/client";
+import { APP_RELEASE_STAGE, APP_VERSION } from "@/lib/version";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 import { getLeaderboardService } from "@/modules/leaderboard/application/leaderboard.service";
 import type { LeaderboardEntryDto } from "@/modules/leaderboard/domain/types";
@@ -148,6 +149,9 @@ export default async function HomePage() {
               <Badge variant="crimson">
                 <Sparkles className="h-3 w-3" />
                 VALORANT COLLECTION · GUTACREW
+              </Badge>
+              <Badge variant="epic" className="font-mono">
+                {APP_VERSION} · {APP_RELEASE_STAGE}
               </Badge>
               <Badge variant="default">Creado por @gutaardo16_</Badge>
               {isSignedIn && auth ? (

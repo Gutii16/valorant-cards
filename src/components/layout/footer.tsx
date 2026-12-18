@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExternalLink, Heart } from "lucide-react";
 import { SocialLinksRow } from "@/components/shared/social-links";
 import { getCreatorCommunityConfig } from "@/lib/site-config";
+import { APP_RELEASE_STAGE, APP_VERSION } from "@/lib/version";
 
 export async function Footer() {
   const creatorConfig = await getCreatorCommunityConfig();
@@ -16,8 +17,16 @@ export async function Footer() {
               <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
                 VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
               </span>
+              <span
+                title={APP_RELEASE_STAGE}
+                className="rounded border border-crimson-500/35 bg-crimson-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-crimson-300"
+              >
+                {APP_VERSION}
+              </span>
               <span className="text-[11px] text-slate-500">·</span>
-              <span className="text-xs text-slate-400">© 2026 @gutaardo16_</span>
+              <span className="text-xs text-slate-400">
+                © 2026 @gutaardo16_ · {APP_RELEASE_STAGE}
+              </span>
             </div>
             <SocialLinksRow config={creatorConfig} iconsOnly includeDiscord />
           </div>
