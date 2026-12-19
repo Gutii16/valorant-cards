@@ -35,8 +35,11 @@ export function setLegendarySoundMuted(muted: boolean): void {
 }
 
 /**
- * Plays a triumphant jackpot / "premio" fanfare chime using Web Audio API
- * whenever a user reveals a LEGENDARY card. Zero external audio dependencies.
+ * Plays a bold, punchy "Premio Gordo / Grand Jackpot" fanfare using Web Audio API
+ * whenever a user reveals a LEGENDARY card:
+ *   1) Deep sub-bass impact hit + crisp metallic crash burst
+ *   2) Brassy rising victory fanfare (G4 -> C5 -> E5 -> G5 -> BIG C6 CHORD!)
+ *   3) Sparkling golden jackpot coin/bell cascade tail
  */
 export function playLegendaryRewardSound(): void {
   if (isLegendarySoundMuted()) return;
@@ -49,77 +52,161 @@ export function playLegendaryRewardSound(): void {
     }
 
     const now = ctx.currentTime + 0.01;
+
+    // Master dynamics compressor for loud, punchy, broadcast-clean output
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-14, now);
+    compressor.knee.setValueAtTime(12, now);
+    compressor.ratio.setValueAtTime(6, now);
+    compressor.attack.setValueAtTime(0.003, now);
+    compressor.release.setValueAtTime(0.22, now);
+
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.32, now);
-    master.connect(ctx.destination);
+    master.gain.setValueAtTime(0.58, now);
+    master.connect(compressor);
+    compressor.connect(ctx.destination);
 
-    // 1. Subtle low-end tactical punch
-    const punchOsc = ctx.createOscillator();
-    const punchGain = ctx.createGain();
-    punchOsc.type = "sine";
-    punchOsc.frequency.setValueAtTime(160, now);
-    punchOsc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
-    punchGain.gain.setValueAtTime(0.45, now);
-    punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    punchOsc.connect(punchGain);
-    punchGain.connect(master);
-    punchOsc.start(now);
-    punchOsc.stop(now + 0.25);
+    // 1. Heavy sub-bass impact ("BOOM!")
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = "sine";
+    subOsc.frequency.setValueAtTime(140, now);
+    subOsc.frequency.exponentialRampToValueAtTime(38, now + 0.34);
+    subGain.gain.setValueAtTime(0.85, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    subOsc.connect(subGain);
+    subGain.connect(master);
+    subOsc.start(now);
+    subOsc.stop(now + 0.4);
 
-    // 2. Celebratory rising "premio / jackpot" arpeggio (C5 -> E5 -> G5 -> B5 -> C6 -> E6)
-    const notes: Array<{ freq: number; offset: number; duration: number; peak: number }> = [
-      { freq: 523.25, offset: 0.0, duration: 0.22, peak: 0.32 }, // C5
-      { freq: 659.25, offset: 0.075, duration: 0.24, peak: 0.34 }, // E5
-      { freq: 783.99, offset: 0.15, duration: 0.26, peak: 0.36 }, // G5
-      { freq: 987.77, offset: 0.225, duration: 0.28, peak: 0.34 }, // B5
-      { freq: 1046.5, offset: 0.3, duration: 0.65, peak: 0.42 }, // C6 (main jackpot ring)
-      { freq: 1318.51, offset: 0.38, duration: 0.72, peak: 0.36 }, // E6 (sparkle top)
+    // Short bright cymbal/shimmer noise burst on impact & climax
+    const playNoiseBurst = (startOffset: number, dur: number, peak: number) => {
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp((-i / bufferSize) * 4.5);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(4200, now + startOffset);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(peak, now + startOffset);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+
+      noise.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(master);
+      noise.start(now + startOffset);
+    };
+    playNoiseBurst(0.0, 0.22, 0.22);
+    playNoiseBurst(0.36, 0.55, 0.26);
+
+    // Helper for bold brass-synth note (detuned sawtooth + triangle through resonant filter)
+    const playBrassHit = (
+      freq: number,
+      offset: number,
+      duration: number,
+      peak: number,
+    ) => {
+      const start = now + offset;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, start);
+      filter.frequency.exponentialRampToValueAtTime(4200, start + 0.045);
+      filter.frequency.exponentialRampToValueAtTime(1800, start + duration);
+      filter.Q.setValueAtTime(1.8, start);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(peak, start + 0.018);
+      env.gain.setValueAtTime(peak * 0.85, start + Math.min(0.12, duration * 0.45));
+      env.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+
+      filter.connect(env);
+      env.connect(master);
+
+      for (const detune of [-7, 7]) {
+        const saw = ctx.createOscillator();
+        saw.type = "sawtooth";
+        saw.frequency.setValueAtTime(freq, start);
+        saw.detune.setValueAtTime(detune, start);
+        saw.connect(filter);
+        saw.start(start);
+        saw.stop(start + duration + 0.03);
+      }
+
+      const body = ctx.createOscillator();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(freq * 0.5, start);
+      body.connect(filter);
+      body.start(start);
+      body.stop(start + duration + 0.03);
+    };
+
+    // 2. Classic Grand-Prize Fanfare: "TA-DA-DA-DAAAA!!"
+    playBrassHit(392.0, 0.0, 0.14, 0.34); // G4
+    playBrassHit(523.25, 0.1, 0.14, 0.38); // C5
+    playBrassHit(659.25, 0.2, 0.14, 0.42); // E5
+    playBrassHit(783.99, 0.3, 0.14, 0.44); // G5
+
+    // 3. Big Climax Grand-Prize Chord at t = 0.38s (C5 + E5 + G5 + C6 + sub punch!)
+    const climax = 0.38;
+    const climaxSub = ctx.createOscillator();
+    const climaxSubGain = ctx.createGain();
+    climaxSub.type = "sine";
+    climaxSub.frequency.setValueAtTime(130.81, now + climax); // C3
+    climaxSub.frequency.exponentialRampToValueAtTime(65.41, now + climax + 0.9); // C2
+    climaxSubGain.gain.setValueAtTime(0.55, now + climax);
+    climaxSubGain.gain.exponentialRampToValueAtTime(0.001, now + climax + 1.05);
+    climaxSub.connect(climaxSubGain);
+    climaxSubGain.connect(master);
+    climaxSub.start(now + climax);
+    climaxSub.stop(now + climax + 1.08);
+
+    playBrassHit(523.25, climax, 1.15, 0.28); // C5
+    playBrassHit(659.25, climax, 1.15, 0.26); // E5
+    playBrassHit(783.99, climax, 1.15, 0.28); // G5
+    playBrassHit(1046.5, climax, 1.25, 0.38); // C6
+
+    // 4. Golden Jackpot Bell / Coin Shower Cascade ("¡PREMIO GORDO!")
+    const jackpotBells: Array<{ freq: number; offset: number; dur: number }> = [
+      { freq: 1318.51, offset: 0.42, dur: 0.35 }, // E6
+      { freq: 1567.98, offset: 0.5, dur: 0.35 }, // G6
+      { freq: 2093.0, offset: 0.58, dur: 0.45 }, // C7
+      { freq: 1567.98, offset: 0.67, dur: 0.35 }, // G6
+      { freq: 2093.0, offset: 0.76, dur: 0.55 }, // C7
+      { freq: 2637.02, offset: 0.86, dur: 0.75 }, // E7 (bright ringing peak)
     ];
 
-    for (const note of notes) {
-      const start = now + note.offset;
-
-      // Warm triangle body
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(note.freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(note.peak, start + 0.018);
-      gain.gain.exponentialRampToValueAtTime(0.0008, start + note.duration);
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start(start);
-      osc.stop(start + note.duration + 0.02);
-
-      // Bright bell overtone (+1 octave sine)
+    for (const b of jackpotBells) {
+      const start = now + b.offset;
       const bell = ctx.createOscillator();
-      const bellGain = ctx.createGain();
-      bell.type = "sine";
-      bell.frequency.setValueAtTime(note.freq * 2, start);
-      bellGain.gain.setValueAtTime(0.0001, start);
-      bellGain.gain.linearRampToValueAtTime(note.peak * 0.28, start + 0.012);
-      bellGain.gain.exponentialRampToValueAtTime(0.0008, start + note.duration * 0.75);
-      bell.connect(bellGain);
-      bellGain.connect(master);
-      bell.start(start);
-      bell.stop(start + note.duration * 0.8);
-    }
+      const harmonic = ctx.createOscillator();
+      const bGain = ctx.createGain();
 
-    // 3. Final shimmering radiant chord tail (G5 + C6 + G6)
-    const chordStart = now + 0.42;
-    for (const freq of [783.99, 1046.5, 1567.98]) {
-      const shimmer = ctx.createOscillator();
-      const shimmerGain = ctx.createGain();
-      shimmer.type = "sine";
-      shimmer.frequency.setValueAtTime(freq, chordStart);
-      shimmerGain.gain.setValueAtTime(0.0001, chordStart);
-      shimmerGain.gain.linearRampToValueAtTime(0.14, chordStart + 0.05);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.0008, chordStart + 0.85);
-      shimmer.connect(shimmerGain);
-      shimmerGain.connect(master);
-      shimmer.start(chordStart);
-      shimmer.stop(chordStart + 0.88);
+      bell.type = "sine";
+      bell.frequency.setValueAtTime(b.freq, start);
+
+      harmonic.type = "triangle";
+      harmonic.frequency.setValueAtTime(b.freq * 1.5, start);
+
+      bGain.gain.setValueAtTime(0.0001, start);
+      bGain.gain.linearRampToValueAtTime(0.24, start + 0.008);
+      bGain.gain.exponentialRampToValueAtTime(0.0008, start + b.dur);
+
+      bell.connect(bGain);
+      harmonic.connect(bGain);
+      bGain.connect(master);
+
+      bell.start(start);
+      harmonic.start(start);
+      bell.stop(start + b.dur + 0.02);
+      harmonic.stop(start + b.dur + 0.02);
     }
   } catch {
     // Gracefully ignore if browser blocks audio playback
