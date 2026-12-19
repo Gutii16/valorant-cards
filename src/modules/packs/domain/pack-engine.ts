@@ -186,6 +186,17 @@ export function computePityStatus(counter: number): PityStatusDto {
 }
 
 /**
+ * Computes the next pity counter after opening a pack.
+ * Resets to 0 when a Legendary is pulled OR after the 15th pack of the cycle completes,
+ * so pack 16 always begins a fresh 1 -> 15 cycle.
+ */
+export function computeNextPityCounter(currentCounter: number, pulledLegendary: boolean): number {
+  if (pulledLegendary) return 0;
+  const next = Math.max(0, Math.floor(currentCounter)) + 1;
+  return next >= PITY_HARD_CAP ? 0 : next;
+}
+
+/**
  * Applies soft-pity Legendary boost (from counter >= 10) while keeping weights summing to 10,000 bps.
  */
 export function applyLegendaryPityToWeights(

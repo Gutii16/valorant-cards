@@ -78,6 +78,52 @@ function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "im
   return PACK_ARTWORK_FALLBACK[pack.code] ?? PACK_ARTWORK_FALLBACK[pack.packType] ?? null;
 }
 
+function OpeningProgressOverlay() {
+  const [progress, setProgress] = React.useState(15);
+
+  React.useEffect(() => {
+    const id = window.setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 94) return 94;
+        const step = prev < 50 ? 14 : prev < 80 ? 7 : 2;
+        return Math.min(94, prev + step);
+      });
+    }, 180);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-4 backdrop-blur-md"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-crimson-500/45 bg-graphite-900 p-6 shadow-[0_0_50px_rgba(255,46,76,0.22)]">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 font-display text-sm font-black uppercase tracking-wider text-white">
+            <PackageOpen className="h-4 w-4 animate-pulse text-crimson-400" />
+            Abriendo pack...
+          </span>
+          <span className="font-mono text-xs font-bold text-crimson-300">{progress}%</span>
+        </div>
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-crimson-600 via-crimson-400 to-amber-300 transition-all duration-200 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <p className="mt-2.5 font-mono text-[11px] text-slate-400">
+          {progress < 45
+            ? "Verificando permisos y saldo en servidor..."
+            : progress < 78
+              ? "Generando cartas con RNG criptográfico..."
+              : "Guardando cartas en tu álbum y comprobando logros..."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
   const m = Math.floor(safe / 60);
@@ -156,6 +202,11 @@ export function PackShopClient({
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
+  const isOpeningInFlight =
+    openingPackId !== null ||
+    buyingBundleKey !== null ||
+    claimingFree ||
+    redeemingVoucherId !== null;
 
   const [localPity, setLocalPity] = React.useState<{
     baseCounter: number;
@@ -666,8 +717,9 @@ export function PackShopClient({
         <p className="mt-1.5 text-[11px] text-slate-400">
           A partir del pack {pity.softStart} sin Legendaria sube +5% tu probabilidad cada pack, y en
           el pack {pity.hardCap} alcanzas el tope de protección:{" "}
-          <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong> (y si no sale,
-          mantienes ese 67% hasta conseguirla; cuenta tanto en web como con{" "}
+          <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong>. Tras abrir el
+          pack {pity.hardCap} (salga Legendaria o no), el contador vuelve a 0 y el pack 16 empieza
+          un nuevo ciclo de 1 a {pity.hardCap} (cuenta tanto en web como con{" "}
           <code className="text-slate-200">!pack</code>).
         </p>
       </div>
@@ -1310,6 +1362,9 @@ export function PackShopClient({
       </section>
 
       {/* Fullscreen Animated Pack Opening Experience */}
+      {/* Live Pack Opening Progress Overlay */}
+      {isOpeningInFlight ? <OpeningProgressOverlay /> : null}
+
       {activeOpening ? (
         <PackOpeningStage opening={activeOpening} onClose={() => setActiveOpening(null)} />
       ) : null}

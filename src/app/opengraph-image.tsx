@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "VALORANT COLLECTION | GUTACREW — Álbum de 4.897 cartas HD";
+export const alt = "VALORANT COLLECTION | GUTACREW — Álbum de 4.897 cartas";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -69,13 +69,13 @@ export default function OpenGraphImage() {
             VALORANT COLLECTION
           </div>
           <div style={{ fontSize: "26px", color: "#CBD5E1", maxWidth: "960px", lineHeight: 1.35 }}>
-            Abre packs gratis cada 15 min en la web o con !pack en Twitch. Colecciona 4.897 cartas HD: agentes, skins, mapas, tarjetas, sprays, amuletos, títulos y flex.
+            Abre packs gratis cada 15 min en la web o con !pack en Twitch. Colecciona 4.897 cartas: agentes, skins, mapas, tarjetas, sprays, amuletos, títulos y flex.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "20px" }}>
           {[
-            "4.897 CARTAS HD",
+            "4.897 CARTAS",
             "!pack GRATIS C/15 MIN",
             "500 GC + SOBRE BIENVENIDA",
             "INTERCAMBIOS Y RANKING",

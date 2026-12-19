@@ -168,7 +168,7 @@ export default async function HomePage() {
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Colecciona <strong className="text-white">{community.activeCardsCount} cartas en HD</strong>{" "}
+              Colecciona <strong className="text-white">{community.activeCardsCount} cartas</strong>{" "}
               (agentes, armas, skins, mapas, tarjetas, grafitis, amuletos y rangos) en la comunidad
               de <strong className="text-white">@gutaardo16_</strong>. Al entrar recibes{" "}
               <strong className="text-emerald-300">500 Gutocoins + 1 pack gratis</strong> y puedes
@@ -236,7 +236,7 @@ export default async function HomePage() {
         {[
           {
             href: isSignedIn ? "/album" : "/collection",
-            label: "Cartas HD Activas",
+            label: "Cartas Activas",
             value:
               isSignedIn && auth
                 ? `${auth.stats.uniqueCardsCount.toLocaleString("es-ES")} / ${community.activeCardsCount.toLocaleString("es-ES")}`
@@ -335,7 +335,7 @@ export default async function HomePage() {
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
                 ¿Conseguirás reunir las{" "}
                 <strong className="text-white">
-                  {community.activeCardsCount.toLocaleString("es-ES")} cartas HD
+                  {community.activeCardsCount.toLocaleString("es-ES")} cartas
                 </strong>{" "}
                 de VALORANT? Quienes completen el álbum al{" "}
                 <strong className="text-amber-300">100%</strong> optarán a un{" "}
@@ -441,7 +441,7 @@ export default async function HomePage() {
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
-              Catálogo Oficial HD · 8 Colecciones
+              Catálogo Oficial · 10 Colecciones
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
               Cartas Destacadas de VALORANT

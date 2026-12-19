@@ -16,8 +16,6 @@ const heartbeatSchema = z.object({
 
 export interface LivePresenceStatsDto {
   onlineTotal: number;
-  onlineTwitchCount: number;
-  onlineTwitchUsers: string[];
   totalPageViews: number;
 }
 
@@ -60,31 +58,19 @@ export async function POST(request: NextRequest) {
     `);
 
     const [presenceRows, metricRows] = await Promise.all([
-      db.execute<{
-        online_total: number;
-        online_twitch: number;
-        twitch_names: string[] | null;
-      }>(sql`
-        SELECT
-          COUNT(*)::int AS online_total,
-          COUNT(DISTINCT user_id) FILTER (WHERE user_id IS NOT NULL)::int AS online_twitch,
-          ARRAY_REMOVE(ARRAY_AGG(DISTINCT display_name) FILTER (WHERE display_name IS NOT NULL), NULL) AS twitch_names
+      db.execute<{ online_total: number }>(sql`
+        SELECT COUNT(*)::int AS online_total
         FROM public.site_presence
         WHERE last_seen_at >= NOW() - INTERVAL '95 seconds'
       `),
-      db.execute<{ key: string; value_bigint: string | number }>(sql`
-        SELECT key, value_bigint FROM public.site_metrics WHERE key = 'total_page_views'
+      db.execute<{ value_bigint: string | number }>(sql`
+        SELECT value_bigint FROM public.site_metrics WHERE key = 'total_page_views' LIMIT 1
       `),
     ]);
 
-    const pRow = presenceRows[0];
-    const totalPageViews = Number(metricRows[0]?.value_bigint ?? 0);
-
     const data: LivePresenceStatsDto = {
-      onlineTotal: Math.max(1, pRow?.online_total ?? 1),
-      onlineTwitchCount: pRow?.online_twitch ?? 0,
-      onlineTwitchUsers: (pRow?.twitch_names ?? []).slice(0, 6),
-      totalPageViews,
+      onlineTotal: Math.max(1, presenceRows[0]?.online_total ?? 1),
+      totalPageViews: Number(metricRows[0]?.value_bigint ?? 0),
     };
 
     return apiOk(data, { requestId: getRequestId(request) });

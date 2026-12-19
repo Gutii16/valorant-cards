@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { Eye, Tv } from "lucide-react";
+import { Eye } from "lucide-react";
 import type { LivePresenceStatsDto } from "@/app/api/v1/presence/heartbeat/route";
 
 const VISITOR_STORAGE_KEY = "vc_gtd_visitor_id";
@@ -70,37 +70,15 @@ export function LivePresenceBar() {
   return (
     <div className="border-t border-white/8 bg-obsidian/90">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-[11px] text-slate-400 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            {stats.onlineTotal} {stats.onlineTotal === 1 ? "persona viendo" : "personas viendo"} ahora
-          </span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+          {stats.onlineTotal} {stats.onlineTotal === 1 ? "persona viendo" : "personas viendo"} ahora
+        </span>
 
-          <span
-            title={
-              stats.onlineTwitchUsers.length > 0
-                ? `Conectados: ${stats.onlineTwitchUsers.join(", ")}`
-                : "Usuarios logeados con Twitch ahora mismo"
-            }
-            className="inline-flex items-center gap-1.5 text-purple-300"
-          >
-            <Tv className="h-3 w-3" />
-            <strong>{stats.onlineTwitchCount}</strong> con Twitch
-            {stats.onlineTwitchUsers.length > 0 ? (
-              <span className="hidden text-slate-400 md:inline">
-                ({stats.onlineTwitchUsers.slice(0, 4).join(", ")}
-                {stats.onlineTwitchCount > 4 ? ` +${stats.onlineTwitchCount - 4}` : ""})
-              </span>
-            ) : null}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-          <span className="inline-flex items-center gap-1 text-slate-300">
-            <Eye className="h-3 w-3 text-sky-400" />
-            {stats.totalPageViews.toLocaleString("es-ES")} visitas
-          </span>
-        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
+          <Eye className="h-3 w-3 text-sky-400" />
+          {stats.totalPageViews.toLocaleString("es-ES")} visitas
+        </span>
       </div>
     </div>
   );

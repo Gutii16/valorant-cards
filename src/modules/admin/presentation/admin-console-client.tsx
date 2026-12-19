@@ -1951,7 +1951,7 @@ export function AdminConsoleClient({
                     }}
                   >
                     <p className="text-xs leading-relaxed text-slate-300">
-                      Crea un Webhook en tu canal de Discord (<strong>Editar Canal → Integraciones → Webhooks → Nuevo Webhook → Copiar URL</strong>) y pégalo aquí. Cada vez que alguien saque una carta <strong>Legendaria</strong>, se publicará automáticamente un embed con su avatar de Twitch y la carta HD.
+                      Crea un Webhook en tu canal de Discord (<strong>Editar Canal → Integraciones → Webhooks → Nuevo Webhook → Copiar URL</strong>) y pégalo aquí. Cada vez que alguien saque una carta <strong>Legendaria</strong>, se publicará automáticamente un embed con su avatar de Twitch y la carta.
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <input

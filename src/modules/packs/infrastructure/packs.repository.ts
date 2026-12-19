@@ -16,6 +16,7 @@ import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/econo
 import { evaluateUserAchievementsTx } from "@/modules/achievements/infrastructure/achievements.repository";
 import {
   assertPackAvailable,
+  computeNextPityCounter,
   computePackBundlePricing,
   computePityStatus,
   isPackAvailableAt,
@@ -31,6 +32,213 @@ import { computeLevelFromXp } from "@/modules/users/domain/level";
 
 type DbTx = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// 5-minute in-memory TTL cache for static pack roll pools (avoids re-fetching 4,897 cards on every pack open)
+const PACK_POOL_CACHE_TTL_MS = 5 * 60 * 1000;
+interface CachedPackPool {
+  expiresAt: number;
+  effectiveWeights: RarityWeightEntry[];
+  guaranteedMinRankOrder: number | null;
+  poolCandidates: PoolCardCandidate[];
+}
+const packPoolCache = new Map<string, CachedPackPool>();
+
+export function invalidatePackPoolCache() {
+  packPoolCache.clear();
+}
+
+async function resolvePackRollContextTx(
+  tx: DbTx,
+  pack: {
+    id: string;
+    useGlobalRarityWeights: boolean;
+    guaranteedMinRarityId: string | null;
+  },
+): Promise<{
+  effectiveWeights: RarityWeightEntry[];
+  guaranteedMinRankOrder: number | null;
+  poolCandidates: PoolCardCandidate[];
+}> {
+  const nowMs = Date.now();
+  const cached = packPoolCache.get(pack.id);
+  if (cached && cached.expiresAt > nowMs) {
+    return {
+      effectiveWeights: cached.effectiveWeights,
+      guaranteedMinRankOrder: cached.guaranteedMinRankOrder,
+      poolCandidates: cached.poolCandidates,
+    };
+  }
+
+  const [rarityRows, customWeights, poolRows] = await Promise.all([
+    tx
+      .select()
+      .from(schema.rarities)
+      .where(eq(schema.rarities.isActive, true))
+      .orderBy(asc(schema.rarities.rankOrder)),
+    pack.useGlobalRarityWeights
+      ? Promise.resolve([])
+      : tx
+          .select()
+          .from(schema.packRarityWeights)
+          .where(eq(schema.packRarityWeights.packId, pack.id)),
+    tx
+      .select()
+      .from(schema.packCardPools)
+      .where(eq(schema.packCardPools.packId, pack.id)),
+  ]);
+
+  const customWeightMap = new Map(customWeights.map((w) => [w.rarityId, w.weightBps]));
+  const effectiveWeights: RarityWeightEntry[] = rarityRows.map((r) => ({
+    rarityId: r.id,
+    code: r.code as RarityCode,
+    rankOrder: r.rankOrder,
+    weightBps: pack.useGlobalRarityWeights
+      ? r.defaultWeightBps
+      : (customWeightMap.get(r.id) ?? 0),
+  }));
+
+  const guaranteedMinRarity = pack.guaranteedMinRarityId
+    ? rarityRows.find((r) => r.id === pack.guaranteedMinRarityId) ?? null
+    : null;
+
+  const collectionIds = poolRows
+    .map((p) => p.collectionId)
+    .filter((id): id is string => id !== null);
+  const categoryIds = poolRows
+    .map((p) => p.categoryId)
+    .filter((id): id is string => id !== null);
+  const explicitCardIds = poolRows
+    .map((p) => p.cardId)
+    .filter((id): id is string => id !== null);
+
+  const poolCardFilters: SQL[] = [];
+  if (explicitCardIds.length > 0) poolCardFilters.push(inArray(schema.cards.id, explicitCardIds));
+  if (categoryIds.length > 0) poolCardFilters.push(inArray(schema.cards.categoryId, categoryIds));
+  if (collectionIds.length > 0) {
+    poolCardFilters.push(
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.collectionCards}
+        WHERE ${schema.collectionCards.cardId} = ${schema.cards.id}
+          AND ${inArray(schema.collectionCards.collectionId, collectionIds)}
+      )`,
+    );
+  }
+
+  const poolWhereFilter =
+    poolRows.length > 0 && poolCardFilters.length > 0 ? or(...poolCardFilters) : undefined;
+
+  const [allActiveCards, collectionMembership] = await Promise.all([
+    tx
+      .select({
+        cardId: schema.cards.id,
+        code: schema.cards.code,
+        name: schema.cards.name,
+        description: schema.cards.description,
+        subcategory: schema.cards.subcategory,
+        frontImageUrl: schema.cards.frontImageUrl,
+        backImageUrl: schema.cards.backImageUrl,
+        season: schema.cards.season,
+        categoryId: schema.cardCategories.id,
+        categoryCode: schema.cardCategories.code,
+        categoryName: schema.cardCategories.name,
+        categoryIcon: schema.cardCategories.icon,
+        rarityId: schema.rarities.id,
+        rarityCode: schema.rarities.code,
+        rarityName: schema.rarities.name,
+        rarityRankOrder: schema.rarities.rankOrder,
+        rarityColorHex: schema.rarities.colorHex,
+        rarityEffectStyle: schema.rarities.effectStyle,
+        xpNewCard: schema.rarities.xpNewCard,
+        xpDuplicate: schema.rarities.xpDuplicate,
+      })
+      .from(schema.cards)
+      .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
+      .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
+      .where(
+        and(
+          eq(schema.cards.isActive, true),
+          isNull(schema.cards.deletedAt),
+          eq(schema.cardCategories.isActive, true),
+          eq(schema.rarities.isActive, true),
+          ...(poolWhereFilter ? [poolWhereFilter] : []),
+        ),
+      ),
+    collectionIds.length > 0
+      ? tx
+          .select({
+            cardId: schema.collectionCards.cardId,
+            collectionId: schema.collectionCards.collectionId,
+          })
+          .from(schema.collectionCards)
+          .where(inArray(schema.collectionCards.collectionId, collectionIds))
+      : Promise.resolve([]),
+  ]);
+
+  const cardCollectionsMap = new Map<string, Set<string>>();
+  for (const rel of collectionMembership) {
+    const set = cardCollectionsMap.get(rel.cardId) ?? new Set<string>();
+    set.add(rel.collectionId);
+    cardCollectionsMap.set(rel.cardId, set);
+  }
+
+  const candidateMap = new Map<string, PoolCardCandidate>();
+  for (const row of allActiveCards) {
+    let matchedMultiplier = 0;
+    if (poolRows.length === 0) {
+      matchedMultiplier = 100;
+    } else {
+      for (const rule of poolRows) {
+        const matchCollection =
+          !rule.collectionId ||
+          (cardCollectionsMap.get(row.cardId)?.has(rule.collectionId) ?? false);
+        const matchCategory = !rule.categoryId || row.categoryId === rule.categoryId;
+        const matchCard = !rule.cardId || row.cardId === rule.cardId;
+        if (matchCollection && matchCategory && matchCard) {
+          matchedMultiplier = Math.max(matchedMultiplier, rule.weightMultiplier);
+        }
+      }
+    }
+
+    if (
+      matchedMultiplier > 0 &&
+      (explicitCardIds.length > 0 ||
+        categoryIds.length > 0 ||
+        collectionIds.length > 0 ||
+        poolRows.length === 0)
+    ) {
+      candidateMap.set(row.cardId, {
+        cardId: row.cardId,
+        code: row.code,
+        name: row.name,
+        description: row.description,
+        categoryCode: row.categoryCode as CardCategoryCode,
+        categoryName: row.categoryName,
+        categoryIcon: row.categoryIcon,
+        subcategory: row.subcategory,
+        rarityId: row.rarityId,
+        rarityCode: row.rarityCode as RarityCode,
+        rarityName: row.rarityName,
+        rarityRankOrder: row.rarityRankOrder,
+        rarityColorHex: row.rarityColorHex,
+        rarityEffectStyle: row.rarityEffectStyle,
+        frontImageUrl: row.frontImageUrl,
+        backImageUrl: row.backImageUrl,
+        season: row.season,
+        xpNewCard: row.xpNewCard,
+        xpDuplicate: row.xpDuplicate,
+        weightMultiplier: matchedMultiplier,
+      });
+    }
+  }
+
+  const resolved = {
+    effectiveWeights,
+    guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
+    poolCandidates: Array.from(candidateMap.values()),
+  };
+  packPoolCache.set(pack.id, { ...resolved, expiresAt: nowMs + PACK_POOL_CACHE_TTL_MS });
+  return resolved;
+}
 
 export interface OpenedCardDto {
   slotIndex: number;
@@ -700,171 +908,9 @@ export class DrizzlePacksRepository {
         effectiveCost = 0;
       }
 
-      // 4. Load active rarities, custom weights and card pool
-      const [rarityRows, customWeights, poolRows] = await Promise.all([
-        tx
-          .select()
-          .from(schema.rarities)
-          .where(eq(schema.rarities.isActive, true))
-          .orderBy(asc(schema.rarities.rankOrder)),
-        pack.useGlobalRarityWeights
-          ? Promise.resolve([])
-          : tx
-              .select()
-              .from(schema.packRarityWeights)
-              .where(eq(schema.packRarityWeights.packId, pack.id)),
-        tx
-          .select()
-          .from(schema.packCardPools)
-          .where(eq(schema.packCardPools.packId, pack.id)),
-      ]);
-
-      const customWeightMap = new Map(customWeights.map((w) => [w.rarityId, w.weightBps]));
-      const effectiveWeights: RarityWeightEntry[] = rarityRows.map((r) => ({
-        rarityId: r.id,
-        code: r.code as RarityCode,
-        rankOrder: r.rankOrder,
-        weightBps: pack.useGlobalRarityWeights
-          ? r.defaultWeightBps
-          : (customWeightMap.get(r.id) ?? 0),
-      }));
-
-      const guaranteedMinRarity = pack.guaranteedMinRarityId
-        ? rarityRows.find((r) => r.id === pack.guaranteedMinRarityId) ?? null
-        : null;
-
-      // Resolve eligible cards from pool rows
-      const collectionIds = poolRows
-        .map((p) => p.collectionId)
-        .filter((id): id is string => id !== null);
-      const categoryIds = poolRows
-        .map((p) => p.categoryId)
-        .filter((id): id is string => id !== null);
-      const explicitCardIds = poolRows
-        .map((p) => p.cardId)
-        .filter((id): id is string => id !== null);
-
-      const candidateMap = new Map<string, PoolCardCandidate>();
-
-      const poolCardFilters: SQL[] = [];
-      if (explicitCardIds.length > 0) {
-        poolCardFilters.push(inArray(schema.cards.id, explicitCardIds));
-      }
-      if (categoryIds.length > 0) {
-        poolCardFilters.push(inArray(schema.cards.categoryId, categoryIds));
-      }
-      if (collectionIds.length > 0) {
-        poolCardFilters.push(
-          sql`EXISTS (
-            SELECT 1 FROM ${schema.collectionCards}
-            WHERE ${schema.collectionCards.cardId} = ${schema.cards.id}
-              AND ${inArray(schema.collectionCards.collectionId, collectionIds)}
-          )`,
-        );
-      }
-
-      const poolWhereFilter =
-        poolRows.length > 0 && poolCardFilters.length > 0 ? or(...poolCardFilters) : undefined;
-
-      const allActiveCards = await tx
-        .select({
-          cardId: schema.cards.id,
-          code: schema.cards.code,
-          name: schema.cards.name,
-          description: schema.cards.description,
-          subcategory: schema.cards.subcategory,
-          frontImageUrl: schema.cards.frontImageUrl,
-          backImageUrl: schema.cards.backImageUrl,
-          season: schema.cards.season,
-          categoryId: schema.cardCategories.id,
-          categoryCode: schema.cardCategories.code,
-          categoryName: schema.cardCategories.name,
-          categoryIcon: schema.cardCategories.icon,
-          rarityId: schema.rarities.id,
-          rarityCode: schema.rarities.code,
-          rarityName: schema.rarities.name,
-          rarityRankOrder: schema.rarities.rankOrder,
-          rarityColorHex: schema.rarities.colorHex,
-          rarityEffectStyle: schema.rarities.effectStyle,
-          xpNewCard: schema.rarities.xpNewCard,
-          xpDuplicate: schema.rarities.xpDuplicate,
-        })
-        .from(schema.cards)
-        .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
-        .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
-        .where(
-          and(
-            eq(schema.cards.isActive, true),
-            isNull(schema.cards.deletedAt),
-            eq(schema.cardCategories.isActive, true),
-            eq(schema.rarities.isActive, true),
-            ...(poolWhereFilter ? [poolWhereFilter] : []),
-          ),
-        );
-
-      const collectionMembership =
-        collectionIds.length > 0
-          ? await tx
-              .select({
-                cardId: schema.collectionCards.cardId,
-                collectionId: schema.collectionCards.collectionId,
-              })
-              .from(schema.collectionCards)
-              .where(inArray(schema.collectionCards.collectionId, collectionIds))
-          : [];
-
-      const cardCollectionsMap = new Map<string, Set<string>>();
-      for (const rel of collectionMembership) {
-        const set = cardCollectionsMap.get(rel.cardId) ?? new Set<string>();
-        set.add(rel.collectionId);
-        cardCollectionsMap.set(rel.cardId, set);
-      }
-
-      for (const row of allActiveCards) {
-        let matchedMultiplier = 0;
-
-        if (poolRows.length === 0) {
-          // Fallback: if admin hasn't defined explicit pools, allow main album active cards
-          matchedMultiplier = 100;
-        } else {
-          for (const rule of poolRows) {
-            const matchCollection =
-              !rule.collectionId ||
-              (cardCollectionsMap.get(row.cardId)?.has(rule.collectionId) ?? false);
-            const matchCategory = !rule.categoryId || row.categoryId === rule.categoryId;
-            const matchCard = !rule.cardId || row.cardId === rule.cardId;
-
-            if (matchCollection && matchCategory && matchCard) {
-              matchedMultiplier = Math.max(matchedMultiplier, rule.weightMultiplier);
-            }
-          }
-        }
-
-        if (matchedMultiplier > 0 && (explicitCardIds.length > 0 || categoryIds.length > 0 || collectionIds.length > 0 || poolRows.length === 0)) {
-          candidateMap.set(row.cardId, {
-            cardId: row.cardId,
-            code: row.code,
-            name: row.name,
-            description: row.description,
-            categoryCode: row.categoryCode as CardCategoryCode,
-            categoryName: row.categoryName,
-            categoryIcon: row.categoryIcon,
-            subcategory: row.subcategory,
-            rarityId: row.rarityId,
-            rarityCode: row.rarityCode as RarityCode,
-            rarityName: row.rarityName,
-            rarityRankOrder: row.rarityRankOrder,
-            rarityColorHex: row.rarityColorHex,
-            rarityEffectStyle: row.rarityEffectStyle,
-            frontImageUrl: row.frontImageUrl,
-            backImageUrl: row.backImageUrl,
-            season: row.season,
-            xpNewCard: row.xpNewCard,
-            xpDuplicate: row.xpDuplicate,
-            weightMultiplier: matchedMultiplier,
-          });
-        }
-      }
+      // 4. Load pack rarity weights and eligible card pool (5-min warm cache -> much faster opens)
+      const { effectiveWeights, guaranteedMinRankOrder, poolCandidates } =
+        await resolvePackRollContextTx(tx, pack);
 
       // 5. Load current legendary pity counter & execute server-side cryptographic RNG roll
       const pityRows = await tx
@@ -877,14 +923,14 @@ export class DrizzlePacksRepository {
       const { slots, weightsSnapshot, wasHardPityTriggered } = rollPackSlots({
         cardsCount: pack.cardsCount,
         guaranteedSlots: pack.guaranteedSlots,
-        guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
+        guaranteedMinRankOrder,
         effectiveWeights,
-        poolCandidates: Array.from(candidateMap.values()),
+        poolCandidates,
         pityCounter: currentPityCounter,
       });
 
       const pulledLegendary = slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
-      const nextPityCounter = pulledLegendary ? 0 : currentPityCounter + 1;
+      const nextPityCounter = computeNextPityCounter(currentPityCounter, pulledLegendary);
 
       // 6. Atomic Gutocoins debit via ledger (skipped for 0-cost free cooldown or voucher packs)
       let walletTransactionId: string | null = null;
@@ -1475,7 +1521,7 @@ export class DrizzlePacksRepository {
         if (rolled.wasHardPityTriggered) anyHardPityTriggered = true;
 
         const pulledLegendary = rolled.slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
-        runningPityCounter = pulledLegendary ? 0 : runningPityCounter + 1;
+        runningPityCounter = computeNextPityCounter(runningPityCounter, pulledLegendary);
 
         for (const slot of rolled.slots) {
           globalSlotIdx += 1;
@@ -2040,7 +2086,7 @@ export class DrizzlePacksRepository {
         lastWeightsSnapshot = rolled.weightsSnapshot;
         if (rolled.wasHardPityTriggered) anyHardPityTriggered = true;
         const pulledLegendary = rolled.slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
-        runningPityCounter = pulledLegendary ? 0 : runningPityCounter + 1;
+        runningPityCounter = computeNextPityCounter(runningPityCounter, pulledLegendary);
         for (const slot of rolled.slots) {
           globalSlotIdx += 1;
           allSlots.push({
