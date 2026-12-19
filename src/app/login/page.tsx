@@ -51,7 +51,7 @@ export default async function LoginPage({
             </h1>
             <p className="text-sm leading-relaxed text-slate-400">
               Inicia sesión con tu cuenta de Twitch para acceder a tu álbum personal, abrir packs,
-              gestionar tu inventario de Gutocoins e intercambiar cartas con la comunidad.
+              gestionar tu inventario de GutoCredits e intercambiar cartas con la comunidad.
             </p>
           </div>
 

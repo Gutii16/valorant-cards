@@ -41,7 +41,7 @@ export function computeNextWalletBalance(currentBalance: number, delta: number):
   const next = currentBalance + delta;
   if (next < 0) {
     throw new AppError(
-      "Saldo de Gutocoins insuficiente para completar esta operación.",
+      "Saldo de GutoCredits insuficiente para completar esta operación.",
       "INSUFFICIENT_BALANCE",
       422,
       { currentBalance, required: Math.abs(delta) },

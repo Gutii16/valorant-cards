@@ -171,7 +171,7 @@ export default async function HomePage() {
               Colecciona <strong className="text-white">{community.activeCardsCount} cartas</strong>{" "}
               (agentes, armas, skins, mapas, tarjetas, grafitis, amuletos y rangos) en la comunidad
               de <strong className="text-white">@gutaardo16_</strong>. Al entrar recibes{" "}
-              <strong className="text-emerald-300">500 Gutocoins + 1 pack gratis</strong> y puedes
+              <strong className="text-emerald-300">500 GutoCredits + 1 pack gratis</strong> y puedes
               reclamar un pack de 3 cartas cada 15 minutos en la web o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch.
             </p>
@@ -393,7 +393,7 @@ export default async function HomePage() {
               title: "Conecta con Twitch",
               icon: Tv,
               accent: "border-purple-500/30 text-purple-300",
-              desc: "Inicia sesión en 1 clic con tu Twitch ID y recibe al instante 500 Gutocoins + 1 Pack Normal Gratis para estrenar tu álbum.",
+              desc: "Inicia sesión en 1 clic con tu Twitch ID y recibe al instante 500 GutoCredits + 1 Pack Normal Gratis para estrenar tu álbum.",
             },
             {
               step: "02",
@@ -407,7 +407,7 @@ export default async function HomePage() {
               title: "Recicla e Intercambia",
               icon: Recycle,
               accent: "border-amber-500/30 text-amber-300",
-              desc: "Convierte cartas duplicadas en Gutocoins para comprar packs mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
+              desc: "Convierte cartas duplicadas en GutoCredits para comprar packs mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
             },
           ].map((item) => {
             const Icon = item.icon;

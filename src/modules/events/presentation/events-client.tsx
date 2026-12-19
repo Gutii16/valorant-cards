@@ -104,7 +104,7 @@ export function EventsClient({
                         typeof reward.rewardConfig.label === "string"
                           ? reward.rewardConfig.label
                           : reward.rewardType === "GUTOCOINS"
-                            ? `${String(reward.rewardConfig.amount ?? 0)} Gutocoins`
+                            ? `${String(reward.rewardConfig.amount ?? 0)} GutoCredits`
                             : `Recompensa ${reward.rewardType}`;
                       const alreadyClaimed = reward.userClaimsCount >= reward.maxClaimsPerUser;
 

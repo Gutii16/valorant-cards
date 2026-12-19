@@ -81,7 +81,7 @@ export default async function PrivateProfilePage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-lg border border-crimson-500/35 bg-crimson-500/10 px-4 py-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-crimson-300">
-                Saldo Gutocoins
+                Saldo GutoCredits
               </p>
               <p className="mt-0.5 flex items-center gap-1.5 font-mono text-xl font-bold text-white">
                 <Coins className="h-4 w-4 text-crimson-400" />
@@ -119,7 +119,7 @@ export default async function PrivateProfilePage() {
         ))}
       </div>
 
-      {/* Achievements Showcase with Gutocoins Rewards + Sync Button */}
+      {/* Achievements Showcase with GutoCredits Rewards + Sync Button */}
       <AchievementsGridClient achievements={achievements} />
 
       <ProfileSettingsClient

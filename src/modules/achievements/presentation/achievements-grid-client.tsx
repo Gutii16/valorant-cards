@@ -108,7 +108,7 @@ export function AchievementsGridClient({
             </Badge>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Cada logro desbloqueado otorga Gutocoins y XP automáticamente al abrir packs o al pulsar
+            Cada logro desbloqueado otorga GutoCredits y XP automáticamente al abrir packs o al pulsar
             comprobar logros.
           </p>
         </div>

@@ -180,7 +180,7 @@ export function InventoryClient({
           </h1>
           <p className="mt-1 text-sm text-slate-400">
             Consulta tus cartas únicas, duplicados disponibles para intercambio e historial
-            inmutable de adquisiciones y Gutocoins.
+            inmutable de adquisiciones y GutoCredits.
           </p>
         </div>
         <Button asChild>
@@ -241,7 +241,7 @@ export function InventoryClient({
               {wallet.balance.toLocaleString("es-ES")}
             </p>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-crimson-300">
-              Gutocoins
+              GutoCredits
             </p>
           </TacticalPanelContent>
         </TacticalPanel>
@@ -263,7 +263,7 @@ export function InventoryClient({
             </div>
             <div>
               <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                Reciclaje de Duplicados → Gutocoins
+                Reciclaje de Duplicados → GutoCredits
               </p>
               <p className="mt-0.5 text-xs text-slate-400">
                 Nunca pierdes tu copia del álbum ni cartas bloqueadas en intercambios. Valores:{" "}
@@ -329,7 +329,7 @@ export function InventoryClient({
         {[
           { id: "cards", label: `Mis Cartas (${entries.length})`, icon: Shield },
           { id: "acquisitions", label: `Adquisiciones (${movements.length})`, icon: History },
-          { id: "wallet", label: `Ledger Gutocoins (${walletTransactions.length})`, icon: Coins },
+          { id: "wallet", label: `Ledger GutoCredits (${walletTransactions.length})`, icon: Coins },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -595,11 +595,11 @@ export function InventoryClient({
         )
       ) : null}
 
-      {/* Tab 3: Gutocoins Ledger */}
+      {/* Tab 3: GutoCredits Ledger */}
       {tab === "wallet" ? (
         walletTransactions.length === 0 ? (
           <EmptyState
-            title="Sin movimientos de Gutocoins"
+            title="Sin movimientos de GutoCredits"
             description="Tus bonos, recompensas y compras de packs aparecerán en este ledger contable."
           />
         ) : (

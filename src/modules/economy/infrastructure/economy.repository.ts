@@ -50,7 +50,7 @@ export async function applyWalletLedgerEntryTx(
 
   const wallet = lockedWallets[0];
   if (!wallet) {
-    throw new NotFoundError("Cuenta de Gutocoins no encontrada");
+    throw new NotFoundError("Cuenta de GutoCredits no encontrada");
   }
 
   // Idempotency check AFTER acquiring lock to eliminate race conditions
@@ -243,7 +243,7 @@ export class DrizzleEconomyRepository {
         .for("update");
 
       if (!locked[0]) {
-        throw new NotFoundError("Cuenta de Gutocoins no encontrada");
+        throw new NotFoundError("Cuenta de GutoCredits no encontrada");
       }
 
       // Replay check before cooldown check
@@ -285,7 +285,7 @@ export class DrizzleEconomyRepository {
 
       const eligibility = evaluateDailyClaimEligibility(lastClaimRows[0]?.createdAt ?? null);
       if (!eligibility.canClaim) {
-        throw new ConflictError("Ya reclamaste tu recompensa diaria de Gutocoins.", {
+        throw new ConflictError("Ya reclamaste tu recompensa diaria de GutoCredits.", {
           nextClaimAt: eligibility.nextClaimAt,
         });
       }

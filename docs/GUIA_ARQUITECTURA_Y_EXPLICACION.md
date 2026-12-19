@@ -8,7 +8,7 @@ Documento diseñado para entender y explicar con claridad **qué está montado, 
 
 **VALORANT COLLECTION | GUTACREW** es una plataforma web full-stack de cartas coleccionables digitales de VALORANT creada para una comunidad de Twitch (`@gutaardo16_`).
 
-- **100% gratuita y sin dinero real**: utiliza una moneda virtual (**Gutocoins**) y un catálogo real de **4.897 cartas HD** (agentes, armas, skins con su precio oficial en VP, tarjetas de pases de batalla desde Ep. 1 hasta hoy, sprays, amuletos, mapas, rangos, títulos y flex).
+- **100% gratuita y sin dinero real**: utiliza una moneda virtual (**GutoCredits**) y un catálogo real de **4.897 cartas HD** (agentes, armas, skins con su precio oficial en VP, tarjetas de pases de batalla desde Ep. 1 hasta hoy, sprays, amuletos, mapas, rangos, títulos y flex).
 - **Conectada en tiempo real con Twitch**: los usuarios entran con su cuenta de Twitch, abren packs gratis cada 15 minutos desde la web o con `!pack` en el chat, ven alertas en directo en OBS cuando sale una carta Épica/Legendaria, ganan monedas viendo el stream y pueden explorar álbumes de otros usuarios para intercambiar duplicados de forma segura.
 - **Arquitectura de producción 24/7**: desplegada en **Vercel** con dominio propio gestionado en **IONOS** (`gutacrew.valorantcards.com`), base de datos **PostgreSQL** en **Supabase (UE)** con 32 tablas protegidas por RLS, y un bot autónomo de Twitch en Node.js sin dependencias externas.
 
@@ -86,9 +86,9 @@ src/modules/
 ├── users/         → Perfiles públicos/privados, etiquetas Twitch, borrado atómico GDPR
 ├── cards/         → Catálogo de 4.897 cartas HD, rarezas, precios VP / Kingdom Credits
 ├── collections/   → 10 colecciones, progreso del álbum personal y álbumes públicos
-├── inventory/     → Cartas propias, duplicados, historial y reciclaje por Gutocoins
+├── inventory/     → Cartas propias, duplicados, historial y reciclaje por GutoCredits
 ├── packs/         → Motor RNG criptográfico, Pity, lotes x5/x10, venta y vales
-├── economy/       → Moneda virtual Gutocoins y ledger inmutable de transacciones
+├── economy/       → Moneda virtual GutoCredits y ledger inmutable de transacciones
 ├── trades/        → Intercambios P2P con reserva (escrow) y estados atómicos
 ├── leaderboard/   → 5 rankings comunitarios en tiempo real
 ├── achievements/  → Motor automático de 27 logros con recompensas en GC y XP
@@ -114,11 +114,11 @@ Cada módulo sigue 4 capas limpias:
 
 ### 5.2. Apertura de Packs, RNG Criptográfico y Protección Pity
 - **Nunca se confía en el cliente**: toda la selección aleatoria se ejecuta en el servidor usando `node:crypto.randomInt` (criptográficamente seguro).
-- **Probabilidades verificadas**: cada uno de los 6 packs (`Básico`, `Premium`, `Especial`, `Evento`, `Legendario`, `Radiante Supremo`) tiene pesos en *basis points* que suman exactamente `10.000` (`100,00%`) y escalan progresivamente según su coste en Gutocoins (desde 2% hasta 30% de Legendaria).
+- **Probabilidades verificadas**: cada uno de los 6 packs (`Básico`, `Premium`, `Especial`, `Evento`, `Legendario`, `Radiante Supremo`) tiene pesos en *basis points* que suman exactamente `10.000` (`100,00%`) y escalan progresivamente según su coste en GutoCredits (desde 2% hasta 30% de Legendaria).
 - **Sistema Pity**: si pasan 10 packs sin Legendaria, sube +5% por pack hasta un tope de **67%** en el pack 15 (se reinicia a 0 al conseguir una Legendaria).
 - **Atomicidad e Idempotencia**: cada apertura lleva una cabecera `Idempotency-Key`. Dentro de **una única transacción SQL**, se bloquea el monedero (`FOR UPDATE`), se cobra el coste, se tiran las cartas (1 pack o un lote completo de 15–50 cartas de golpe), se actualiza inventario, XP, estadísticas, logros y se registra el movimiento. Si haces doble clic, el servidor devuelve el mismo resultado sin cobrar dos veces.
 
-### 5.3. Economía Inmutable (**Gutocoins**) y Auditoría
+### 5.3. Economía Inmutable (**GutoCredits**) y Auditoría
 - El saldo nunca se modifica "a mano" sin rastro: cada ingreso o gasto inserta una fila en `wallet_transactions` y actualiza `wallet_accounts` en la misma transacción.
 - **Triggers PostgreSQL (`prevent_ledger_mutation()`)** bloquean cualquier `UPDATE` o `DELETE` sobre los historiales (`wallet_transactions`, `inventory_movements`, `pack_openings`, `audit_logs`), salvo dentro de una transacción autorizada de borrado GDPR de usuario (`SET LOCAL app.allow_user_erasure = 'on'`).
 

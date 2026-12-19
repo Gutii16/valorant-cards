@@ -4,7 +4,7 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 
 > **Versión actual**: **`v1.0.0` (Primera versión en actualización continua)** — Consulta el historial de versiones en [CHANGELOG.md](./CHANGELOG.md).
 
-> **Propiedad y Aviso Legal**: Software privado con **todos los derechos reservados © 2026 Diego (`@gutaardo16_` / GutaCrew)** — ver [LICENSE](./LICENSE). Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**Gutocoins**) sin dinero real, pagos ni compraventa.
+> **Propiedad y Aviso Legal**: Software privado con **todos los derechos reservados © 2026 Diego (`@gutaardo16_` / GutaCrew)** — ver [LICENSE](./LICENSE). Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**GutoCredits**) sin dinero real, pagos ni compraventa.
 
 ---
 
@@ -18,17 +18,17 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
   - Colección `Edición Radiante — Especiales GutaCrew` reservada (`0` cartas) para futuras cartas originales inventadas de la comunidad.
   - Álbum interactivo con siluetas para cartas bloqueadas, filtros, búsqueda, ordenación, paginación y modal de inspección con volteo anverso/reverso.
 - **6 Sobres Progresivos, Lotes con Descuento, RNG Criptográfico, Pity y Economía (`/packs`, `/inventory`)**:
-  - 6 sobres con portadas propias y probabilidades estrictamente crecientes según su coste en Gutocoins:
+  - 6 sobres con portadas propias y probabilidades estrictamente crecientes según su coste en GutoCredits:
     - `BASIC_PACK` (100 GC, 3 cartas · 2% Legendaria) — gratis cada 15 min + lotes x5 (-10%) y x10 (-20% = 800 GC).
     - `PREMIUM_PACK` (220 GC, 5 cartas · 4% Legendaria / 12% Épica).
     - `SPECIAL_PACK` (380 GC, 5 cartas · 7% Legendaria / 16% Épica · 1 Rara+ garantizada · gratis con 500+ Bits).
     - `EVENT_PACK` (500 GC, 5 cartas · 10% Legendaria / 20% Épica · 1 Rara+ garantizada).
     - `LEGENDARY_PACK` (750 GC, 5 cartas · 17% Legendaria / 28% Épica · 1 Épica+ garantizada).
     - `RADIANT_PACK` (1.500 GC, 5 cartas · 30% Legendaria / 35% Épica · 1 Épica+ garantizada).
-  - **Pack de Bienvenida**: `500 Gutocoins + 1 Sobre Normal Gratis` al registrarse.
+  - **Pack de Bienvenida**: `500 GutoCredits + 1 Sobre Normal Gratis` al registrarse.
   - **Temporizador en vivo** del sobre gratis cada 15 minutos en la barra superior y en `/packs`.
   - **Protección Pity Legendaria**: probabilidad progresiva desde el sobre 10 hasta **67%** en el sobre 15.
-  - **Reciclaje de Duplicados**: convierte copias sobrantes en Gutocoins (`10 / 25 / 50 / 120 / 300 GC`) sin tocar la última copia ni cartas bloqueadas en intercambios.
+  - **Reciclaje de Duplicados**: convierte copias sobrantes en GutoCredits (`10 / 25 / 50 / 120 / 300 GC`) sin tocar la última copia ni cartas bloqueadas en intercambios.
 - **Bot Autónomo de Twitch (`twitch-bot/`)**:
   - Zero-dependency (Node.js 22+) con lanzador de 1 clic en Windows (`twitch-bot/iniciar-bot.bat`).
   - Comandos `!pack`, `!album`, `!top`, `!ayuda`, recompensas por **Suscripción (2 sobres a elegir)**, **500+ Bits (1 Sobre Especial)** y **+25 GC cada 30 min viendo el directo**.

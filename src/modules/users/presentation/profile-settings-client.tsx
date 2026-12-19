@@ -416,7 +416,7 @@ export function ProfileSettingsClient({
             Eliminar Mi Perfil y Datos
           </h2>
           <p className="text-xs text-slate-400">
-            Esta acción borra permanentemente tu perfil, álbum, inventario, Gutocoins e historial de
+            Esta acción borra permanentemente tu perfil, álbum, inventario, GutoCredits e historial de
             VALORANT COLLECTION. No afecta a tu cuenta de Twitch.
           </p>
         </TacticalPanelHeader>

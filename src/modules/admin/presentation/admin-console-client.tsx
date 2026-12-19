@@ -389,7 +389,7 @@ export function AdminConsoleClient({
                 },
                 { label: "Packs Abiertos", value: snapshot.kpis.packsOpened },
                 {
-                  label: "Gutocoins Circulando",
+                  label: "GutoCredits Circulando",
                   value: `${snapshot.kpis.gutocoinsCirculating.toLocaleString("es-ES")} GC`,
                 },
                 {
@@ -1401,7 +1401,7 @@ export function AdminConsoleClient({
               <TacticalPanel>
                 <TacticalPanelHeader>
                   <h2 className="font-display text-lg font-bold uppercase text-white">
-                    Ajuste de Gutocoins
+                    Ajuste de GutoCredits
                   </h2>
                 </TacticalPanelHeader>
                 <TacticalPanelContent>
@@ -1419,7 +1419,7 @@ export function AdminConsoleClient({
                             reason: econReason,
                           }),
                         },
-                        "Ajuste de Gutocoins registrado en ledger y audit_logs.",
+                        "Ajuste de GutoCredits registrado en ledger y audit_logs.",
                       );
                       if (ok) {
                         setEconUser("");

@@ -4,7 +4,7 @@
 - [x] **Fase 1**: Fundación (Next.js App Router, TypeScript strict, Tailwind, componentes base, PostgreSQL/Supabase, migraciones SQL 0001–0006, seed, layout táctico y documentación base).
 - [x] **Fase 2**: Autenticación Twitch OAuth 2.0 + PKCE, sesiones seguras, RBAC, perfiles privados/públicos y protección de rutas.
 - [x] **Fase 3**: Catálogo completo, categorías, rarezas, colecciones y `/album` interactivo.
-- [x] **Fase 4**: Motor de sobres criptográfico atómico, inventario, economía Gutocoins y animaciones de apertura.
+- [x] **Fase 4**: Motor de sobres criptográfico atómico, inventario, economía GutoCredits y animaciones de apertura.
 - [x] **Fase 5**: Intercambios P2P atómicos, logros, rankings (`/leaderboard`) y eventos temporales (`/events`).
 - [x] **Fase 6**: Panel de administración `/admin`, subida segura de imágenes a Supabase Storage y auditoría.
 - [x] **Fase 7**: Integración Twitch EventSub (HMAC-SHA256, anti-replay, deduplicación y reglas configurables).

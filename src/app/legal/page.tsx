@@ -130,7 +130,7 @@ export default function LegalPage() {
                 <strong className="text-white">Acceso mediante Twitch (OAuth):</strong> se guardan
                 únicamente los datos públicos esenciales de tu cuenta de Twitch (identificador,
                 nombre de usuario, nombre visible y avatar) para vincular tu álbum, saldo de
-                Gutocoins y packs disponibles.
+                GutoCredits y packs disponibles.
               </li>
               <li>
                 <strong className="text-white">Progreso y colección:</strong> se registra tu
@@ -210,7 +210,7 @@ export default function LegalPage() {
           </h2>
 
           <p className="text-sm leading-relaxed text-slate-300">
-            Los <strong className="text-white">Gutocoins</strong>, packs y cartas coleccionables
+            Los <strong className="text-white">GutoCredits</strong>, packs y cartas coleccionables
             del álbum tienen una finalidad estrictamente lúdica y comunitaria: carecen de valor
             económico real, no son canjeables por dinero y no representan ningún tipo de apuesta ni
             servicio financiero.

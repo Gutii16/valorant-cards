@@ -692,7 +692,7 @@ export class DrizzlePacksRepository {
 
       const wallet = lockedWallets[0];
       if (!wallet) {
-        throw new NotFoundError("Cuenta de Gutocoins no encontrada");
+        throw new NotFoundError("Cuenta de GutoCredits no encontrada");
       }
 
       // 2. Idempotency check AFTER acquiring wallet lock
@@ -1198,7 +1198,7 @@ export class DrizzlePacksRepository {
 
       const wallet = walletRows[0];
       if (!wallet) {
-        throw new NotFoundError("Cuenta de Gutocoins no encontrada.");
+        throw new NotFoundError("Cuenta de GutoCredits no encontrada.");
       }
 
       const packWhere = UUID_REGEX.test(params.packId)

@@ -188,7 +188,7 @@ export class DrizzleInventoryRepository {
 
       const wallet = lockedWallets[0];
       if (!wallet) {
-        throw new NotFoundError("Cuenta de Gutocoins no encontrada.");
+        throw new NotFoundError("Cuenta de GutoCredits no encontrada.");
       }
 
       // 2. Idempotency check

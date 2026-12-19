@@ -303,7 +303,7 @@ export function PackShopClient({
       });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al reclamar Gutocoins.");
+      setError(err instanceof Error ? err.message : "Error al reclamar GutoCredits.");
     } finally {
       setClaimingDaily(false);
     }
@@ -644,7 +644,7 @@ export function PackShopClient({
             <p className="mt-1 text-sm text-slate-400">
               Reclama tu pack gratis cada 15 minutos aquí o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch, canjea packs de
-              bienvenida/subs/bits o usa tus Gutocoins.
+              bienvenida/subs/bits o usa tus GutoCredits.
             </p>
           </div>
 
@@ -960,7 +960,7 @@ export function PackShopClient({
                                     ? handleSellVoucherStack(stack, chosenQty)
                                     : handleSellVoucher(nextVoucher)
                                 }
-                                title="Vende packs sin abrir por Gutocoins (60% de su valor)"
+                                title="Vende packs sin abrir por GutoCredits (60% de su valor)"
                               >
                                 <Coins className="h-3.5 w-3.5 text-amber-300" />
                                 {sellingVoucherId === nextVoucher.id
@@ -1131,7 +1131,7 @@ export function PackShopClient({
       <div className="flex flex-col gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson-400">
-            Tienda de Gutocoins · Agrupaciones y Probabilidades
+            Tienda de GutoCredits · Agrupaciones y Probabilidades
           </p>
           <h2 className="mt-0.5 font-display text-2xl font-black uppercase tracking-wide text-white">
             Todos los Packs y sus Probabilidades
@@ -1336,7 +1336,7 @@ export function PackShopClient({
               1. Pack de Bienvenida
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Al entrar por primera vez recibes <strong>500 Gutocoins</strong> +{" "}
+              Al entrar por primera vez recibes <strong>500 GutoCredits</strong> +{" "}
               <strong>1 Pack Normal Gratis</strong> listo para abrir.
             </p>
           </div>
@@ -1355,7 +1355,7 @@ export function PackShopClient({
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
               Por cada <strong>30 minutos viendo el stream</strong> de{" "}
-              <strong>@gutaardo16_</strong> ganas automáticamente <strong>+25 Gutocoins</strong>{" "}
+              <strong>@gutaardo16_</strong> ganas automáticamente <strong>+25 GutoCredits</strong>{" "}
               para canjear por packs.
             </p>
           </div>

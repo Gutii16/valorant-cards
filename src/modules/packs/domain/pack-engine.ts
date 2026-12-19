@@ -439,7 +439,7 @@ export function computePackBundlePricing(
   }
   if (!Number.isInteger(unitCostGutocoins) || unitCostGutocoins <= 0) {
     throw new AppError(
-      "Este pack no admite compra por lote con Gutocoins.",
+      "Este pack no admite compra por lote con GutoCredits.",
       "VALIDATION_ERROR",
       400,
     );

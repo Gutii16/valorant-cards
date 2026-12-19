@@ -167,7 +167,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
           {user ? (
             <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
               <div
-                title="Saldo de Gutocoins"
+                title="Saldo de GutoCredits"
                 className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-crimson-200"
               >
                 <Coins className="h-3.5 w-3.5 shrink-0 text-crimson-400" />

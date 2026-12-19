@@ -27,7 +27,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `GET` | `/api/v1/auth/twitch/callback` | Pública | Valida `state`, intercambia `code`, identifica por `twitch_id`, provisiona bono de bienvenida (`500 GC + 1 sobre gratis`) si es nuevo y crea sesión en BD. |
 | `POST` | `/api/v1/auth/logout` | `USER` | Revoca la sesión actual y limpia la cookie. |
 | `POST` | `/api/v1/auth/logout-all` | `USER` | Revoca todas las sesiones activas del usuario. |
-| `GET` | `/api/v1/auth/me` | `USER` | Usuario actual, roles, saldo Gutocoins y estadísticas. |
+| `GET` | `/api/v1/auth/me` | `USER` | Usuario actual, roles, saldo GutoCredits y estadísticas. |
 | `GET` | `/api/v1/auth/sessions` | `USER` | Lista sesiones activas del usuario autenticado. |
 | `DELETE` | `/api/v1/auth/sessions/[id]` | `USER` | Revoca una sesión propia por ID (anti-IDOR). |
 
@@ -60,11 +60,11 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción a elegir o 500+ bits) a coste `0 GC`. |
 | `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de sobres abiertos. |
 | `GET` | `/api/v1/inventory` | `USER` | Cartas poseídas, duplicados y copias reservadas (solo lectura). |
-| `POST` | `/api/v1/inventory/recycle` | `USER` | **(Idempotency-Key)** Recicla duplicados por Gutocoins (`10/25/50/120/300 GC`) protegiendo la copia del álbum y bloqueos de trades. |
+| `POST` | `/api/v1/inventory/recycle` | `USER` | **(Idempotency-Key)** Recicla duplicados por GutoCredits (`10/25/50/120/300 GC`) protegiendo la copia del álbum y bloqueos de trades. |
 | `GET` | `/api/v1/inventory/history` | `USER` | Historial append-only `inventory_movements`. |
-| `GET` | `/api/v1/wallet` | `USER` | Saldo Gutocoins, acumulados y disponibilidad de bono diario. |
+| `GET` | `/api/v1/wallet` | `USER` | Saldo GutoCredits, acumulados y disponibilidad de bono diario. |
 | `GET` | `/api/v1/wallet/transactions` | `USER` | Ledger contable paginado `wallet_transactions`. |
-| `POST` | `/api/v1/wallet/daily-claim` | `USER` | **(Idempotency-Key)** Reclamo diario de Gutocoins (cooldown 24h en servidor). |
+| `POST` | `/api/v1/wallet/daily-claim` | `USER` | **(Idempotency-Key)** Reclamo diario de GutoCredits (cooldown 24h en servidor). |
 
 ## Intercambios, Rankings, Logros y Eventos
 
@@ -77,7 +77,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/trades/[id]/cancel` | `USER` | Cancela oferta y libera escrow (solo creador). |
 | `GET` | `/api/v1/leaderboard` | Pública | 5 clasificaciones (`unique_cards`, `completion_pct`, `legendaries`, `completed_collections`, `level`). |
 | `GET` | `/api/v1/achievements` | `USER` | Catálogo de los 27 logros y progreso en vivo del usuario. |
-| `POST` | `/api/v1/achievements/sync` | `USER` | Comprueba y desbloquea idempotentemente logros pendientes acreditando sus Gutocoins y XP. |
+| `POST` | `/api/v1/achievements/sync` | `USER` | Comprueba y desbloquea idempotentemente logros pendientes acreditando sus GutoCredits y XP. |
 | `GET` | `/api/v1/events` | Pública* | Eventos temporales (`UPCOMING`, `LIVE`, `ENDED`) y recompensas. |
 | `POST` | `/api/v1/events/[id]/claim` | `USER` | **(Idempotency-Key)** Reclamo atómico de recompensa de evento. |
 
@@ -85,7 +85,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 15 min o de pago con Gutocoins) y devuelve `chatMessage` formateado. |
+| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 15 min o de pago con GutoCredits) y devuelve `chatMessage` formateado. |
 | `GET` | `/api/v1/bot/users/[twitchId]/summary` | `Bot Bearer` | Respuesta para `!album` / `!saldo` con cartas únicas, porcentaje, saldo GC y Pity (`X/15`). |
 | `GET` | `/api/v1/bot/leaderboard` | `Bot Bearer` | Respuesta para `!top` con el Top 5 del canal. |
 | `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos por suscripción (2 sobres a elegir) o cheer >= 500 bits (1 Sobre Especial cada 500 bits). |
@@ -112,7 +112,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `PUT` | `/api/v1/admin/rarities/weights` | Actualiza probabilidades globales exigiendo suma exacta `10000` bps. |
 | `POST` | `/api/v1/admin/packs` | Crea sobre y pool asociado. |
 | `POST` | `/api/v1/admin/uploads/image` | Sube imagen a Supabase Storage tras validar magic bytes (PNG/JPEG/WebP <= 4 MB). |
-| `POST` | `/api/v1/admin/economy/adjust` | Crédito/débito contable de Gutocoins con motivo obligatorio. |
+| `POST` | `/api/v1/admin/economy/adjust` | Crédito/débito contable de GutoCredits con motivo obligatorio. |
 | `POST` | `/api/v1/admin/rewards/grant` | Entrega manual de cartas con motivo obligatorio. |
 | `POST` | `/api/v1/admin/events` | Crea evento temporal y recompensa asociada. |
 | `POST` | `/api/v1/admin/achievements` | Crea logro configurable. |
@@ -121,7 +121,7 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | `POST` | `/api/v1/presence/heartbeat` | Registra presencia en vivo (sesión anónima o usuario logado con Twitch), incrementa `total_page_views` y `total_clicks` en `site_metrics`, y devuelve estadísticas en tiempo real (`onlineTotal`, `onlineTwitchCount`; `totalPageViews`/`totalClicks` solo para `ADMIN`). |
 | `POST` | `/api/v1/admin/packs/grant` | *(Solo ADMIN)* Entrega `1–50` packs gratis (de tipo específico o `ANY` a elegir) a uno o varios usuarios seleccionados y registra `PACK_GRANT` en `audit_logs`. |
 | `POST` | `/api/v1/admin/maintenance` | *(Solo ADMIN)* Activa o desactiva el modo mantenimiento global (`maintenance_mode` en `system_settings`) y registra `MAINTENANCE_TOGGLE` en `audit_logs`. |
-| `POST` | `/api/v1/packs/vouchers/[id]/sell` | Vende 1 pack sin abrir del usuario por el 60% de su coste en Gutocoins (`txType: PACK_SELL`). |
+| `POST` | `/api/v1/packs/vouchers/[id]/sell` | Vende 1 pack sin abrir del usuario por el 60% de su coste en GutoCredits (`txType: PACK_SELL`). |
 | `POST` | `/api/v1/packs/vouchers/sell-bulk` | Vende de golpe `1–50` packs sin abrir del usuario en una sola transacción atómica (`txType: PACK_SELL`). |
 | `POST` | `/api/v1/packs/vouchers/redeem-bulk` | Abre de golpe hasta `20` packs apilados del mismo tipo en una sola transacción atómica con progresión Pity. |
 | `POST` | `/api/v1/bot/packs/grant` | *(Bot Twitch `TWITCH_BOT_API_KEY`)* Entrega `1–20` packs desde el chat (`!regalar @usuario <cantidad> [pack]`) a un usuario registrado. |

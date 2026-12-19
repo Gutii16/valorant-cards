@@ -820,7 +820,7 @@ export async function createEventAdmin(
         rewardType: "GUTOCOINS",
         rewardConfig: {
           amount: input.rewardGutocoins,
-          label: `${input.rewardGutocoins} Gutocoins de Evento`,
+          label: `${input.rewardGutocoins} GutoCredits de Evento`,
         },
         maxClaimsPerUser: 1,
         globalCap: input.globalCap ?? null,
