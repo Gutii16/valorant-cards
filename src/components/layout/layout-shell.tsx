@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldAlert, Tv, Wrench } from "lucide-react";
+import { ExternalLink, ShieldAlert, Tv, Wrench } from "lucide-react";
 import { CookieConsentManager } from "@/components/legal/cookie-consent";
 import { Button } from "@/components/ui/button";
 import type { MaintenanceModeConfig } from "@/lib/site-config/maintenance";
@@ -81,8 +81,15 @@ export function LayoutShell({
                 Ver directo de @gutaardo16_
               </a>
             </Button>
-            <Button asChild size="md" variant="ghost">
-              <Link href="/login">Acceso Admin</Link>
+            <Button asChild size="md" variant="secondary">
+              <a
+                href="https://linktr.ee/gutaardo16_"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Redes sociales
+              </a>
             </Button>
           </div>
         </div>
