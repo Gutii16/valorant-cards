@@ -4,7 +4,23 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownWideNarrow, BookOpen, Coins, Crown, Eye, Recycle, Sparkles, X } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  BookOpen,
+  Coins,
+  Crown,
+  Eye,
+  Recycle,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import {
+  isLegendarySoundMuted,
+  playLegendaryRewardSound,
+  setLegendarySoundMuted,
+} from "@/lib/audio/legendary-sound";
 import { RECYCLE_VALUE_BY_RARITY } from "@/modules/inventory/domain/types";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
@@ -45,6 +61,7 @@ export function PackOpeningStage({
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
+  const [soundMuted, setSoundMuted] = React.useState<boolean>(() => isLegendarySoundMuted());
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
   const [recyclingBatch, setRecyclingBatch] = React.useState(false);
   const [recycleError, setRecycleError] = React.useState<string | null>(null);
@@ -183,6 +200,7 @@ export function PackOpeningStage({
       return next;
     });
     if (item.card.rarityCode === "LEGENDARY") {
+      playLegendaryRewardSound();
       setLegendaryFlash(item);
       window.setTimeout(() => {
         setLegendaryFlash((current) =>
@@ -193,12 +211,24 @@ export function PackOpeningStage({
   }
 
   function revealAll() {
+    const unrevealedLeg = opening.items.find(
+      (i) => i.card.rarityCode === "LEGENDARY" && !revealedIndices.has(i.slotIndex),
+    );
     const all = new Set(opening.items.map((i) => i.slotIndex));
     setRevealedIndices(all);
-    const firstLeg = opening.items.find((i) => i.card.rarityCode === "LEGENDARY");
-    if (firstLeg) {
-      setLegendaryFlash(firstLeg);
+    if (unrevealedLeg) {
+      playLegendaryRewardSound();
+      setLegendaryFlash(unrevealedLeg);
       window.setTimeout(() => setLegendaryFlash(null), 2400);
+    }
+  }
+
+  function toggleSoundMute() {
+    const next = !soundMuted;
+    setSoundMuted(next);
+    setLegendarySoundMuted(next);
+    if (!next) {
+      playLegendaryRewardSound();
     }
   }
 
@@ -246,6 +276,24 @@ export function PackOpeningStage({
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={toggleSoundMute}
+              title={
+                soundMuted
+                  ? "Activar sonido de premio al sacar una Legendaria"
+                  : "Silenciar sonido de premio Legendario"
+              }
+            >
+              {soundMuted ? (
+                <VolumeX className="h-4 w-4 text-slate-400" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-amber-300" />
+              )}
+              <span className="hidden sm:inline">{soundMuted ? "Silencio" : "Sonido"}</span>
+            </Button>
             {stage === "reveal" && isBulkOpening && !allRevealed ? (
               <Button
                 type="button"
