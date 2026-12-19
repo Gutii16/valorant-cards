@@ -6,6 +6,7 @@ import {
 } from "@/modules/inventory/domain/types";
 import {
   applyLegendaryPityToWeights,
+  computeNextPityCounter,
   computePityStatus,
   PITY_HARD_CAP,
   PITY_SOFT_START,
@@ -197,7 +198,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(() => botOpenPackSchema.parse({ twitchId: "", username: "gutafan" })).toThrow();
   });
 
-  it("applies soft pity from 10 packs and 67% Legendary cap on 15th pack", () => {
+  it("applies soft pity from 10 packs and 70% Legendary cap on 15th pack", () => {
     const baseWeights = [
       { rarityId: "r1", code: "COMMON" as const, rankOrder: 1, weightBps: 5000 },
       { rarityId: "r2", code: "UNCOMMON" as const, rankOrder: 2, weightBps: 2500 },
@@ -209,7 +210,10 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(computePityStatus(0).bonusLegendaryPct).toBe(0);
     expect(computePityStatus(PITY_SOFT_START).bonusLegendaryPct).toBe(5);
     expect(computePityStatus(PITY_HARD_CAP - 1).nextPackGuaranteedLegendary).toBe(true);
-    expect(computePityStatus(PITY_HARD_CAP - 1).hardCapLegendaryPct).toBe(67);
+    expect(computePityStatus(PITY_HARD_CAP - 1).hardCapLegendaryPct).toBe(70);
+    expect(computeNextPityCounter(PITY_HARD_CAP - 1, false)).toBe(0);
+    expect(computeNextPityCounter(PITY_HARD_CAP - 1, true)).toBe(0);
+    expect(computeNextPityCounter(5, false)).toBe(6);
     expect(resolvePackCodeAlias("radiante")).toBe("RADIANT_PACK");
     expect(resolvePackCodeAlias("supremo")).toBe("RADIANT_PACK");
 
@@ -265,7 +269,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
       },
     ];
 
-    // Roll < 6700 (67% window) triggers Legendary on the 15th pack
+    // Roll < 7000 (70% window) triggers Legendary on the 15th pack
     const pityHit = rollPackSlots({
       cardsCount: 3,
       guaranteedSlots: 0,
@@ -278,7 +282,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(pityHit.wasHardPityTriggered).toBe(true);
     expect(pityHit.slots.some((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(true);
 
-    // Roll >= 6700 (33% miss window) falls back without triggering hard pity
+    // Roll >= 7000 (30% miss window) falls back without triggering hard pity
     let callIdx = 0;
     const pityMiss = rollPackSlots({
       cardsCount: 3,
@@ -289,8 +293,8 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
       pityCounter: PITY_HARD_CAP - 1,
       randomInt: (_min, max) => {
         callIdx += 1;
-        // First 2 slots roll Common (0), last slot pity roll >= 6700 (7000)
-        return max === 10000 && callIdx >= 5 ? 7000 : 0;
+        // First 2 slots roll Common (0), last slot pity roll >= 7000 (7500)
+        return max === 10000 && callIdx >= 5 ? 7500 : 0;
       },
     });
     expect(pityMiss.wasHardPityTriggered).toBe(false);

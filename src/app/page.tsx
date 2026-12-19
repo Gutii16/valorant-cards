@@ -400,7 +400,7 @@ export default async function HomePage() {
               title: "Pack Gratis cada 15 min",
               icon: Clock,
               accent: "border-emerald-500/30 text-emerald-300",
-              desc: "Abre un pack de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 67% para Legendaria al pack 15!",
+              desc: "Abre un pack de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 70% para Legendaria al pack 15!",
             },
             {
               step: "03",
@@ -481,7 +481,7 @@ export default async function HomePage() {
             En packs básicos aplican las probabilidades base; los packs Especiales, Legendarios y{" "}
             <strong className="text-amber-300">Radiante Supremo (20% Legendaria)</strong> disparan
             tus opciones. Además, tras 10 packs sin Legendaria sube +5%/sobre y en el 15º alcanzas{" "}
-            <strong className="text-amber-300">67% de probabilidad de Legendaria</strong>.
+            <strong className="text-amber-300">70% de probabilidad de Legendaria</strong>.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[

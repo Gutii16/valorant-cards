@@ -160,8 +160,8 @@ export function pickWeightedCandidate(
 export const PITY_SOFT_START = 10;
 export const PITY_HARD_CAP = 15;
 export const PITY_SOFT_STEP_BPS = 500; // +5% Legendary chance per pack from 10 to 14
-export const PITY_HARD_CAP_LEGENDARY_BPS = 6700; // 67% Legendary chance on the 15th+ pack without Legendary
-export const PITY_HARD_CAP_LEGENDARY_PCT = 67;
+export const PITY_HARD_CAP_LEGENDARY_BPS = 7000; // 70% Legendary chance on the 15th pack without Legendary
+export const PITY_HARD_CAP_LEGENDARY_PCT = 70;
 
 export interface PityStatusDto {
   counter: number;
@@ -350,7 +350,7 @@ export function rollPackSlots(params: {
   for (let slotIndex = 0; slotIndex < params.cardsCount; slotIndex += 1) {
     const isLastSlot = slotIndex === params.cardsCount - 1;
 
-    // Pity cap (pack 15+ without Legendary): 67% chance to award Legendary on the final slot.
+    // Pity cap (pack 15 without Legendary): 70% chance to award Legendary on the final slot.
     // On the remaining 33%, upgrade the slot to Epic (or highest non-legendary available) and keep pity active.
     if (isLastSlot && pityResult.isHardPityGuaranteed && !alreadyRolledLegendary && legendaryEntry) {
       const pityRoll = randomInt(0, TOTAL_RARITY_BPS);

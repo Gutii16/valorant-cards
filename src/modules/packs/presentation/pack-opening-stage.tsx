@@ -36,15 +36,18 @@ const RARITY_RANK: Record<string, number> = {
 export function PackOpeningStage({
   opening,
   onClose,
+  onBalanceUpdated,
 }: {
   opening: PackOpeningResultDto;
   onClose: () => void;
+  onBalanceUpdated?: (newBalance: number) => void;
 }) {
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
   const [recyclingBatch, setRecyclingBatch] = React.useState(false);
+  const [recycleError, setRecycleError] = React.useState<string | null>(null);
   const [recycledSummary, setRecycledSummary] = React.useState<{
     cardsRecycled: number;
     coinsEarned: number;
@@ -53,16 +56,27 @@ export function PackOpeningStage({
 
   const isBulkOpening = opening.items.length > 5;
 
+  // Count ALL duplicate copies pulled in this opening (safely capped by maxNewQty - 1 per card)
   const recyclableByCard = React.useMemo(() => {
-    const map = new Map<string, { qty: number; unitCoins: number }>();
+    const dupCountMap = new Map<string, { qty: number; maxQty: number; unitCoins: number }>();
     for (const item of opening.items) {
-      if (!item.wasNewDiscovery) {
-        const unit = RECYCLE_VALUE_BY_RARITY[item.card.rarityCode] ?? 10;
-        const prev = map.get(item.card.id);
-        map.set(item.card.id, { qty: (prev?.qty ?? 0) + 1, unitCoins: unit });
+      const unit = RECYCLE_VALUE_BY_RARITY[item.card.rarityCode] ?? 10;
+      const prev = dupCountMap.get(item.card.id);
+      const addedDup = !item.wasNewDiscovery ? 1 : 0;
+      dupCountMap.set(item.card.id, {
+        qty: (prev?.qty ?? 0) + addedDup,
+        maxQty: Math.max(prev?.maxQty ?? 0, item.newQuantity),
+        unitCoins: unit,
+      });
+    }
+    const result = new Map<string, { qty: number; unitCoins: number }>();
+    for (const [cardId, info] of dupCountMap.entries()) {
+      const safeQty = Math.min(info.qty, Math.max(0, info.maxQty - 1));
+      if (safeQty > 0) {
+        result.set(cardId, { qty: safeQty, unitCoins: info.unitCoins });
       }
     }
-    return map;
+    return result;
   }, [opening.items]);
 
   const totalRecyclableCount = Array.from(recyclableByCard.values()).reduce(
@@ -89,6 +103,7 @@ export function PackOpeningStage({
   async function handleRecycleOpenedDuplicates() {
     if (recyclingBatch || recycledSummary || totalRecyclableCount === 0) return;
     setRecyclingBatch(true);
+    setRecycleError(null);
     try {
       let cardsRecycled = 0;
       let coinsEarned = 0;
@@ -97,22 +112,26 @@ export function PackOpeningStage({
       for (const [cardId, info] of recyclableByCard.entries()) {
         const res = await fetch("/api/v1/inventory/recycle", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
+          },
           body: JSON.stringify({
             mode: "single",
             cardId,
             quantity: info.qty,
           }),
         });
-        if (!res.ok) continue;
         const json = (await res.json()) as {
           data?: { cardsRecycled: number; coinsEarned: number; balanceAfter: number };
+          error?: { message?: string };
         };
-        if (json.data) {
-          cardsRecycled += json.data.cardsRecycled;
-          coinsEarned += json.data.coinsEarned;
-          latestBalance = json.data.balanceAfter;
+        if (!res.ok || !json.data) {
+          throw new Error(json.error?.message ?? "No se pudieron reciclar todos los duplicados.");
         }
+        cardsRecycled += json.data.cardsRecycled;
+        coinsEarned += json.data.coinsEarned;
+        latestBalance = json.data.balanceAfter;
       }
 
       if (cardsRecycled > 0) {
@@ -121,7 +140,12 @@ export function PackOpeningStage({
           coinsEarned,
           balanceAfter: latestBalance,
         });
+        onBalanceUpdated?.(latestBalance);
       }
+    } catch (err) {
+      setRecycleError(
+        err instanceof Error ? err.message : "Error inesperado al reciclar duplicados.",
+      );
     } finally {
       setRecyclingBatch(false);
     }
@@ -525,7 +549,7 @@ export function PackOpeningStage({
                       </Button>
                     )
                   ) : null}
-                  <Button type="button" variant="primary" onClick={onClose}>
+                    <Button type="button" variant="primary" onClick={onClose}>
                     Abrir otro pack
                   </Button>
                   <Button asChild variant="secondary">
@@ -535,6 +559,9 @@ export function PackOpeningStage({
                     </Link>
                   </Button>
                 </div>
+                {recycleError ? (
+                  <p className="w-full text-xs text-crimson-300">{recycleError}</p>
+                ) : null}
               </motion.div>
             ) : (
               <p className="text-center text-xs text-slate-400">

@@ -79,17 +79,37 @@ function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "im
 }
 
 function OpeningProgressOverlay() {
-  const [progress, setProgress] = React.useState(15);
+  const [progress, setProgress] = React.useState(
+    () => 8 + Math.floor(Math.random() * 14),
+  );
 
   React.useEffect(() => {
-    const id = window.setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 94) return 94;
-        const step = prev < 50 ? 14 : prev < 80 ? 7 : 2;
-        return Math.min(94, prev + step);
-      });
-    }, 180);
-    return () => window.clearInterval(id);
+    let timerId: number | null = null;
+    let cancelled = false;
+
+    const scheduleTick = () => {
+      const delayMs = 140 + Math.floor(Math.random() * 150);
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        setProgress((prev) => {
+          if (prev >= 95) return 95;
+          const step =
+            prev < 45
+              ? 7 + Math.floor(Math.random() * 11)
+              : prev < 78
+                ? 4 + Math.floor(Math.random() * 8)
+                : 1 + Math.floor(Math.random() * 4);
+          return Math.min(95, prev + step);
+        });
+        scheduleTick();
+      }, delayMs);
+    };
+
+    scheduleTick();
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
   }, []);
 
   return (
@@ -694,7 +714,7 @@ export function PackShopClient({
               Protección de Mala Suerte (Pity Legendaria)
             </span>
             {pity.nextPackGuaranteedLegendary ? (
-              <Badge variant="legendary">¡Siguiente sobre = 67% Legendaria!</Badge>
+              <Badge variant="legendary">¡Siguiente pack = 70% Legendaria!</Badge>
             ) : pity.bonusLegendaryPct > 0 ? (
               <Badge variant="crimson">Soft Pity activo (+{pity.bonusLegendaryPct}% Legendaria)</Badge>
             ) : null}
@@ -1366,7 +1386,17 @@ export function PackShopClient({
       {isOpeningInFlight ? <OpeningProgressOverlay /> : null}
 
       {activeOpening ? (
-        <PackOpeningStage opening={activeOpening} onClose={() => setActiveOpening(null)} />
+        <PackOpeningStage
+          opening={activeOpening}
+          onClose={() => setActiveOpening(null)}
+          onBalanceUpdated={(newBalance) => {
+            setWalletOverride({
+              baseBalance: initialWallet.balance,
+              wallet: { ...wallet, balance: newBalance },
+            });
+            router.refresh();
+          }}
+        />
       ) : null}
     </div>
   );
