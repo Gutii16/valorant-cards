@@ -17,6 +17,7 @@ import {
 import { ErrorBanner } from "@/components/feedback/states";
 import { TwitchAvatar } from "@/components/shared/twitch-avatar";
 import { Badge } from "@/components/ui/badge";
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/security/profanity";
 import { Button } from "@/components/ui/button";
 import {
   TacticalPanel,
@@ -99,9 +100,15 @@ export function ProfileSettingsClient({
 
   async function handleSavePreferences(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true);
     setSavedOk(false);
     setError(null);
+
+    if (containsProfanity(bio) || containsProfanity(collectorTitle)) {
+      setError(PROFANITY_ERROR_MESSAGE);
+      return;
+    }
+
+    setSaving(true);
 
     try {
       const res = await fetch("/api/v1/users/me/preferences", {
@@ -117,8 +124,16 @@ export function ProfileSettingsClient({
       });
 
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-        throw new Error(data?.error?.message ?? "No se pudieron guardar las preferencias.");
+        const data = (await res.json().catch(() => null)) as {
+          error?: {
+            message?: string;
+            details?: { issues?: Array<{ message?: string }> };
+          };
+        } | null;
+        const issueMessage = data?.error?.details?.issues?.[0]?.message;
+        throw new Error(
+          issueMessage ?? data?.error?.message ?? "No se pudieron guardar las preferencias.",
+        );
       }
 
       setSavedOk(true);

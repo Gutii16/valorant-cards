@@ -158,4 +158,4 @@ export function containsProfanity(text: string): boolean {
 }
 
 export const PROFANITY_ERROR_MESSAGE =
-  "El texto contiene palabras no permitidas en la comunidad GutaCrew.";
+  "Contenido ofensivo, texto no válido.";

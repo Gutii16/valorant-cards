@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { containsProfanity } from "@/lib/security/profanity";
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from "@/lib/security/profanity";
 import { getCardCurrencyInfo } from "@/modules/cards/domain/pricing";
+import { getSellableCopiesCount } from "@/modules/inventory/domain/types";
 
 describe("Profanity Filter (Spanish + English + Leetspeak)", () => {
   it("detects explicit Spanish and English insults and slurs", () => {
@@ -17,6 +18,10 @@ describe("Profanity Filter (Spanish + English + Leetspeak)", () => {
     expect(containsProfanity("Coleccionista Radiante de @gutaardo16_")).toBe(false);
     expect(containsProfanity("Te cambio mi Phantom Oni por la tarjeta Champions")).toBe(false);
     expect(containsProfanity("Ascendant 3 / Inmortal en Ascent y Bind")).toBe(false);
+    expect(PROFANITY_ERROR_MESSAGE).toBe("Contenido ofensivo, texto no válido.");
+    expect(getSellableCopiesCount({ quantity: 1, lockedQuantity: 0 })).toBe(1);
+    expect(getSellableCopiesCount({ quantity: 1, lockedQuantity: 1 })).toBe(0);
+    expect(getSellableCopiesCount({ quantity: 3, lockedQuantity: 1 })).toBe(2);
   });
 });
 

@@ -88,6 +88,7 @@ export function InventoryClient({
   const [selected, setSelected] = React.useState<CollectionSlotItem | null>(null);
   const [recyclingKey, setRecyclingKey] = React.useState<string | null>(null);
   const [confirmAllAll, setConfirmAllAll] = React.useState(false);
+  const [confirmSellCardId, setConfirmSellCardId] = React.useState<string | null>(null);
   const [recycleNotice, setRecycleNotice] = React.useState<string | null>(null);
   const [recycleError, setRecycleError] = React.useState<string | null>(null);
 
@@ -114,6 +115,7 @@ export function InventoryClient({
     key: string,
     payload:
       | { mode: "single"; cardId: string; quantity: number }
+      | { mode: "sell_card"; cardId: string; quantity: number }
       | { mode: "all_duplicates"; includeEpicAndLegendary: boolean },
   ) {
     if (recyclingKey) return;
@@ -121,6 +123,7 @@ export function InventoryClient({
     setRecycleError(null);
     setRecycleNotice(null);
     setConfirmAllAll(false);
+    setConfirmSellCardId(null);
 
     try {
       const res = await fetch("/api/v1/inventory/recycle", {
@@ -137,15 +140,17 @@ export function InventoryClient({
       };
 
       if (!res.ok || !json.data) {
-        throw new Error(json.error?.message ?? "No se pudieron reciclar los duplicados.");
+        throw new Error(json.error?.message ?? "No se pudo completar la operación.");
       }
 
+      const verb = payload.mode === "sell_card" ? "vendido" : "reciclado";
+      const noun = payload.mode === "sell_card" ? "carta(s)" : "duplicado(s)";
       setRecycleNotice(
-        `Has reciclado ${json.data.recycledCopies} duplicado(s) por +${json.data.creditedGutocoins.toLocaleString("es-ES")} GC (nuevo saldo: ${json.data.balanceAfter.toLocaleString("es-ES")} GC).`,
+        `Has ${verb} ${json.data.recycledCopies} ${noun} por +${json.data.creditedGutocoins.toLocaleString("es-ES")} GC (nuevo saldo: ${json.data.balanceAfter.toLocaleString("es-ES")} GC).`,
       );
       router.refresh();
     } catch (err) {
-      setRecycleError(err instanceof Error ? err.message : "Error al reciclar duplicados.");
+      setRecycleError(err instanceof Error ? err.message : "Error al vender/reciclar cartas.");
     } finally {
       setRecyclingKey(null);
     }
@@ -499,9 +504,52 @@ export function InventoryClient({
                       >
                         <Recycle className="h-3 w-3 text-amber-300" />
                         {isRecyclingCard
-                          ? "Reciclando..."
-                          : `Reciclar 1 duplicado (+${unitCoins} GC)`}
+                          ? "Vendiendo..."
+                          : `Vender 1 dup. (+${unitCoins} GC)`}
                       </Button>
+                    ) : item.availableQuantity > 0 ? (
+                      confirmSellCardId === item.card.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={recyclingKey !== null}
+                            onClick={() =>
+                              runRecycle(item.card.id, {
+                                mode: "sell_card",
+                                cardId: item.card.id,
+                                quantity: 1,
+                              })
+                            }
+                            className="flex-1 text-[11px]"
+                          >
+                            {isRecyclingCard ? "Vendiendo..." : `Confirmar (+${unitCoins} GC)`}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={recyclingKey !== null}
+                            onClick={() => setConfirmSellCardId(null)}
+                            className="px-2 text-[11px]"
+                          >
+                            No
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={recyclingKey !== null}
+                          onClick={() => setConfirmSellCardId(item.card.id)}
+                          className="w-full text-[11px]"
+                        >
+                          <Coins className="h-3 w-3 text-amber-300" />
+                          Vender carta (+{unitCoins} GC)
+                        </Button>
+                      )
                     ) : null}
                   </div>
                 );

@@ -5,6 +5,7 @@ import type { CardCategoryCode, RarityCode } from "@/modules/cards/domain/rariti
 import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/economy.repository";
 import {
   getRecyclableDuplicatesCount,
+  getSellableCopiesCount,
   RECYCLE_VALUE_BY_RARITY,
   type InventoryCardEntry,
   type InventoryMovementDto,
@@ -217,6 +218,7 @@ export class DrizzleInventoryRepository {
       }
 
       // 3. Lock eligible inventory rows FOR UPDATE
+      const isDirectSell = params.input.mode === "sell_card";
       const whereClause =
         params.input.mode === "single"
           ? and(
@@ -224,10 +226,16 @@ export class DrizzleInventoryRepository {
               eq(schema.userInventory.cardId, params.input.cardId),
               gt(schema.userInventory.quantity, 1),
             )
-          : and(
-              eq(schema.userInventory.userId, params.userId),
-              gt(schema.userInventory.quantity, 1),
-            );
+          : params.input.mode === "sell_card"
+            ? and(
+                eq(schema.userInventory.userId, params.userId),
+                eq(schema.userInventory.cardId, params.input.cardId),
+                gt(schema.userInventory.quantity, 0),
+              )
+            : and(
+                eq(schema.userInventory.userId, params.userId),
+                gt(schema.userInventory.quantity, 1),
+              );
 
       const invRows = await tx
         .select({
@@ -240,7 +248,11 @@ export class DrizzleInventoryRepository {
         .for("update");
 
       if (invRows.length === 0) {
-        throw new ConflictError("No tienes copias duplicadas disponibles para reciclar.");
+        throw new ConflictError(
+          isDirectSell
+            ? "No tienes copias disponibles de esta carta para vender."
+            : "No tienes copias duplicadas disponibles para reciclar.",
+        );
       }
 
       // Load rarity codes for those cards
@@ -277,7 +289,9 @@ export class DrizzleInventoryRepository {
         const meta = metaByCardId.get(row.cardId);
         if (!meta) continue;
         const rarityCode = meta.rarityCode as RarityCode;
-        const maxRecyclable = getRecyclableDuplicatesCount(row);
+        const maxRecyclable = isDirectSell
+          ? getSellableCopiesCount(row)
+          : getRecyclableDuplicatesCount(row);
         if (maxRecyclable <= 0) continue;
 
         if (
@@ -288,17 +302,23 @@ export class DrizzleInventoryRepository {
           continue;
         }
 
-        const recycleQty =
-          params.input.mode === "single"
-            ? Math.min(params.input.quantity, maxRecyclable)
+        const requestedQty =
+          params.input.mode === "single" || params.input.mode === "sell_card"
+            ? params.input.quantity
             : maxRecyclable;
 
-        if (params.input.mode === "single" && params.input.quantity > maxRecyclable) {
+        if (
+          (params.input.mode === "single" || params.input.mode === "sell_card") &&
+          requestedQty > maxRecyclable
+        ) {
           throw new ValidationError(
-            `Solo puedes reciclar hasta ${maxRecyclable} duplicado(s) disponibles de ${meta.cardName}.`,
+            isDirectSell
+              ? `Solo puedes vender hasta ${maxRecyclable} copia(s) disponible(s) de ${meta.cardName}.`
+              : `Solo puedes reciclar hasta ${maxRecyclable} duplicado(s) disponibles de ${meta.cardName}.`,
           );
         }
 
+        const recycleQty = Math.min(requestedQty, maxRecyclable);
         const unitCoins = RECYCLE_VALUE_BY_RARITY[rarityCode] ?? 10;
         plan.push({
           cardId: row.cardId,
@@ -310,7 +330,11 @@ export class DrizzleInventoryRepository {
       }
 
       if (plan.length === 0) {
-        throw new ConflictError("No hay duplicados elegibles disponibles para reciclar.");
+        throw new ConflictError(
+          isDirectSell
+            ? "Esta carta está bloqueada en un intercambio activo y no se puede vender."
+            : "No hay duplicados elegibles disponibles para reciclar.",
+        );
       }
 
       let totalCopies = 0;
@@ -348,7 +372,9 @@ export class DrizzleInventoryRepository {
 
       const reason =
         plan.length === 1 && plan[0]
-          ? `Reciclaje de ${totalCopies}x duplicado: ${plan[0].cardName}`
+          ? isDirectSell
+            ? `Venta de ${totalCopies}x carta: ${plan[0].cardName}`
+            : `Reciclaje de ${totalCopies}x duplicado: ${plan[0].cardName}`
           : `Reciclaje masivo de ${totalCopies} copias duplicadas (${plan.length} cartas)`;
 
       const ledger = await applyWalletLedgerEntryTx(tx, {

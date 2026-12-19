@@ -30,6 +30,11 @@ export const recycleDuplicatesSchema = z.discriminatedUnion("mode", [
     quantity: z.coerce.number().int().min(1).max(999).default(1),
   }),
   z.object({
+    mode: z.literal("sell_card"),
+    cardId: z.string().uuid(),
+    quantity: z.coerce.number().int().min(1).max(999).default(1),
+  }),
+  z.object({
     mode: z.literal("all_duplicates"),
     includeEpicAndLegendary: z.boolean().default(false),
   }),
@@ -42,6 +47,13 @@ export function getRecyclableDuplicatesCount(entry: {
   lockedQuantity: number;
 }): number {
   return Math.max(0, entry.quantity - entry.lockedQuantity - 1);
+}
+
+export function getSellableCopiesCount(entry: {
+  quantity: number;
+  lockedQuantity: number;
+}): number {
+  return Math.max(0, entry.quantity - entry.lockedQuantity);
 }
 
 export type InventoryMovementType = (typeof INVENTORY_MOVEMENT_TYPES)[number];
