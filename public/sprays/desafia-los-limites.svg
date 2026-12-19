@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Grafiti Desafía los límites">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff3b52" />
+      <stop offset="55%" stop-color="#e8243d" />
+      <stop offset="100%" stop-color="#b5142b" />
+    </linearGradient>
+    <clipPath id="frame">
+      <rect x="24" y="24" width="464" height="464" rx="18" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect x="24" y="24" width="464" height="464" fill="url(#bg)" />
+
+    <!-- Right-side tactical diagonal hazard stripes -->
+    <rect x="372" y="24" width="116" height="464" fill="#ffffff" />
+    <g fill="#e8243d">
+      <polygon points="384,24 434,24 488,78 488,128" />
+      <polygon points="384,116 434,116 488,170 488,220" />
+      <polygon points="384,208 434,208 488,262 488,312" />
+      <polygon points="384,300 434,300 488,354 488,404" />
+      <polygon points="384,392 434,392 488,446 488,488 446,488" />
+    </g>
+
+    <!-- Multilingual static VALORANT "Defy the Limits" bars -->
+    <g font-family="Impact, 'Arial Narrow', 'Segoe UI', sans-serif" font-weight="900" fill="#ffffff" letter-spacing="1.5">
+      <text x="44" y="96" font-size="38" opacity="0.92">DEFY THE LIMITS</text>
+      <rect x="44" y="114" width="150" height="4" fill="#ffffff" opacity="0.7" />
+
+      <text x="44" y="180" font-size="34" opacity="0.9">ÜBERWINDE GRENZEN</text>
+      <rect x="44" y="198" width="150" height="4" fill="#ffffff" opacity="0.7" />
+
+      <text x="44" y="264" font-size="36" opacity="0.9">СОТРИ ГРАНИЦЫ</text>
+      <rect x="44" y="282" width="150" height="4" fill="#ffffff" opacity="0.7" />
+
+      <text x="44" y="348" font-size="38" opacity="0.9">突破无极限 · 한계 돌파</text>
+      <rect x="44" y="366" width="150" height="4" fill="#ffffff" opacity="0.7" />
+
+      <text x="44" y="438" font-size="36" fill="#ffffff">DESAFÍA LOS LÍMITES</text>
+    </g>
+
+    <!-- Subtle inner border -->
+    <rect x="28" y="28" width="456" height="456" rx="14" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3" />
+  </g>
+</svg>

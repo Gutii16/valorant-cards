@@ -34,6 +34,10 @@ export function CardArtwork({
 }: CardArtworkProps) {
   const gradientId = React.useId();
   const isValorantCdn = src.startsWith("https://media.valorant-api.com/");
+  const isSvgAsset = src.endsWith(".svg");
+  const isNative128Asset =
+    categoryCode === "GUN_BUDDIES" ||
+    (categoryCode === "SPRAYS" && src.endsWith("/displayicon.png"));
   const isFullBleed =
     categoryCode === "PLAYER_CARDS" || categoryCode === "MAPS" || categoryCode === "SPECIAL";
 
@@ -67,7 +71,7 @@ export function CardArtwork({
     );
   }
 
-  if (categoryCode === "GUN_BUDDIES") {
+  if (isNative128Asset) {
     const isLarge = variant === "modal" || variant === "overlay";
     return (
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-b from-graphite-900/90 via-obsidian to-obsidian">
@@ -150,7 +154,7 @@ export function CardArtwork({
       src={src}
       alt={alt}
       fill
-      unoptimized={isValorantCdn}
+      unoptimized={isValorantCdn || isSvgAsset}
       sizes={sizes}
       className={cn(
         hoverZoom && "transition-transform duration-300 group-hover:scale-105",
