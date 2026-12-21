@@ -747,7 +747,7 @@ export function PackShopClient({
               {claimingDaily
                 ? "Reclamando..."
                 : wallet.dailyClaim.canClaim
-                  ? `Bono Diario (+${wallet.dailyClaim.amount} GC)`
+                  ? `Bono Diario en Directo (+${wallet.dailyClaim.amount} GC)`
                   : "Bono Diario Reclamado"}
             </Button>
 
