@@ -10,10 +10,24 @@ import {
   type PackOpeningResultDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 
+const INVISIBLE_CHARS_RE = /[\u034F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}]/gu;
+
+const CANONICAL_PACK_CODES = new Set([
+  "BASIC_PACK",
+  "PREMIUM_PACK",
+  "SPECIAL_PACK",
+  "EVENT_PACK",
+  "LEGENDARY_PACK",
+  "RADIANT_PACK",
+]);
+
 const PACK_CODE_ALIASES: Record<string, string> = {
   basic: "BASIC_PACK",
   basico: "BASIC_PACK",
   básico: "BASIC_PACK",
+  normal: "BASIC_PACK",
+  tactico: "BASIC_PACK",
+  táctico: "BASIC_PACK",
   gratis: "BASIC_PACK",
   free: "BASIC_PACK",
   premium: "PREMIUM_PACK",
@@ -27,14 +41,20 @@ const PACK_CODE_ALIASES: Record<string, string> = {
   supreme: "RADIANT_PACK",
   event: "EVENT_PACK",
   evento: "EVENT_PACK",
+  gutacrew: "EVENT_PACK",
 };
 
 export function resolvePackCodeAlias(raw?: string | null): string {
-  if (!raw || raw.trim().length === 0) {
+  const cleaned = (raw ?? "").replace(INVISIBLE_CHARS_RE, "").trim();
+  if (cleaned.length === 0) {
     return "BASIC_PACK";
   }
-  const normalized = raw.trim().toLowerCase();
-  return PACK_CODE_ALIASES[normalized] ?? raw.trim().toUpperCase();
+  const normalized = cleaned.toLowerCase();
+  return PACK_CODE_ALIASES[normalized] ?? cleaned.toUpperCase();
+}
+
+export function isKnownPackCode(code: string): boolean {
+  return CANONICAL_PACK_CODES.has(code);
 }
 
 export function assertValidBotBearerToken(
@@ -135,10 +155,13 @@ export async function executeBotPackOpening(params: {
   const idempotencyKey = idempotencyKeySchema.parse(
     params.headerIdempotencyKey ?? input.messageId,
   );
-  const rawPackCode = input.packCode?.trim() ?? "";
-  const packCode = resolvePackCodeAlias(rawPackCode);
+  const rawPackCode = (input.packCode ?? "").replace(INVISIBLE_CHARS_RE, "").trim();
+  const resolvedCode = resolvePackCodeAlias(rawPackCode);
+  // If viewer wrote extra chat text / emotes / 7TV invisible chars after !pack (e.g. "!pack vamos"),
+  // fall back cleanly to the free BASIC_PACK instead of throwing "Pack no encontrado".
+  const packCode = isKnownPackCode(resolvedCode) ? resolvedCode : "BASIC_PACK";
   const displayName = input.displayName ?? input.username;
-  const useSharedFreeCooldown = !input.paid && (rawPackCode.length === 0 || packCode === "BASIC_PACK");
+  const useSharedFreeCooldown = !input.paid && packCode === "BASIC_PACK";
 
   // Resolve or auto-register viewer by canonical Twitch ID (same account they get when logging in on web!)
   const welcomeBonus = await authRepository.getWelcomeBonusGutocoins();

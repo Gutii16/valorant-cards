@@ -39,6 +39,16 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
       kind: "command",
       command: "top",
     });
+
+    // 7TV / Chatterino / BTTV anti-duplicate invisible U+E0000 character after !pack
+    const invisibleSuffixParsed = parseIrcLine(
+      "@display-name=GutaFan;id=msg-44444444;user-id=998877 :gutafan!gutafan@gutafan.tmi.twitch.tv PRIVMSG #gutaardo16_ :!pack \u{E0000}",
+    );
+    expect(extractBotEvents(invisibleSuffixParsed!, botNick)[0]).toMatchObject({
+      kind: "command",
+      command: "pack",
+      args: [],
+    });
   });
 
   it("ignores messages sent by the bot itself to prevent infinite loops", () => {

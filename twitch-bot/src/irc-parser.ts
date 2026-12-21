@@ -157,8 +157,15 @@ function parseCommunityBadgeFromTags(badgesTag: string | undefined): {
   return { communityBadge: "FOLLOWER", isModOrBroadcaster: false };
 }
 
+// Strip invisible characters appended by 7TV/BTTV/Chatterino anti-duplicate bypass (e.g. U+E0000, ZWSP)
+const INVISIBLE_CHAT_CHARS_RE = /[\u034F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}]/gu;
+
+function stripInvisibleChatChars(value: string): string {
+  return value.replace(INVISIBLE_CHAT_CHARS_RE, "").trim();
+}
+
 /**
- * Extracts actionable bot events (commands, 500+ bits cheers, subs/resubs/subgifts)
+ * Extracts actionable bot events (commands, 500+ bits cheers, subs/resubs/submysterygifts)
  * from a parsed Twitch IRCv3 message.
  */
 export function extractBotEvents(
@@ -169,7 +176,7 @@ export function extractBotEvents(
 
   if (parsed.command === "PRIVMSG") {
     const channel = parsed.params[0] ?? "";
-    const text = (parsed.params[1] ?? "").trim();
+    const text = stripInvisibleChatChars(parsed.params[1] ?? "");
     const username = extractLoginFromPrefix(parsed.prefix);
     if (!channel || !username || username === botUsernameLower) {
       return events;
