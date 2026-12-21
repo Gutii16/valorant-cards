@@ -155,7 +155,7 @@ export default async function HomePage() {
                   Sesión activa · {auth.user.displayName} (N{auth.user.level})
                 </Badge>
               ) : (
-                <Badge variant="default">!pack gratis cada 15 min</Badge>
+                <Badge variant="default">!pack gratis cada 10 min</Badge>
               )}
             </div>
 
@@ -172,7 +172,7 @@ export default async function HomePage() {
               (agentes, armas, skins, mapas, tarjetas, grafitis, amuletos y rangos) en la comunidad
               de <strong className="text-white">@gutaardo16_</strong>. Al entrar recibes{" "}
               <strong className="text-emerald-300">500 GutoCredits + 1 pack gratis</strong> y puedes
-              reclamar un pack de 3 cartas cada 15 minutos en la web o con{" "}
+              reclamar un pack de 6 cartas cada 10 minutos en la web o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch.
             </p>
 
@@ -397,10 +397,10 @@ export default async function HomePage() {
             },
             {
               step: "02",
-              title: "Pack Gratis cada 15 min",
+              title: "Pack Gratis cada 10 min",
               icon: Clock,
               accent: "border-emerald-500/30 text-emerald-300",
-              desc: "Abre un pack de 3 cartas gratis cada 15 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 70% para Legendaria al pack 15!",
+              desc: "Abre un pack de 6 cartas gratis cada 10 minutos desde la web o usando !pack en el chat de @gutaardo16_. ¡Con protección Pity de hasta el 70% para Legendaria al pack 15!",
             },
             {
               step: "03",
@@ -525,9 +525,9 @@ export default async function HomePage() {
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>
                 <code className="rounded bg-white/8 px-1.5 py-0.5 text-crimson-300">!pack</code>{" "}
-                cada 15 min
+                cada 10 min
               </span>
-              <strong className="shrink-0 text-white">1 pack (3 cartas)</strong>
+              <strong className="shrink-0 text-white">1 pack (6 cartas)</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Ver el directo de @gutaardo16_</span>

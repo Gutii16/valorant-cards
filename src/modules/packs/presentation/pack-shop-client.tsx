@@ -54,7 +54,7 @@ const PACK_ACCENTS: Record<string, string> = {
 };
 
 const PACK_TIER_LABELS: Record<string, string> = {
-  BASIC_PACK: "Calidad Normal · 3 cartas",
+  BASIC_PACK: "Calidad Normal · 6 cartas",
   PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
   SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
   LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
@@ -657,7 +657,7 @@ export function PackShopClient({
               Abrir Packs Coleccionables
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Reclama tu pack gratis cada 15 minutos aquí o con{" "}
+              Reclama tu pack gratis cada 10 minutos aquí o con{" "}
               <strong className="text-crimson-300">!pack</strong> en Twitch, canjea packs de
               bienvenida/subs/bits o usa tus GutoCredits.
             </p>
@@ -806,13 +806,13 @@ export function PackShopClient({
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Pack Táctico Básico (3 cartas) — GRATIS
+                Pack Táctico Básico (6 cartas) — GRATIS
               </h2>
               <p className="mt-0.5 text-xs text-slate-300">
                 Ábrelo aquí con animación completa o escribe{" "}
                 <strong className="text-white">!pack</strong> en el directo de{" "}
                 <strong className="text-purple-300">@gutaardo16_</strong>. Comparten el mismo
-                temporizador de 15 minutos.
+                temporizador de 10 minutos.
               </p>
               <p className="mt-1 font-mono text-[10px] text-slate-500">
                 Aviso: cada apertura tarda aprox. menos de 10 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
@@ -997,7 +997,7 @@ export function PackShopClient({
                           >
                             <Layers className="h-3.5 w-3.5" />
                             Abrir todos ({Math.min(stack.length, 20)} ·{" "}
-                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 3)} cartas)
+                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 6)} cartas)
                           </Button>
                         ) : null}
                         <Button
@@ -1357,10 +1357,10 @@ export function PackShopClient({
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-crimson-300">
-              2. Cada 15 Minutos (!pack)
+              2. Cada 10 Minutos (!pack)
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Reclama <strong>1 pack de 3 cartas gratis cada 15 min</strong> desde aquí o usando{" "}
+              Reclama <strong>1 pack de 6 cartas gratis cada 10 min</strong> desde aquí o usando{" "}
               <code className="text-white">!pack</code> en el chat de Twitch.
             </p>
           </div>

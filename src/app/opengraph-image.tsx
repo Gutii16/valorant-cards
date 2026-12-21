@@ -69,14 +69,14 @@ export default function OpenGraphImage() {
             VALORANT COLLECTION
           </div>
           <div style={{ fontSize: "26px", color: "#CBD5E1", maxWidth: "960px", lineHeight: 1.35 }}>
-            Abre packs gratis cada 15 min en la web o con !pack en Twitch. Colecciona 4.897 cartas: agentes, skins, mapas, tarjetas, sprays, amuletos, títulos y flex.
+            Abre packs gratis cada 10 min en la web o con !pack en Twitch. Colecciona 4.897 cartas: agentes, skins, mapas, tarjetas, sprays, amuletos, títulos y flex.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "20px" }}>
           {[
             "4.897 CARTAS",
-            "!pack GRATIS C/15 MIN",
+            "!pack GRATIS C/10 MIN",
             "500 GC + SOBRE BIENVENIDA",
             "INTERCAMBIOS Y RANKING",
           ].map((pill) => (

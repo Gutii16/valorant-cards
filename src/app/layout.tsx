@@ -18,11 +18,11 @@ export const metadata: Metadata = {
     template: "%s | VALORANT COLLECTION | GUTACREW",
   },
   description:
-    "VALORANT COLLECTION | GUTACREW — Álbum digital de cartas coleccionables de VALORANT creado por @gutaardo16_ para Twitch. Abre packs gratis cada 15 min con !pack o en la web.",
+    "VALORANT COLLECTION | GUTACREW — Álbum digital de cartas coleccionables de VALORANT creado por @gutaardo16_ para Twitch. Abre packs gratis cada 10 min con !pack o en la web.",
   openGraph: {
     title: "VALORANT COLLECTION | GUTACREW",
     description:
-      "Más de 4.890 cartas de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Pack gratis cada 15 min con !pack en Twitch.",
+      "Más de 4.890 cartas de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Pack gratis cada 10 min con !pack en Twitch.",
     siteName: "VALORANT COLLECTION | GUTACREW",
     locale: "es_ES",
     type: "website",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "VALORANT COLLECTION | GUTACREW",
     description:
-      "Álbum digital de 4.897 cartas de VALORANT para la comunidad GutaCrew (@gutaardo16_) en Twitch. Usa !pack gratis cada 15 min.",
+      "Álbum digital de 4.897 cartas de VALORANT para la comunidad GutaCrew (@gutaardo16_) en Twitch. Usa !pack gratis cada 10 min.",
   },
 };
 

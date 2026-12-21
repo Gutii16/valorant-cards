@@ -203,7 +203,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (pack gratis c/15m) · !album (progreso y saldo) · !top (ranking) · !ayuda | ⏱️ Cada !pack tarda <10s, evita spam | Directo = +25 GC/30m · Sub = 1 sobre · 5 Subs o 500 Bits = 2 packs (GutaCrew/Legendario/Supremo) → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (pack gratis c/10m) · !album (progreso y saldo) · !top (ranking) · !ayuda | ⏱️ Cada !pack tarda <10s, evita spam | Directo = +25 GC/30m · Sub = 1 sobre · 5 Subs o 500 Bits = 2 packs (GutaCrew/Legendario/Supremo) → ${cleanHost}`,
     );
     return;
   }

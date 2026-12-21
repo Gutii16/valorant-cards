@@ -590,7 +590,7 @@ export function AdminConsoleClient({
                       className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
                     >
                       <option value="ANY">A elegir por el usuario (cualquiera)</option>
-                      <option value="BASIC_PACK">Pack Táctico Básico (3 cartas)</option>
+                      <option value="BASIC_PACK">Pack Táctico Básico (6 cartas)</option>
                       <option value="PREMIUM_PACK">Pack Operativo Premium (5 cartas)</option>
                       <option value="SPECIAL_PACK">Pack Protocolo Especial (5 cartas · 1 Rara+)</option>
                       <option value="EVENT_PACK">Pack de Evento GutaCrew (5 cartas · 1 Rara+)</option>

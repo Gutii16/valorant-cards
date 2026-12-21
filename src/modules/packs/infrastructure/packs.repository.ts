@@ -262,7 +262,7 @@ export interface OpenedCardDto {
   };
 }
 
-export const DEFAULT_FREE_PACK_COOLDOWN_SECONDS = 900; // 15 minutes (shared between Web and !pack)
+export const DEFAULT_FREE_PACK_COOLDOWN_SECONDS = 600; // 10 minutes (shared between Web and !pack)
 
 export type PackOpeningMode = "PURCHASE" | "FREE_COOLDOWN" | "VOUCHER";
 
@@ -822,7 +822,7 @@ export class DrizzlePacksRepository {
 
       if (mode === "FREE_COOLDOWN") {
         if (pack.code !== "BASIC_PACK") {
-          throw new ValidationError("El pack gratis cada 15 minutos corresponde únicamente al pack Básico (3 cartas).");
+          throw new ValidationError("El pack gratis cada 10 minutos corresponde únicamente al pack Básico (6 cartas).");
         }
         const [settingRows, lastFreeRows] = await Promise.all([
           tx
