@@ -6,7 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Clock,
+  Coffee,
   Coins,
   Crown,
   Gem,
@@ -92,6 +94,114 @@ function computeTargetOpeningProgress(elapsedMs: number): number {
     return 85 + 14 * tailRatio;
   }
   return 99;
+}
+
+const SESSION_OPENS_KEY = "vc_session_pack_opens";
+
+const BREAK_WARNING_VARIANTS = [
+  {
+    code: "PROTOCOLO // TOCA-CÉSPED",
+    title: "¿Quizás necesitas un descansito, no?",
+    body: (count: number) =>
+      `Llevas ${count} packs seguidos en esta sesión... Respira hondo, bebe un sorbito de agua y suelta el ratón 5 segundos. Las cartas no se van a escapar.`,
+    primaryBtn: "Vale, ya he bebido agua — Seguir",
+    secondaryBtn: "Prometo que es el último (mentira)",
+  },
+  {
+    code: "INTERVENCIÓN TÁCTICA // GUTACREW",
+    title: "¡Alto ahí, máquina de abrir packs!",
+    body: (count: number) =>
+      `${count} packs del tirón ya cuenta como deporte de riesgo. Ni en Las Vegas pulsan tan rápido. Estira la espalda y vuelve con la mente fría a por esa Legendaria.`,
+    primaryBtn: "He estirado la espalda — Continuar",
+    secondaryBtn: "Uno más y lo dejo, en serio",
+  },
+  {
+    code: "AVISO DE DOPAMINA CRÍTICA // RADIANTE",
+    title: "Pausa obligatoria de coleccionista",
+    body: (count: number) =>
+      `Hemos detectado niveles peligrosos de vicio (${count} packs abiertos esta sesión). El escuadrón de @gutaardo16_ recomienda mirar por la ventana un momento.`,
+    primaryBtn: "Acepto la intervención — Volver",
+    secondaryBtn: "Solo estaba comprobando el Pity...",
+  },
+  {
+    code: "ALERTA ANTI-VICIOS // SERVIDOR",
+    title: "Tu dedo índice pide vacaciones",
+    body: (count: number) =>
+      `Llevas ${count} packs seguidos sin pestañear. ¿Seguro que no quieres hacer una pausita rápida antes de intentar invocar ese 0,05% de God Pack?`,
+    primaryBtn: "Descanso completado — A seguir",
+    secondaryBtn: "El God Pack está en el siguiente, lo sé",
+  },
+] as const;
+
+function TakeABreakOverlay({
+  packsOpened,
+  variantIndex,
+  onDismiss,
+}: {
+  packsOpened: number;
+  variantIndex: number;
+  onDismiss: () => void;
+}) {
+  const variant = BREAK_WARNING_VARIANTS[variantIndex % BREAK_WARNING_VARIANTS.length]!;
+  const [countdown, setCountdown] = React.useState(4);
+
+  React.useEffect(() => {
+    if (countdown <= 0) return;
+    const t = window.setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [countdown]);
+
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-obsidian/92 p-4 backdrop-blur-xl"
+    >
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border-2 border-amber-400/80 bg-gradient-to-b from-crimson-950/90 via-graphite-950 to-obsidian p-7 text-center shadow-[0_0_90px_rgba(245,158,11,0.35)]">
+        <div className="mx-auto flex h-16 w-16 animate-bounce items-center justify-center rounded-2xl border-2 border-amber-400/70 bg-amber-500/20 text-amber-300 shadow-[0_0_30px_rgba(245,158,11,0.4)]">
+          <AlertTriangle className="h-8 w-8" />
+        </div>
+
+        <p className="mt-4 font-mono text-[11px] font-black uppercase tracking-[0.26em] text-amber-300">
+          {variant.code}
+        </p>
+
+        <h2 className="mt-2 font-display text-2xl font-black uppercase tracking-wide text-white sm:text-3xl">
+          {variant.title}
+        </h2>
+
+        <p className="mt-3 text-sm leading-relaxed text-slate-200">
+          {variant.body(packsOpened)}
+        </p>
+
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-obsidian/80 px-4 py-1.5 font-mono text-xs font-bold text-crimson-300">
+          <Coffee className="h-3.5 w-3.5 text-amber-300" />
+          Racha actual: {packsOpened} packs en esta sesión
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          <Button
+            type="button"
+            size="md"
+            variant="primary"
+            disabled={countdown > 0}
+            onClick={onDismiss}
+          >
+            {countdown > 0 ? `Respira hondo... (${countdown}s)` : variant.primaryBtn}
+          </Button>
+          <Button
+            type="button"
+            size="md"
+            variant="secondary"
+            disabled={countdown > 0}
+            onClick={onDismiss}
+          >
+            {variant.secondaryBtn}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function OpeningProgressOverlay() {
@@ -254,6 +364,11 @@ export function PackShopClient({
   const [claimingDaily, setClaimingDaily] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [activeOpening, setActiveOpening] = React.useState<PackOpeningResultDto | null>(null);
+  const [breakWarning, setBreakWarning] = React.useState<{
+    packsOpened: number;
+    variantIndex: number;
+  } | null>(null);
+  const lastBreakWarningAtRef = React.useRef<number>(0);
   const isOpeningInFlight =
     openingPackId !== null ||
     buyingBundleKey !== null ||
@@ -1523,7 +1638,31 @@ export function PackShopClient({
       {activeOpening ? (
         <PackOpeningStage
           opening={activeOpening}
-          onClose={() => setActiveOpening(null)}
+          onClose={() => {
+            const openedPacksDelta = Math.max(1, Math.round(activeOpening.items.length / 5));
+            setActiveOpening(null);
+            try {
+              const prev = Number.parseInt(window.sessionStorage.getItem(SESSION_OPENS_KEY) ?? "0", 10) || 0;
+              const next = prev + openedPacksDelta;
+              window.sessionStorage.setItem(SESSION_OPENS_KEY, String(next));
+
+              // After 4+ packs in one session (and at least 3 packs since last warning),
+              // randomly trigger the invasive "take a break" intervention (~30% chance)
+              if (
+                next >= 4 &&
+                next - lastBreakWarningAtRef.current >= 3 &&
+                Math.random() < 0.3
+              ) {
+                lastBreakWarningAtRef.current = next;
+                setBreakWarning({
+                  packsOpened: next,
+                  variantIndex: Math.floor(Math.random() * BREAK_WARNING_VARIANTS.length),
+                });
+              }
+            } catch {
+              // Ignore sessionStorage errors
+            }
+          }}
           onBalanceUpdated={(newBalance) => {
             setWalletOverride({
               baseBalance: initialWallet.balance,
@@ -1531,6 +1670,14 @@ export function PackShopClient({
             });
             router.refresh();
           }}
+        />
+      ) : null}
+
+      {breakWarning ? (
+        <TakeABreakOverlay
+          packsOpened={breakWarning.packsOpened}
+          variantIndex={breakWarning.variantIndex}
+          onDismiss={() => setBreakWarning(null)}
         />
       ) : null}
     </div>
