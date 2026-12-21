@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check, Clock, Plus, Search, Send, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock, Plus, Search, Send, Sparkles, User, Users, X } from "lucide-react";
+import type { TradePartnerSummaryDto } from "@/app/api/v1/trades/partners/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { EmptyState, ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
@@ -25,13 +26,19 @@ const STATUS_BADGES: Record<
   EXPIRED: { label: "Expirado", variant: "default" },
 };
 
+const RARITY_RANK: Record<string, number> = {
+  LEGENDARY: 5,
+  EPIC: 4,
+  RARE: 3,
+  UNCOMMON: 2,
+  COMMON: 1,
+};
+
 export function TradesClient({
   initialTrades,
   ownedCards,
-  catalogCards,
   initialRecipient,
   initialRequestedCardId,
-  initialRequestedCardName,
 }: {
   initialTrades: TradeDto[];
   ownedCards: InventoryCardEntry[];
@@ -45,122 +52,190 @@ export function TradesClient({
   const [tab, setTab] = React.useState<"incoming" | "outgoing" | "history" | "new">(
     hasPrefill ? "new" : "incoming",
   );
-  const [recipientUsername, setRecipientUsername] = React.useState(initialRecipient ?? "");
-  const [offeredCardId, setOfferedCardId] = React.useState(ownedCards[0]?.card.id ?? "");
-  const [requestedCardId, setRequestedCardId] = React.useState(
-    initialRequestedCardId || catalogCards[0]?.id || "",
-  );
-  const [offerSearch, setOfferSearch] = React.useState("");
-  const [requestSearch, setRequestSearch] = React.useState("");
-  const [remoteCatalogCards, setRemoteCatalogCards] = React.useState<CardCatalogItem[] | null>(
-    null,
-  );
-  const [note, setNote] = React.useState("");
 
+  // Step 1: Trade Partner picker
+  const [partnerSearch, setPartnerSearch] = React.useState("");
+  const [partners, setPartners] = React.useState<TradePartnerSummaryDto[]>([]);
+  const [loadingPartners, setLoadingPartners] = React.useState(false);
+  const [selectedPartner, setSelectedPartner] = React.useState<{
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+  } | null>(
+    initialRecipient
+      ? {
+          username: initialRecipient.replace(/^@/, "").toLowerCase(),
+          displayName: initialRecipient.replace(/^@/, ""),
+          avatarUrl: null,
+        }
+      : null,
+  );
+
+  // Step 2: Offered card (from my inventory)
+  const [offerSearch, setOfferSearch] = React.useState("");
+  const [offerOnlyDupes, setOfferOnlyDupes] = React.useState(false);
+  const [offeredCardId, setOfferedCardId] = React.useState(ownedCards[0]?.card.id ?? "");
+
+  // Step 3: Requested card (real cards owned by selectedPartner!)
+  const [partnerCards, setPartnerCards] = React.useState<InventoryCardEntry[]>([]);
+  const [loadingPartnerCards, setLoadingPartnerCards] = React.useState(false);
+  const [partnerCardsError, setPartnerCardsError] = React.useState<string | null>(null);
+  const [requestSearch, setRequestSearch] = React.useState("");
+  const [onlyMissingForMe, setOnlyMissingForMe] = React.useState(true);
+  const [requestedCardId, setRequestedCardId] = React.useState(initialRequestedCardId ?? "");
+
+  const [note, setNote] = React.useState("");
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+
+  const myOwnedCardIds = React.useMemo(
+    () => new Set(ownedCards.map((e) => e.card.id)),
+    [ownedCards],
+  );
+
+  // Fetch trade partners when on "new" tab or searching
   React.useEffect(() => {
-    const q = requestSearch.trim();
-    if (q.length < 2) {
-      setRemoteCatalogCards(null);
-      return;
-    }
+    if (tab !== "new") return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
+      setLoadingPartners(true);
       try {
+        const q = partnerSearch.trim().replace(/^@/, "");
         const res = await fetch(
-          `/api/v1/cards?search=${encodeURIComponent(q)}&page=1&pageSize=40`,
+          `/api/v1/trades/partners${q ? `?search=${encodeURIComponent(q)}` : ""}`,
           { cache: "no-store" },
         );
         if (!res.ok || cancelled) return;
-        const json = (await res.json()) as { data?: { items?: CardCatalogItem[] } };
-        if (!cancelled && Array.isArray(json.data?.items)) {
-          setRemoteCatalogCards(json.data.items);
+        const json = (await res.json()) as { data?: { partners?: TradePartnerSummaryDto[] } };
+        if (!cancelled && Array.isArray(json.data?.partners)) {
+          setPartners(json.data.partners);
         }
       } catch {
         // Ignore transient search errors
+      } finally {
+        if (!cancelled) setLoadingPartners(false);
       }
-    }, 220);
+    }, partnerSearch.trim() ? 220 : 0);
+
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [requestSearch]);
+  }, [tab, partnerSearch]);
 
-  const filteredOwnedCards = React.useMemo(() => {
+  // Fetch real available cards of the selected partner
+  React.useEffect(() => {
+    if (!selectedPartner) {
+      setPartnerCards([]);
+      setPartnerCardsError(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingPartnerCards(true);
+    setPartnerCardsError(null);
+
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/trades/partners/${encodeURIComponent(selectedPartner.username)}/cards`,
+          { cache: "no-store" },
+        );
+        const json = (await res.json()) as {
+          data?: {
+            partner: { username: string; displayName: string; avatarUrl: string | null };
+            cards: InventoryCardEntry[];
+          };
+          error?: { message?: string };
+        };
+        if (cancelled) return;
+        if (!res.ok || !json.data) {
+          setPartnerCards([]);
+          setPartnerCardsError(json.error?.message ?? "No se pudieron cargar sus cartas.");
+          return;
+        }
+        const sorted = [...json.data.cards].sort((a, b) => {
+          const aMissing = myOwnedCardIds.has(a.card.id) ? 0 : 1;
+          const bMissing = myOwnedCardIds.has(b.card.id) ? 0 : 1;
+          if (aMissing !== bMissing) return bMissing - aMissing;
+          const rDiff =
+            (RARITY_RANK[b.card.rarity.code] ?? 0) - (RARITY_RANK[a.card.rarity.code] ?? 0);
+          if (rDiff !== 0) return rDiff;
+          return a.card.name.localeCompare(b.card.name, "es");
+        });
+        setPartnerCards(sorted);
+        setSelectedPartner((prev) =>
+          prev && prev.username === json.data!.partner.username ? json.data!.partner : prev,
+        );
+        // Keep prefilled card if partner owns it, otherwise select first card
+        setRequestedCardId((prevId) => {
+          if (prevId && sorted.some((c) => c.card.id === prevId)) return prevId;
+          return sorted[0]?.card.id ?? "";
+        });
+      } catch {
+        if (!cancelled) {
+          setPartnerCards([]);
+          setPartnerCardsError("Error al cargar las cartas del usuario.");
+        }
+      } finally {
+        if (!cancelled) setLoadingPartnerCards(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPartner?.username, myOwnedCardIds]);
+
+  const availableMyCards = React.useMemo(
+    () =>
+      ownedCards
+        .filter((e) => e.availableQuantity > 0)
+        .sort((a, b) => {
+          const rDiff =
+            (RARITY_RANK[b.card.rarity.code] ?? 0) - (RARITY_RANK[a.card.rarity.code] ?? 0);
+          if (rDiff !== 0) return rDiff;
+          return a.card.name.localeCompare(b.card.name, "es");
+        }),
+    [ownedCards],
+  );
+
+  const filteredMyCards = React.useMemo(() => {
     const q = offerSearch.trim().toLowerCase();
-    if (!q) return ownedCards;
-    return ownedCards.filter(
-      (e) =>
+    return availableMyCards.filter((e) => {
+      if (offerOnlyDupes && e.duplicates <= 0) return false;
+      if (!q) return true;
+      return (
         e.card.name.toLowerCase().includes(q) ||
         e.card.category.name.toLowerCase().includes(q) ||
-        e.card.rarity.name.toLowerCase().includes(q),
-    );
-  }, [ownedCards, offerSearch]);
+        e.card.rarity.name.toLowerCase().includes(q)
+      );
+    });
+  }, [availableMyCards, offerSearch, offerOnlyDupes]);
 
-  const requestableCatalogCards = React.useMemo(() => {
-    const base = remoteCatalogCards ?? catalogCards;
-    const map = new Map<string, CardCatalogItem>();
-    for (const c of base) map.set(c.id, c);
-    for (const c of catalogCards) {
-      if (c.id === requestedCardId && !map.has(c.id)) {
-        map.set(c.id, c);
-      }
-    }
-    if (initialRequestedCardId && !map.has(initialRequestedCardId)) {
-      map.set(initialRequestedCardId, {
-        id: initialRequestedCardId,
-        code: "SELECTED",
-        name: initialRequestedCardName || "Carta seleccionada del álbum",
-        description: "",
-        subcategory: null,
-        frontImageUrl: "/placeholders/card-emblem.svg",
-        backImageUrl: null,
-        season: "S01",
-        publishedAt: new Date().toISOString(),
-        countsForMainAlbum: true,
-        metadata: {},
-        category: { id: "", code: "PLAYER_CARDS", name: "Del álbum", icon: "layers" },
-        rarity: {
-          id: "",
-          code: "RARE",
-          name: "Seleccionada",
-          rankOrder: 3,
-          colorHex: "#FF2E4C",
-          effectStyle: "none",
-        },
-      });
-    }
-    const list = Array.from(map.values());
+  const filteredPartnerCards = React.useMemo(() => {
     const q = requestSearch.trim().toLowerCase();
-    if (!q || remoteCatalogCards) return list;
-    return list.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.category.name.toLowerCase().includes(q) ||
-        c.rarity.name.toLowerCase().includes(q),
-    );
-  }, [
-    catalogCards,
-    remoteCatalogCards,
-    requestedCardId,
-    initialRequestedCardId,
-    initialRequestedCardName,
-    requestSearch,
-  ]);
+    const list = partnerCards.filter((e) => {
+      if (onlyMissingForMe && myOwnedCardIds.has(e.card.id)) return false;
+      if (!q) return true;
+      return (
+        e.card.name.toLowerCase().includes(q) ||
+        e.card.category.name.toLowerCase().includes(q) ||
+        e.card.rarity.name.toLowerCase().includes(q)
+      );
+    });
+    return list;
+  }, [partnerCards, requestSearch, onlyMissingForMe, myOwnedCardIds]);
 
   const selectedOfferedEntry = React.useMemo(
-    () => ownedCards.find((e) => e.card.id === offeredCardId) ?? null,
-    [ownedCards, offeredCardId],
+    () => availableMyCards.find((e) => e.card.id === offeredCardId) ?? null,
+    [availableMyCards, offeredCardId],
   );
-  const selectedRequestedCard = React.useMemo(
-    () =>
-      requestableCatalogCards.find((c) => c.id === requestedCardId) ??
-      catalogCards.find((c) => c.id === requestedCardId) ??
-      null,
-    [requestableCatalogCards, catalogCards, requestedCardId],
+
+  const selectedRequestedEntry = React.useMemo(
+    () => partnerCards.find((e) => e.card.id === requestedCardId) ?? null,
+    [partnerCards, requestedCardId],
   );
-  const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
   const incoming = initialTrades.filter(
     (t) => t.direction === "INCOMING" && t.status === "PENDING",
@@ -172,7 +247,7 @@ export function TradesClient({
 
   async function handleCreateTrade(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!offeredCardId || !requestedCardId) return;
+    if (!selectedPartner || !offeredCardId || !requestedCardId) return;
     setBusyId("create");
     setError(null);
     setSuccessMsg(null);
@@ -182,7 +257,7 @@ export function TradesClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recipientUsername: recipientUsername.replace(/^@/, "").trim(),
+          recipientUsername: selectedPartner.username,
           offeredCards: [{ cardId: offeredCardId, quantity: 1 }],
           requestedCards: [{ cardId: requestedCardId, quantity: 1 }],
           note,
@@ -192,9 +267,10 @@ export function TradesClient({
       if (!res.ok) {
         throw new Error(json.error?.message ?? "No se pudo crear la oferta de intercambio.");
       }
-      setRecipientUsername("");
       setNote("");
-      setSuccessMsg("Oferta de intercambio enviada y carta reservada en escrow.");
+      setSuccessMsg(
+        `¡Oferta enviada a @${selectedPartner.displayName}! Tu carta queda reservada hasta que la acepte o rechace.`,
+      );
       setTab("outgoing");
       router.refresh();
     } catch (err) {
@@ -245,13 +321,13 @@ export function TradesClient({
             Centro de Intercambios
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Intercambia cualquier carta de tu colección (duplicada o no) con miembros de GutaCrew.
-            Las cartas ofrecidas quedan protegidas en reserva hasta resolverse o expirar.
+            Elige un usuario, mira las cartas que tiene disponibles (marcamos las que te faltan) y
+            propón un intercambio con cualquier carta tuya.
           </p>
         </div>
         <Button type="button" onClick={() => setTab("new")}>
           <Plus className="h-4 w-4" />
-          Nueva Oferta
+          Nuevo Intercambio
         </Button>
       </div>
 
@@ -269,7 +345,7 @@ export function TradesClient({
           { id: "incoming", label: `Recibidas (${incoming.length})` },
           { id: "outgoing", label: `Enviadas (${outgoing.length})` },
           { id: "history", label: `Historial (${history.length})` },
-          { id: "new", label: "Crear Oferta" },
+          { id: "new", label: "Crear Intercambio" },
         ].map((item) => (
           <button
             key={item.id}
@@ -288,107 +364,344 @@ export function TradesClient({
       </div>
 
       {tab === "new" ? (
-        <TacticalPanel>
-          <TacticalPanelHeader>
-            <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-              Proponer Intercambio
-            </h2>
-            <p className="text-xs text-slate-400">
-              Selecciona un usuario de Twitch registrado, una carta disponible de tu inventario y la
-              carta que solicitas a cambio.
-            </p>
-          </TacticalPanelHeader>
-          <TacticalPanelContent>
-            {ownedCards.length === 0 ? (
-              <EmptyState
-                title="No tienes cartas disponibles para ofrecer"
-                description="Abre packs primero para conseguir cartas y duplicados intercambiables."
-              />
-            ) : (
-              <form onSubmit={handleCreateTrade} className="grid gap-5 md:grid-cols-2">
-                <div className="flex flex-col gap-2 md:col-span-2">
-                  <label
-                    htmlFor="trade-recipient"
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-300"
-                  >
-                    Usuario destinatario (Twitch username)
-                  </label>
+        availableMyCards.length === 0 ? (
+          <EmptyState
+            title="No tienes cartas disponibles para ofrecer"
+            description="Abre packs primero para conseguir cartas intercambiables."
+          />
+        ) : (
+          <form onSubmit={handleCreateTrade} className="flex flex-col gap-6">
+            {/* STEP 1: Pick User */}
+            <TacticalPanel>
+              <TacticalPanelHeader className="pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson-500/20 font-mono text-xs font-black text-crimson-300">
+                      1
+                    </span>
+                    <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
+                      Elige con quién intercambiar
+                    </h2>
+                  </div>
+                  {selectedPartner ? (
+                    <Badge variant="uncommon">
+                      <Check className="h-3 w-3" />@{selectedPartner.displayName} seleccionado
+                    </Badge>
+                  ) : null}
+                </div>
+              </TacticalPanelHeader>
+              <TacticalPanelContent className="flex flex-col gap-4">
+                <div className="relative max-w-md">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
                   <Input
-                    id="trade-recipient"
-                    required
-                    value={recipientUsername}
-                    onChange={(e) => setRecipientUsername(e.target.value)}
-                    placeholder="ej. gutafan"
+                    value={partnerSearch}
+                    onChange={(e) => setPartnerSearch(e.target.value)}
+                    placeholder="Buscar usuario de Twitch (ej. gutafan)..."
+                    className="pl-9"
                   />
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="trade-offer"
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-300"
-                  >
-                    Carta que ofreces (la que tienes)
-                  </label>
+                {loadingPartners ? (
+                  <p className="text-xs text-slate-400">Buscando coleccionistas...</p>
+                ) : partners.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    No se encontraron usuarios con cartas para esa búsqueda.
+                  </p>
+                ) : (
+                  <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
+                    {partners.map((p) => {
+                      const isSelected = selectedPartner?.username === p.username;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPartner({
+                              username: p.username,
+                              displayName: p.displayName,
+                              avatarUrl: p.avatarUrl,
+                            });
+                            setRequestSearch("");
+                          }}
+                          className={cn(
+                            "flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all cursor-pointer",
+                            isSelected
+                              ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+                              : "border-white/10 bg-obsidian/70 hover:border-white/30 hover:bg-white/[0.04]",
+                          )}
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-graphite-900">
+                            {p.avatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={p.avatarUrl}
+                                alt={p.displayName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <User className="h-4 w-4 text-slate-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-white">
+                              @{p.displayName}
+                            </p>
+                            <p className="font-mono text-[10px] text-slate-400">
+                              {p.uniqueCardsCount} cartas
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </TacticalPanelContent>
+            </TacticalPanel>
+
+            {/* STEP 2 & STEP 3: Visual Card Pickers Side by Side */}
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* STEP 2: My Card */}
+              <TacticalPanel>
+                <TacticalPanelHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson-500/20 font-mono text-xs font-black text-crimson-300">
+                        2
+                      </span>
+                      <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
+                        Tu carta (la que das)
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOfferOnlyDupes((v) => !v)}
+                      className={cn(
+                        "rounded border px-2 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors",
+                        offerOnlyDupes
+                          ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                          : "border-white/15 bg-obsidian/70 text-slate-400 hover:text-white",
+                      )}
+                    >
+                      {offerOnlyDupes ? "✓ Solo duplicadas" : "Solo duplicadas"}
+                    </button>
+                  </div>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="flex flex-col gap-3">
                   <div className="relative">
                     <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                     <Input
                       value={offerSearch}
                       onChange={(e) => setOfferSearch(e.target.value)}
-                      placeholder="Filtrar tus cartas..."
+                      placeholder="Buscar en tus cartas..."
                       className="h-9 pl-8 text-xs"
                     />
                   </div>
-                  <select
-                    id="trade-offer"
-                    value={offeredCardId}
-                    onChange={(e) => setOfferedCardId(e.target.value)}
-                    className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
-                  >
-                    {filteredOwnedCards.map((entry) => (
-                      <option key={entry.card.id} value={entry.card.id}>
-                        {entry.card.name} ({entry.card.rarity.name}) — x{entry.quantity}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="trade-request"
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-300"
-                  >
-                    Carta que solicitas (la que quieres)
-                  </label>
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-                    <Input
-                      value={requestSearch}
-                      onChange={(e) => setRequestSearch(e.target.value)}
-                      placeholder="Buscar cualquier carta por nombre..."
-                      className="h-9 pl-8 text-xs"
-                    />
+                  {filteredMyCards.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No hay cartas con ese filtro.
+                    </p>
+                  ) : (
+                    <div className="grid max-h-[360px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+                      {filteredMyCards.slice(0, 60).map((entry) => {
+                        const isSelected = offeredCardId === entry.card.id;
+                        return (
+                          <button
+                            key={entry.card.id}
+                            type="button"
+                            onClick={() => setOfferedCardId(entry.card.id)}
+                            className={cn(
+                              "relative flex flex-col items-center rounded-xl border-2 bg-obsidian/80 p-2 text-center transition-all cursor-pointer",
+                              isSelected
+                                ? "border-crimson-400 bg-crimson-500/15 shadow-[0_0_24px_rgba(255,46,76,0.3)]"
+                                : "border-white/10 hover:border-white/30",
+                            )}
+                          >
+                            {isSelected ? (
+                              <span className="absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-crimson-500 text-white">
+                                <Check className="h-3 w-3" />
+                              </span>
+                            ) : null}
+                            <span className="absolute top-1.5 right-1.5 z-10 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                              x{entry.quantity}
+                            </span>
+                            <div
+                              className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border bg-graphite-950"
+                              style={{ borderColor: entry.card.rarity.colorHex }}
+                            >
+                              <CardArtwork
+                                src={entry.card.frontImageUrl}
+                                alt={entry.card.name}
+                                categoryCode={entry.card.category.code}
+                                rarityColorHex={entry.card.rarity.colorHex}
+                                sizes="120px"
+                              />
+                            </div>
+                            <p className="mt-1.5 w-full truncate font-display text-[11px] font-bold text-white">
+                              {entry.card.name}
+                            </p>
+                            <p
+                              className="text-[9px] font-bold uppercase tracking-wider"
+                              style={{ color: entry.card.rarity.colorHex }}
+                            >
+                              {entry.card.rarity.name}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </TacticalPanelContent>
+              </TacticalPanel>
+
+              {/* STEP 3: Partner's Card */}
+              <TacticalPanel>
+                <TacticalPanelHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 font-mono text-xs font-black text-emerald-300">
+                        3
+                      </span>
+                      <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
+                        {selectedPartner
+                          ? `Cartas de @${selectedPartner.displayName}`
+                          : "Carta que quieres"}
+                      </h2>
+                    </div>
+                    {selectedPartner ? (
+                      <button
+                        type="button"
+                        onClick={() => setOnlyMissingForMe((v) => !v)}
+                        className={cn(
+                          "rounded border px-2 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors",
+                          onlyMissingForMe
+                            ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                            : "border-white/15 bg-obsidian/70 text-slate-400 hover:text-white",
+                        )}
+                      >
+                        {onlyMissingForMe ? "✓ Solo las que me faltan" : "Solo las que me faltan"}
+                      </button>
+                    ) : null}
                   </div>
-                  <select
-                    id="trade-request"
-                    value={requestedCardId}
-                    onChange={(e) => setRequestedCardId(e.target.value)}
-                    className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
-                  >
-                    {requestableCatalogCards.map((card) => (
-                      <option key={card.id} value={card.id}>
-                        {card.name} ({card.rarity.name} · {card.category.name})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                </TacticalPanelHeader>
+                <TacticalPanelContent className="flex flex-col gap-3">
+                  {!selectedPartner ? (
+                    <div className="flex flex-col items-center justify-center gap-2 py-14 text-center text-slate-400">
+                      <Users className="h-8 w-8 text-slate-600" />
+                      <p className="text-xs">
+                        Primero selecciona un usuario en el <strong className="text-white">Paso 1</strong>{" "}
+                        para ver las cartas reales que tiene disponibles.
+                      </p>
+                    </div>
+                  ) : loadingPartnerCards ? (
+                    <p className="py-12 text-center text-xs text-slate-400">
+                      Cargando cartas de @{selectedPartner.displayName}...
+                    </p>
+                  ) : partnerCardsError ? (
+                    <ErrorBanner message={partnerCardsError} />
+                  ) : (
+                    <>
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                        <Input
+                          value={requestSearch}
+                          onChange={(e) => setRequestSearch(e.target.value)}
+                          placeholder={`Buscar en las cartas de @${selectedPartner.displayName}...`}
+                          className="h-9 pl-8 text-xs"
+                        />
+                      </div>
 
-                {/* Live Visual Preview of Offered vs Requested Card */}
-                <div className="grid items-center gap-4 rounded-xl border border-white/10 bg-obsidian/65 p-4 md:col-span-2 md:grid-cols-[1fr_auto_1fr]">
-                  <div className="flex items-center gap-3.5 rounded-lg border border-crimson-500/30 bg-graphite-900/85 p-3">
+                      {filteredPartnerCards.length === 0 ? (
+                        <div className="flex flex-col items-center gap-2 py-8 text-center">
+                          <p className="text-xs text-slate-400">
+                            {onlyMissingForMe
+                              ? `Ya tienes todas las cartas que @${selectedPartner.displayName} tiene disponibles (o prueba a quitar el filtro).`
+                              : "No se encontraron cartas con esa búsqueda."}
+                          </p>
+                          {onlyMissingForMe ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setOnlyMissingForMe(false)}
+                            >
+                              Ver todas sus cartas ({partnerCards.length})
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className="grid max-h-[360px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+                          {filteredPartnerCards.slice(0, 60).map((entry) => {
+                            const isSelected = requestedCardId === entry.card.id;
+                            const isMissing = !myOwnedCardIds.has(entry.card.id);
+                            return (
+                              <button
+                                key={entry.card.id}
+                                type="button"
+                                onClick={() => setRequestedCardId(entry.card.id)}
+                                className={cn(
+                                  "relative flex flex-col items-center rounded-xl border-2 bg-obsidian/80 p-2 text-center transition-all cursor-pointer",
+                                  isSelected
+                                    ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_24px_rgba(16,185,129,0.3)]"
+                                    : "border-white/10 hover:border-white/30",
+                                )}
+                              >
+                                {isSelected ? (
+                                  <span className="absolute top-1.5 left-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-obsidian">
+                                    <Check className="h-3 w-3" />
+                                  </span>
+                                ) : null}
+                                {isMissing ? (
+                                  <span className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 rounded bg-emerald-500/90 px-1.5 py-0.5 text-[8px] font-black uppercase text-obsidian">
+                                    <Sparkles className="h-2.5 w-2.5" />
+                                    TE FALTA
+                                  </span>
+                                ) : (
+                                  <span className="absolute top-1.5 right-1.5 z-10 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-300">
+                                    x{entry.quantity}
+                                  </span>
+                                )}
+                                <div
+                                  className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border bg-graphite-950"
+                                  style={{ borderColor: entry.card.rarity.colorHex }}
+                                >
+                                  <CardArtwork
+                                    src={entry.card.frontImageUrl}
+                                    alt={entry.card.name}
+                                    categoryCode={entry.card.category.code}
+                                    rarityColorHex={entry.card.rarity.colorHex}
+                                    sizes="120px"
+                                  />
+                                </div>
+                                <p className="mt-1.5 w-full truncate font-display text-[11px] font-bold text-white">
+                                  {entry.card.name}
+                                </p>
+                                <p
+                                  className="text-[9px] font-bold uppercase tracking-wider"
+                                  style={{ color: entry.card.rarity.colorHex }}
+                                >
+                                  {entry.card.rarity.name}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </TacticalPanelContent>
+              </TacticalPanel>
+            </div>
+
+            {/* FINAL SUMMARY BAR: Side-by-side preview + Send */}
+            <TacticalPanel className="border-crimson-500/40 bg-graphite-900/95">
+              <TacticalPanelContent className="flex flex-col gap-4 p-5">
+                <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+                  <div className="flex items-center gap-3.5 rounded-lg border border-crimson-500/30 bg-obsidian/80 p-3">
                     {selectedOfferedEntry ? (
                       <>
                         <div
-                          className="relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-obsidian"
+                          className="relative flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-graphite-950"
                           style={{ borderColor: selectedOfferedEntry.card.rarity.colorHex }}
                         >
                           <CardArtwork
@@ -396,12 +709,12 @@ export function TradesClient({
                             alt={selectedOfferedEntry.card.name}
                             categoryCode={selectedOfferedEntry.card.category.code}
                             rarityColorHex={selectedOfferedEntry.card.rarity.colorHex}
-                            sizes="72px"
+                            sizes="64px"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-crimson-300">
-                            Ofreces (la que tienes)
+                            Tú das
                           </p>
                           <p className="mt-0.5 truncate font-display text-sm font-black text-white">
                             {selectedOfferedEntry.card.name}
@@ -412,85 +725,84 @@ export function TradesClient({
                               {selectedOfferedEntry.card.rarity.name}
                             </span>
                           </p>
-                          <p className="mt-1 font-mono text-[11px] text-slate-300">
-                            Tienes: x{selectedOfferedEntry.quantity}
-                            {selectedOfferedEntry.quantity === 1 ? " (última copia)" : ""}
-                          </p>
                         </div>
                       </>
                     ) : (
-                      <p className="text-xs text-slate-500">Selecciona una carta para ofrecer.</p>
+                      <p className="text-xs text-slate-500">Elige tu carta en el Paso 2.</p>
                     )}
                   </div>
 
                   <div className="flex justify-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-crimson-300">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian text-crimson-300">
                       <ArrowLeftRight className="h-4 w-4" />
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3.5 rounded-lg border border-emerald-500/30 bg-graphite-900/85 p-3">
-                    {selectedRequestedCard ? (
+                  <div className="flex items-center gap-3.5 rounded-lg border border-emerald-500/30 bg-obsidian/80 p-3">
+                    {selectedRequestedEntry && selectedPartner ? (
                       <>
                         <div
-                          className="relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-obsidian"
-                          style={{ borderColor: selectedRequestedCard.rarity.colorHex }}
+                          className="relative flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-graphite-950"
+                          style={{ borderColor: selectedRequestedEntry.card.rarity.colorHex }}
                         >
                           <CardArtwork
-                            src={selectedRequestedCard.frontImageUrl}
-                            alt={selectedRequestedCard.name}
-                            categoryCode={selectedRequestedCard.category.code}
-                            rarityColorHex={selectedRequestedCard.rarity.colorHex}
-                            sizes="72px"
+                            src={selectedRequestedEntry.card.frontImageUrl}
+                            alt={selectedRequestedEntry.card.name}
+                            categoryCode={selectedRequestedEntry.card.category.code}
+                            rarityColorHex={selectedRequestedEntry.card.rarity.colorHex}
+                            sizes="64px"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                            Solicitas (la que quieres)
+                            Recibes de @{selectedPartner.displayName}
                           </p>
                           <p className="mt-0.5 truncate font-display text-sm font-black text-white">
-                            {selectedRequestedCard.name}
+                            {selectedRequestedEntry.card.name}
                           </p>
                           <p className="text-xs text-slate-400">
-                            {selectedRequestedCard.category.name} ·{" "}
-                            <span style={{ color: selectedRequestedCard.rarity.colorHex }}>
-                              {selectedRequestedCard.rarity.name}
+                            {selectedRequestedEntry.card.category.name} ·{" "}
+                            <span style={{ color: selectedRequestedEntry.card.rarity.colorHex }}>
+                              {selectedRequestedEntry.card.rarity.name}
                             </span>
                           </p>
                         </div>
                       </>
                     ) : (
-                      <p className="text-xs text-slate-500">Selecciona la carta que quieres.</p>
+                      <p className="text-xs text-slate-500">
+                        Elige un usuario y su carta en los Pasos 1 y 3.
+                      </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 md:col-span-2">
-                  <label
-                    htmlFor="trade-note"
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-300"
-                  >
-                    Nota opcional ({note.length}/300)
-                  </label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Input
-                    id="trade-note"
                     maxLength={300}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Mensaje para el destinatario..."
+                    placeholder="Nota opcional para el destinatario..."
+                    className="flex-1"
                   />
-                </div>
-
-                <div className="md:col-span-2">
-                  <Button type="submit" disabled={busyId === "create"}>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={
+                      busyId === "create" ||
+                      !selectedPartner ||
+                      !selectedOfferedEntry ||
+                      !selectedRequestedEntry
+                    }
+                    className="shrink-0"
+                  >
                     <Send className="h-4 w-4" />
-                    {busyId === "create" ? "Enviando..." : "Enviar Oferta de Intercambio"}
+                    {busyId === "create" ? "Enviando..." : "Enviar Oferta"}
                   </Button>
                 </div>
-              </form>
-            )}
-          </TacticalPanelContent>
-        </TacticalPanel>
+              </TacticalPanelContent>
+            </TacticalPanel>
+          </form>
+        )
       ) : displayedList.length === 0 ? (
         <EmptyState
           title="No hay intercambios en esta sección"
