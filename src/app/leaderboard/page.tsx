@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Award, Crown, Database, Layers, Percent, Sparkles, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/feedback/states";
+import { TwitchAvatar } from "@/components/shared/twitch-avatar";
 import { Badge } from "@/components/ui/badge";
 import { CommunityRoleBadge } from "@/components/users/community-badge";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
@@ -158,9 +159,12 @@ export default async function LeaderboardPage({
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="tactical-clip flex h-12 w-12 shrink-0 items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 font-display text-lg font-black text-white">
-                        {entry.displayName.slice(0, 2).toUpperCase()}
-                      </div>
+                      <TwitchAvatar
+                        avatarUrl={entry.avatarUrl}
+                        displayName={entry.displayName}
+                        size="md"
+                        className="shrink-0 ring-2 ring-white/15"
+                      />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {entry.isProfilePublic ? (
@@ -200,9 +204,12 @@ export default async function LeaderboardPage({
                     <span className="w-8 font-mono text-sm font-bold text-slate-400">
                       #{entry.rank}
                     </span>
-                    <div className="tactical-clip flex h-9 w-9 items-center justify-center bg-graphite-800 font-display text-xs font-bold text-white">
-                      {entry.displayName.slice(0, 2).toUpperCase()}
-                    </div>
+                    <TwitchAvatar
+                      avatarUrl={entry.avatarUrl}
+                      displayName={entry.displayName}
+                      size="sm"
+                      className="shrink-0 ring-1 ring-white/15"
+                    />
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {entry.isProfilePublic ? (
