@@ -535,11 +535,11 @@ export default async function HomePage() {
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
               <span>Suscripción en Twitch</span>
-              <strong className="shrink-0 text-purple-300">2 Packs a elegir</strong>
+              <strong className="shrink-0 text-purple-300">1 Sobre (Básico · Premium · Especial)</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
-              <span>500 Bits en el canal</span>
-              <strong className="shrink-0 text-sky-300">1 Pack Especial</strong>
+              <span>Cada 5 Subs regaladas o 500 Bits</span>
+              <strong className="shrink-0 text-sky-300">2 Packs (GutaCrew · Legendario · Supremo)</strong>
             </li>
             <li className="flex items-center justify-between gap-2">
               <span>Consultar progreso y ranking</span>

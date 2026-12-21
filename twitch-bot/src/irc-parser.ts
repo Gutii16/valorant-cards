@@ -28,13 +28,14 @@ export type BotActionEvent =
     }
   | {
       kind: "twitch_reward";
-      eventType: "subscribe" | "resub" | "subgift" | "cheer";
+      eventType: "subscribe" | "resub" | "submysterygift" | "cheer";
       channel: string;
       eventId: string;
       twitchId: string;
       username: string;
       displayName: string;
       bits?: number;
+      giftCount?: number;
     };
 
 function unescapeIrcTagValue(value: string): string {
@@ -248,17 +249,21 @@ export function extractBotEvents(
         username,
         displayName,
       });
-    } else if (msgId === "subgift") {
-      // Reward the subscriber who gifted the sub (the user who supported the channel)
-      events.push({
-        kind: "twitch_reward",
-        eventType: "subgift",
-        channel,
-        eventId: eventId || `subgift-${twitchId}-${Date.now()}`,
-        twitchId,
-        username,
-        displayName,
-      });
+    } else if (msgId === "submysterygift") {
+      // Reward bulk gifted subs (5+ subs = 2 Elite packs per 5 subs, scaling with quantity)
+      const giftCount = Number.parseInt(parsed.tags["msg-param-mass-gift-count"] ?? "0", 10);
+      if (Number.isFinite(giftCount) && giftCount >= 5) {
+        events.push({
+          kind: "twitch_reward",
+          eventType: "submysterygift",
+          channel,
+          eventId: eventId || `submysterygift-${twitchId}-${Date.now()}`,
+          twitchId,
+          username,
+          displayName,
+          giftCount,
+        });
+      }
     }
   }
 

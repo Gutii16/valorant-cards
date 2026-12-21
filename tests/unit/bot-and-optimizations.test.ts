@@ -163,22 +163,48 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(readyAgain.remainingSeconds).toBe(0);
   });
 
-  it("computes Twitch Sub (2 choice packs) and 500+ Bits (1 Special Pack) reward voucher plans", () => {
+  it("computes Twitch Sub (1 standard choice pack) and scalable 5+ Gift Subs / 500+ Bits (2 Elite packs per step) plans", () => {
     const subPlan = computeTwitchRewardVouchersPlan({ eventType: "subscribe" });
-    expect(subPlan?.count).toBe(2);
+    expect(subPlan?.count).toBe(1);
+    expect(subPlan?.tier).toBe("STANDARD_SUB");
     expect(subPlan?.voucherType).toBe("TWITCH_SUB_CHOICE");
+    expect(subPlan?.allowedPackCodes).toEqual(["BASIC_PACK", "PREMIUM_PACK", "SPECIAL_PACK"]);
     expect(subPlan?.allowedPackCodes).toEqual([...SUB_CHOICE_PACK_CODES]);
+
+    const resubPlan = computeTwitchRewardVouchersPlan({ eventType: "resub" });
+    expect(resubPlan?.count).toBe(1);
+    expect(resubPlan?.allowedPackCodes).toEqual([...SUB_CHOICE_PACK_CODES]);
+
+    const giftUnder = computeTwitchRewardVouchersPlan({ eventType: "submysterygift", giftCount: 4 });
+    expect(giftUnder).toBeNull();
+
+    const gift5 = computeTwitchRewardVouchersPlan({ eventType: "submysterygift", giftCount: 5 });
+    expect(gift5?.count).toBe(2);
+    expect(gift5?.tier).toBe("ELITE_CONTRIBUTION");
+    expect(gift5?.voucherType).toBe("TWITCH_SUB_CHOICE");
+    expect(gift5?.allowedPackCodes).toEqual(["EVENT_PACK", "LEGENDARY_PACK", "RADIANT_PACK"]);
+
+    const gift10 = computeTwitchRewardVouchersPlan({ eventType: "submysterygift", giftCount: 10 });
+    expect(gift10?.count).toBe(4);
+
+    const gift12 = computeTwitchRewardVouchersPlan({ eventType: "submysterygift", giftCount: 12 });
+    expect(gift12?.count).toBe(4);
 
     const bitsUnder = computeTwitchRewardVouchersPlan({ eventType: "cheer", bits: 499 });
     expect(bitsUnder).toBeNull();
 
     const bits500 = computeTwitchRewardVouchersPlan({ eventType: "cheer", bits: 500 });
-    expect(bits500?.count).toBe(1);
+    expect(bits500?.count).toBe(2);
+    expect(bits500?.tier).toBe("ELITE_CONTRIBUTION");
     expect(bits500?.voucherType).toBe("TWITCH_BITS_SPECIAL");
+    expect(bits500?.allowedPackCodes).toEqual(["EVENT_PACK", "LEGENDARY_PACK", "RADIANT_PACK"]);
     expect(bits500?.allowedPackCodes).toEqual([...BITS_SPECIAL_PACK_CODES]);
 
     const bits1000 = computeTwitchRewardVouchersPlan({ eventType: "cheer", bits: 1000 });
-    expect(bits1000?.count).toBe(2);
+    expect(bits1000?.count).toBe(4);
+
+    const bitsHuge = computeTwitchRewardVouchersPlan({ eventType: "cheer", bits: 10_000 });
+    expect(bitsHuge?.count).toBe(20);
   });
 
   it("evaluates channel.cheer minBits EventSub condition", () => {

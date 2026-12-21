@@ -67,7 +67,7 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
     });
   });
 
-  it("detects Twitch sub, resub, and subgift USERNOTICE events", () => {
+  it("detects Twitch sub, resub, and 5+ submysterygift USERNOTICE events while ignoring <5 gifts and individual subgift", () => {
     const subLine = parseIrcLine(
       "@display-name=NuevoSub;id=ev-sub-1;login=nuevosub;msg-id=sub;user-id=777 :tmi.twitch.tv USERNOTICE #gutaardo16_",
     );
@@ -88,13 +88,34 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
       twitchId: "888",
     });
 
-    const giftLine = parseIrcLine(
+    const singleGiftLine = parseIrcLine(
       "@display-name=Generoso;id=ev-sub-3;login=generoso;msg-id=subgift;user-id=999 :tmi.twitch.tv USERNOTICE #gutaardo16_",
     );
-    expect(extractBotEvents(giftLine!, botNick)[0]).toMatchObject({
+    expect(extractBotEvents(singleGiftLine!, botNick)).toHaveLength(0);
+
+    const smallMassGift = parseIrcLine(
+      "@display-name=Generoso;id=ev-sub-4;login=generoso;msg-id=submysterygift;msg-param-mass-gift-count=3;user-id=999 :tmi.twitch.tv USERNOTICE #gutaardo16_",
+    );
+    expect(extractBotEvents(smallMassGift!, botNick)).toHaveLength(0);
+
+    const fiveMassGift = parseIrcLine(
+      "@display-name=Generoso;id=ev-sub-5;login=generoso;msg-id=submysterygift;msg-param-mass-gift-count=5;user-id=999 :tmi.twitch.tv USERNOTICE #gutaardo16_",
+    );
+    expect(extractBotEvents(fiveMassGift!, botNick)[0]).toMatchObject({
       kind: "twitch_reward",
-      eventType: "subgift",
+      eventType: "submysterygift",
       twitchId: "999",
+      giftCount: 5,
+    });
+
+    const tenMassGift = parseIrcLine(
+      "@display-name=Generoso;id=ev-sub-6;login=generoso;msg-id=submysterygift;msg-param-mass-gift-count=10;user-id=999 :tmi.twitch.tv USERNOTICE #gutaardo16_",
+    );
+    expect(extractBotEvents(tenMassGift!, botNick)[0]).toMatchObject({
+      kind: "twitch_reward",
+      eventType: "submysterygift",
+      twitchId: "999",
+      giftCount: 10,
     });
   });
 });
