@@ -322,50 +322,177 @@ export function AdminConsoleClient({
             Centro de Comando — {adminName}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            size="md"
-            variant={maintenanceEnabled ? "destructive" : "primary"}
-            disabled={busy}
-            onClick={async () => {
-              const nextEnabled = !maintenanceEnabled;
-              const ok = await runAdminRequest(
-                "/api/v1/admin/maintenance",
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    enabled: nextEnabled,
-                    onlyWhenLive,
-                    closeTimerEnabled,
-                    closeAtTime,
-                    reopenToday: !nextEnabled,
-                    message: maintenanceMsg,
-                  }),
-                },
-                nextEnabled
-                  ? "Web puesta en DOWN (Mantenimiento). Solo tú como ADMIN puedes entrar."
-                  : "Web puesta en UP (Reabierta). Todos los usuarios pueden entrar.",
-              );
-              if (ok) setMaintenanceEnabled(nextEnabled);
-            }}
+        <div className="flex items-center gap-2.5">
+          <span
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider",
+              maintenanceEnabled
+                ? "border-crimson-500/60 bg-crimson-500/15 text-crimson-200"
+                : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200",
+            )}
           >
-            <Wrench className="h-4 w-4" />
-            {maintenanceEnabled ? "Web: DOWN (Reabrir UP)" : "Web: UP (Poner DOWN)"}
-          </Button>
-          <div className="flex items-center gap-1.5 rounded-md border border-white/15 bg-obsidian/80 px-2 py-1">
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full",
+                maintenanceEnabled
+                  ? "bg-crimson-400 shadow-[0_0_8px_rgba(255,46,76,0.9)]"
+                  : "animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
+              )}
+            />
+            {maintenanceEnabled ? "Web Cerrada (DOWN)" : "Web Online (UP)"}
+          </span>
+        </div>
+      </div>
+
+      {/* Professional Site Availability & Closing Timer Control Panel */}
+      <div className="grid gap-4 rounded-2xl border border-white/12 bg-graphite-900/85 p-5 shadow-xl lg:grid-cols-3">
+        {/* 1. Manual UP / DOWN Segmented Control */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 p-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                1. Estado de la Web
+              </p>
+              <Wrench className="h-3.5 w-3.5 text-slate-500" />
+            </div>
+            <p className="mt-1 text-xs text-slate-300">
+              {maintenanceEnabled
+                ? "Los visitantes ven la pantalla de mantenimiento. Tú entras como ADMIN."
+                : "La plataforma está abierta y accesible para toda la comunidad."}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-white/10 bg-graphite-950 p-1">
+            <button
+              type="button"
+              disabled={busy || !maintenanceEnabled}
+              onClick={async () => {
+                const ok = await runAdminRequest(
+                  "/api/v1/admin/maintenance",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      enabled: false,
+                      onlyWhenLive,
+                      closeTimerEnabled,
+                      closeAtTime,
+                      reopenToday: true,
+                      message: maintenanceMsg,
+                    }),
+                  },
+                  "Web puesta en ONLINE (UP). Abierta para todos los usuarios.",
+                );
+                if (ok) setMaintenanceEnabled(false);
+              }}
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
+                !maintenanceEnabled
+                  ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/60"
+                  : "text-slate-400 hover:bg-white/5 hover:text-white",
+              )}
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Online
+            </button>
+            <button
+              type="button"
+              disabled={busy || maintenanceEnabled}
+              onClick={async () => {
+                const ok = await runAdminRequest(
+                  "/api/v1/admin/maintenance",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      enabled: true,
+                      onlyWhenLive,
+                      closeTimerEnabled,
+                      closeAtTime,
+                      reopenToday: false,
+                      message: maintenanceMsg,
+                    }),
+                  },
+                  "Web puesta en CERRADA (DOWN). Mantenimiento activo.",
+                );
+                if (ok) setMaintenanceEnabled(true);
+              }}
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
+                maintenanceEnabled
+                  ? "bg-crimson-500/25 text-crimson-200 ring-1 ring-crimson-400/60"
+                  : "text-slate-400 hover:bg-white/5 hover:text-white",
+              )}
+            >
+              <span className="h-2 w-2 rounded-full bg-crimson-400" />
+              Cerrada
+            </button>
+          </div>
+        </div>
+
+        {/* 2. Scheduled Closing Countdown */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 p-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                2. Horario de Cierre (España)
+              </p>
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                  closeTimerEnabled
+                    ? "bg-amber-500/20 text-amber-200"
+                    : "bg-white/10 text-slate-400",
+                )}
+              >
+                {closeTimerEnabled ? "Activo" : "Off"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-300">
+              {closeTimerEnabled
+                ? `Contador fijo visible en toda la web con cierre automático a las ${closeAtTime}.`
+                : "Sin cuenta atrás ni cierre por horario."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
             <input
               type="time"
-              aria-label="Hora de cierre en directo"
+              aria-label="Hora de cierre diario"
               value={closeAtTime}
               onChange={(e) => setCloseAtTime(e.target.value || "23:59")}
-              className="bg-transparent font-mono text-xs text-white focus:outline-none"
+              className="h-9 rounded-md border border-white/15 bg-graphite-950 px-2.5 font-mono text-xs font-bold text-white focus:border-amber-400/70 focus:outline-none"
             />
             <Button
               type="button"
               size="sm"
-              variant={closeTimerEnabled ? "secondary" : "ghost"}
+              variant="secondary"
+              disabled={busy}
+              onClick={async () => {
+                const ok = await runAdminRequest(
+                  "/api/v1/admin/maintenance",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      enabled: maintenanceEnabled,
+                      onlyWhenLive,
+                      closeTimerEnabled: true,
+                      closeAtTime,
+                      reopenToday: false,
+                      message: maintenanceMsg,
+                    }),
+                  },
+                  `Horario guardado: contador fijo activo con cierre a las ${closeAtTime}.`,
+                );
+                if (ok) setCloseTimerEnabled(true);
+              }}
+              className="h-9 flex-1 text-xs"
+            >
+              Guardar hora
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={closeTimerEnabled ? "outline" : "ghost"}
               disabled={busy}
               onClick={async () => {
                 const nextTimer = !closeTimerEnabled;
@@ -384,18 +511,45 @@ export function AdminConsoleClient({
                     }),
                   },
                   nextTimer
-                    ? `Temporizador en directo ACTIVADO: la web cerrará automáticamente a las ${closeAtTime}.`
-                    : "Temporizador de cierre automático DESACTIVADO.",
+                    ? `Temporizador ACTIVADO (${closeAtTime}).`
+                    : "Temporizador de cierre DESACTIVADO.",
                 );
                 if (ok) setCloseTimerEnabled(nextTimer);
               }}
+              className="h-9 px-2.5 text-xs"
             >
-              {closeTimerEnabled ? `Cierre ${closeAtTime}: ON` : "Cierre Auto: OFF"}
+              {closeTimerEnabled ? "Quitar" : "Activar"}
             </Button>
+          </div>
+        </div>
+
+        {/* 3. Optional Twitch Stream Offline Auto-Lock */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 p-4">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                3. Solo en Directo (Twitch)
+              </p>
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                  onlyWhenLive
+                    ? "bg-purple-500/20 text-purple-200"
+                    : "bg-white/10 text-slate-400",
+                )}
+              >
+                {onlyWhenLive ? "Activo" : "Off"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-300">
+              {onlyWhenLive
+                ? "Cierra la web automáticamente cuando @gutaardo16_ está offline en Twitch."
+                : "Opcional: desactivado para que tú abras y cierres la web cuando quieras."}
+            </p>
           </div>
           <Button
             type="button"
-            size="md"
+            size="sm"
             variant={onlyWhenLive ? "secondary" : "outline"}
             disabled={busy}
             onClick={async () => {
@@ -414,13 +568,14 @@ export function AdminConsoleClient({
                   }),
                 },
                 nextOnlyWhenLive
-                  ? "Auto-cierre offline ACTIVADO (la web se cierra sola si no estás en directo)."
-                  : "Auto-cierre offline DESACTIVADO (tú controlas UP / DOWN manualmente).",
+                  ? "Modo Solo en Directo ACTIVADO."
+                  : "Modo Solo en Directo DESACTIVADO (control manual).",
               );
               if (ok) setOnlyWhenLive(nextOnlyWhenLive);
             }}
+            className="h-9 w-full text-xs"
           >
-            {onlyWhenLive ? "Solo en Directo: ON" : "Solo en Directo: OFF"}
+            {onlyWhenLive ? "Desactivar cierre por directo" : "Activar cierre automático offline"}
           </Button>
         </div>
       </div>
