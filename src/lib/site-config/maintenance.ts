@@ -169,8 +169,8 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
     return parsed;
   }
 
-  // Scheduled closing timer (ONLY active while the Twitch channel is LIVE)
-  if (closeTimerEnabled && isLive) {
+  // Scheduled closing timer (always visible on screen when enabled; auto-closes at closeAtTime)
+  if (closeTimerEnabled) {
     const { madridDate, closeTimestampMs, nowMs } = getMadridDateAndCloseTimestamp(closeAtTime);
     const wasReopenedToday = reopenedDate === madridDate;
 

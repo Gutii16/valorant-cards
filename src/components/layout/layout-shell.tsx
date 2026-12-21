@@ -171,12 +171,13 @@ export function LayoutShell({
           </span>
         </div>
       ) : null}
+      {header}
       {!maintenance?.enabled && formattedCountdown ? (
-        <div className="border-b border-amber-400/40 bg-gradient-to-r from-crimson-950/90 via-amber-950/75 to-crimson-950/90 px-4 py-1.5 text-center text-xs font-semibold text-amber-100">
+        <div className="sticky top-16 z-30 border-b border-amber-400/40 bg-gradient-to-r from-crimson-950/95 via-amber-950/90 to-crimson-950/95 px-4 py-1.5 text-center text-xs font-semibold text-amber-100 backdrop-blur-md">
           <span className="inline-flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded bg-crimson-500/30 px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-crimson-200">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crimson-400" />
-              EN DIRECTO
+              <Clock className="h-3 w-3 text-amber-300" />
+              CIERRE {maintenance?.closeAtTime}
             </span>
             <span>
               La web cierra hoy a las <strong>{maintenance?.closeAtTime}</strong> — Quedan{" "}
@@ -185,7 +186,6 @@ export function LayoutShell({
           </span>
         </div>
       ) : null}
-      {header}
       <main className="flex-1">{children}</main>
       <LivePresenceBar />
       {footer}
