@@ -135,7 +135,7 @@ export function formatBotPackChatMessage(params: {
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");
 
-  const message = `@${params.displayName} 🎴${costTag} ${cardsSummary} | ${newTag}${albumText} → ${cleanHost}/album`;
+  const message = `@${params.displayName}${costTag} ${cardsSummary} | ${newTag}${albumText} → ${cleanHost}/album`;
 
   // Twitch chat limit is 500 chars; keep comfortably under 460
   return message.length > 460 ? `${message.slice(0, 457)}...` : message;
