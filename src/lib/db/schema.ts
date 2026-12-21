@@ -28,6 +28,7 @@ export const users = pgTable("users", {
   isProfilePublic: boolean("is_profile_public").notNull().default(true),
   level: integer("level").notNull().default(1),
   xp: bigint("xp", { mode: "number" }).notNull().default(0),
+  watchTimeMinutes: integer("watch_time_minutes").notNull().default(0),
   isBanned: boolean("is_banned").notNull().default(false),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

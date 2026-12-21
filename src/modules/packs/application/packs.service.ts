@@ -7,6 +7,7 @@ import {
   type PackOpeningHistoryItem,
   type PackOpeningResultDto,
   type PackVoucherDto,
+  type WatchTimeGateDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 
 const historyPaginationSchema = z.object({
@@ -26,13 +27,15 @@ export async function getUserFreePackAndVouchersService(userId: string): Promise
   freePack: FreePackCooldownDto;
   vouchers: PackVoucherDto[];
   pity: PityStatusDto;
+  watchTime: WatchTimeGateDto;
 }> {
-  const [freePack, vouchers, pity] = await Promise.all([
+  const [freePack, vouchers, pity, watchTime] = await Promise.all([
     packsRepository.getFreePackCooldownStatus(userId),
     packsRepository.listPendingVouchers(userId),
     packsRepository.getPityStatus(userId),
+    packsRepository.getUserWatchTimeGate(userId),
   ]);
-  return { freePack, vouchers, pity };
+  return { freePack, vouchers, pity, watchTime };
 }
 
 export async function openPackService(params: {

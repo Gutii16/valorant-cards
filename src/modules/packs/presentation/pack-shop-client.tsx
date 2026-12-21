@@ -37,6 +37,7 @@ import type {
   FreePackCooldownDto,
   PackOpeningResultDto,
   PackVoucherDto,
+  WatchTimeGateDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 
 const PackOpeningStage = dynamic(
@@ -172,12 +173,14 @@ export function PackShopClient({
   initialFreePack,
   initialVouchers,
   initialPity,
+  initialWatchTime,
 }: {
   packs: PackCatalogDto[];
   initialWallet: WalletSnapshot;
   initialFreePack: FreePackCooldownDto;
   initialVouchers: PackVoucherDto[];
   initialPity: PityStatusDto;
+  initialWatchTime: WatchTimeGateDto;
 }) {
   const router = useRouter();
   const [syncedState, setSyncedState] = React.useState<{
@@ -185,12 +188,14 @@ export function PackShopClient({
     freePack: FreePackCooldownDto;
     vouchers: PackVoucherDto[];
     pity: PityStatusDto;
+    watchTime?: WatchTimeGateDto;
   } | null>(null);
 
   const baseWallet = syncedState?.wallet ?? initialWallet;
   const baseFreePack = syncedState?.freePack ?? initialFreePack;
   const baseVouchers = syncedState?.vouchers ?? initialVouchers;
   const basePity = syncedState?.pity ?? initialPity;
+  const watchTime = syncedState?.watchTime ?? initialWatchTime;
 
   const [walletOverride, setWalletOverride] = React.useState<{
     baseBalance: number;
@@ -762,6 +767,51 @@ export function PackShopClient({
       </TacticalPanel>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {!watchTime.isUnlocked ? (
+        <div className="rounded-xl border border-purple-500/45 bg-gradient-to-r from-purple-950/50 via-graphite-900 to-graphite-950 p-5 shadow-[0_0_30px_rgba(168,85,247,0.18)]">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-purple-400/40 bg-purple-500/15 text-purple-300">
+                <Tv className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-display text-sm font-black uppercase tracking-wider text-purple-200">
+                  Requisito del directo: mínimo {watchTime.requiredMinutes} min en Twitch
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  Para poder abrir packs gratis o comprados necesitas haber visto al menos{" "}
+                  <strong className="text-white">{watchTime.requiredMinutes} minutos</strong> el
+                  directo de <strong className="text-purple-300">@gutaardo16_</strong> en Twitch
+                  (se suma automáticamente cada 5 min mientras estás en el chat en directo).
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <span className="font-mono text-sm font-bold text-purple-200">
+                {watchTime.watchedMinutes} / {watchTime.requiredMinutes} min
+              </span>
+              <Button asChild size="sm" variant="secondary">
+                <a
+                  href="https://www.twitch.tv/gutaardo16_"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Tv className="h-3.5 w-3.5" />
+                  Ir al directo
+                </a>
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-purple-500 to-crimson-400 transition-all duration-500"
+              style={{
+                width: `${Math.min(100, Math.round((watchTime.watchedMinutes / Math.max(1, watchTime.requiredMinutes)) * 100))}%`,
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       {bundleNotice ? (
         <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/45 bg-emerald-950/35 px-4 py-3 text-sm font-medium text-emerald-200">
           <Tag className="h-4 w-4 shrink-0 text-emerald-400" />

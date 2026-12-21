@@ -11,6 +11,8 @@ export const watchTimeRewardSchema = z.object({
   channelLogin: z.string().trim().min(1).max(60),
   bucketKey: z.string().trim().min(6).max(64),
   viewers: z.array(z.string().trim().min(1).max(60)).max(500),
+  mode: z.enum(["reward", "heartbeat"]).optional().default("reward"),
+  minutesDelta: z.coerce.number().int().min(1).max(30).optional().default(5),
 });
 
 interface CachedToken {
@@ -177,6 +179,29 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
         inArray(sql`LOWER(${schema.users.username})`, normalizedViewers),
       ),
     );
+
+  if (input.mode === "heartbeat") {
+    if (matchedUsers.length > 0) {
+      const userIds = matchedUsers.map((u) => u.id);
+      await db
+        .update(schema.users)
+        .set({
+          watchTimeMinutes: sql`${schema.users.watchTimeMinutes} + ${input.minutesDelta}`,
+          updatedAt: new Date(),
+        })
+        .where(inArray(schema.users.id, userIds));
+    }
+
+    return {
+      isLive: true,
+      bucketKey: input.bucketKey,
+      rewardGutocoins: 0,
+      intervalMinutes: input.minutesDelta,
+      eligibleRegisteredCount: matchedUsers.length,
+      rewardedCount: matchedUsers.length,
+      alreadyCreditedCount: 0,
+    };
+  }
 
   let rewardedCount = 0;
   let alreadyCreditedCount = 0;

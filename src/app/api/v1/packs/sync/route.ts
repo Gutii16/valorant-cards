@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
         freePack: perks.freePack,
         vouchers: perks.vouchers,
         pity: perks.pity,
+        watchTime: perks.watchTime,
       },
       {
         requestId: getRequestId(request),

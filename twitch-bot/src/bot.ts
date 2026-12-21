@@ -4,7 +4,8 @@ import { extractBotEvents, parseIrcLine, type BotActionEvent } from "./irc-parse
 
 const TWITCH_IRC_WS_URL = "wss://irc-ws.chat.twitch.tv:443";
 const WATCH_TIME_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes -> +25 GC while stream is LIVE
-const WEB_PULL_ALERTS_INTERVAL_MS = 5_000; // Poll web EPIC/LEGENDARY pulls every 5s for Twitch chat
+const WATCH_TIME_HEARTBEAT_MS = 5 * 60 * 1000; // 5 minutes -> +5 watch_time_minutes while LIVE
+const WEB_PULL_ALERTS_INTERVAL_MS = 5_000; // Poll web pack openings every 5s for Twitch chat
 
 const IGNORED_CHAT_BOTS = new Set([
   "streamelements",
@@ -512,6 +513,32 @@ async function pollWebPullAlerts() {
   }
 }
 
+async function runWatchTimeHeartbeat() {
+  if (presentViewers.size === 0) return;
+  const now = new Date();
+  const bucketKey = `hb-${now.toISOString().slice(0, 16)}`;
+  const viewers = Array.from(presentViewers).slice(0, 500);
+  const res = await callPlatformApi<{
+    isLive: boolean;
+    rewardedCount: number;
+  }>("/api/v1/bot/rewards/watch-time", {
+    method: "POST",
+    body: {
+      mode: "heartbeat",
+      minutesDelta: 5,
+      channelLogin: config.channel,
+      bucketKey,
+      viewers,
+    },
+  });
+
+  if (res.data?.isLive && res.data.rewardedCount > 0) {
+    console.log(
+      `[bot] ⏱️ Watch-time heartbeat: +5 min a ${res.data.rewardedCount} viewers registrados en directo`,
+    );
+  }
+}
+
 // Award +25 GC every 30 minutes to registered viewers watching while the stream is LIVE
 const watchTimeTimer = setInterval(() => {
   void runWatchTimeTick().catch((err) => {
@@ -519,7 +546,14 @@ const watchTimeTimer = setInterval(() => {
   });
 }, WATCH_TIME_INTERVAL_MS);
 
-// Announce web EPIC/LEGENDARY pulls live in Twitch chat
+// Increment +5 watch_time_minutes every 5 minutes while LIVE for the 30-min pack unlock gate
+const watchTimeHeartbeatTimer = setInterval(() => {
+  void runWatchTimeHeartbeat().catch((err) => {
+    console.error("[bot] Error en heartbeat watch-time:", err);
+  });
+}, WATCH_TIME_HEARTBEAT_MS);
+
+// Announce web pack openings live in Twitch chat
 const webPullAlertsTimer = setInterval(() => {
   void pollWebPullAlerts().catch((err) => {
     console.error("[bot] Error consultando alertas web:", err);
@@ -532,6 +566,7 @@ function shutdown(signal: string) {
   console.log(`[bot] Señal ${signal} recibida, cerrando conexión...`);
   try {
     clearInterval(watchTimeTimer);
+    clearInterval(watchTimeHeartbeatTimer);
     clearInterval(webPullAlertsTimer);
     activeWs?.close();
     healthServer.close();

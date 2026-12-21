@@ -12,6 +12,7 @@ import type { PackCatalogDto, PityStatusDto } from "@/modules/packs/domain/pack-
 import type {
   FreePackCooldownDto,
   PackVoucherDto,
+  WatchTimeGateDto,
 } from "@/modules/packs/infrastructure/packs.repository";
 import { PackShopClient } from "@/modules/packs/presentation/pack-shop-client";
 
@@ -23,6 +24,7 @@ type PacksLoadResult =
       freePack: FreePackCooldownDto;
       vouchers: PackVoucherDto[];
       pity: PityStatusDto;
+      watchTime: WatchTimeGateDto;
     }
   | { status: "unavailable" };
 
@@ -40,6 +42,7 @@ async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
       freePack: perks.freePack,
       vouchers: perks.vouchers,
       pity: perks.pity,
+      watchTime: perks.watchTime,
     };
   } catch {
     return { status: "unavailable" };
@@ -71,6 +74,7 @@ export default async function PacksPage() {
         initialFreePack={result.freePack}
         initialVouchers={result.vouchers}
         initialPity={result.pity}
+        initialWatchTime={result.watchTime}
       />
     </div>
   );

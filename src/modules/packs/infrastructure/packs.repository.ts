@@ -283,6 +283,14 @@ export interface PackVoucherDto {
   expiresAt: string | null;
 }
 
+export interface WatchTimeGateDto {
+  watchedMinutes: number;
+  requiredMinutes: number;
+  isUnlocked: boolean;
+}
+
+export const DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS = 30;
+
 export function formatRemainingCooldownEs(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
   const mins = Math.floor(safe / 60);
@@ -641,6 +649,41 @@ export class DrizzlePacksRepository {
     return computePityStatus(rows[0]?.pityLegendaryCounter ?? 0);
   }
 
+  async getUserWatchTimeGate(userId: string): Promise<WatchTimeGateDto> {
+    const db = getDb();
+    const [settingRows, userRows, adminRoleRows] = await Promise.all([
+      db
+        .select({ value: schema.systemSettings.value })
+        .from(schema.systemSettings)
+        .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
+        .limit(1),
+      db
+        .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId))
+        .limit(1),
+      db
+        .select({ role: schema.userRoles.role })
+        .from(schema.userRoles)
+        .where(and(eq(schema.userRoles.userId, userId), eq(schema.userRoles.role, "ADMIN")))
+        .limit(1),
+    ]);
+
+    const rawMin = settingRows[0]?.value;
+    const requiredMinutes =
+      typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
+        ? rawMin
+        : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
+    const watchedMinutes = userRows[0]?.watchTimeMinutes ?? 0;
+    const isAdminUser = Boolean(adminRoleRows[0]);
+
+    return {
+      watchedMinutes,
+      requiredMinutes,
+      isUnlocked: isAdminUser || requiredMinutes <= 0 || watchedMinutes >= requiredMinutes,
+    };
+  }
+
   async listPendingVouchers(userId: string): Promise<PackVoucherDto[]> {
     const db = getDb();
     const now = new Date();
@@ -798,6 +841,42 @@ export class DrizzlePacksRepository {
       }
 
       // 3. Load and validate pack
+      if (mode !== "VOUCHER") {
+        const [watchSettingRows, userWatchRows, adminRoleRows] = await Promise.all([
+          tx
+            .select({ value: schema.systemSettings.value })
+            .from(schema.systemSettings)
+            .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
+            .limit(1),
+          tx
+            .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
+            .from(schema.users)
+            .where(eq(schema.users.id, params.userId))
+            .limit(1),
+          tx
+            .select({ role: schema.userRoles.role })
+            .from(schema.userRoles)
+            .where(
+              and(eq(schema.userRoles.userId, params.userId), eq(schema.userRoles.role, "ADMIN")),
+            )
+            .limit(1),
+        ]);
+
+        const rawMin = watchSettingRows[0]?.value;
+        const requiredMinutes =
+          typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
+            ? rawMin
+            : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
+        const watchedMinutes = userWatchRows[0]?.watchTimeMinutes ?? 0;
+        const isAdminUser = Boolean(adminRoleRows[0]);
+
+        if (!isAdminUser && requiredMinutes > 0 && watchedMinutes < requiredMinutes) {
+          throw new ForbiddenError(
+            `Necesitas ver al menos ${requiredMinutes} minutos el directo de @gutaardo16_ en Twitch para poder abrir packs (llevas ${watchedMinutes}/${requiredMinutes} min).`,
+          );
+        }
+      }
+
       const packRows = await tx
         .select()
         .from(schema.packs)
