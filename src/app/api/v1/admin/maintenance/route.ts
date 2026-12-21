@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getDb, schema } from "@/lib/db/client";
 import { apiError, apiOk } from "@/lib/http/response";
 import {
+  DEFAULT_CLOSE_AT_TIME,
+  getMadridDateAndCloseTimestamp,
   invalidateMaintenanceCache,
   MAINTENANCE_SETTING_KEY,
 } from "@/lib/site-config/maintenance";
@@ -12,6 +14,12 @@ import { recordAuditLog } from "@/modules/admin/infrastructure/audit.repository"
 const maintenanceSchema = z.object({
   enabled: z.boolean(),
   onlyWhenLive: z.boolean().optional(),
+  closeTimerEnabled: z.boolean().optional(),
+  closeAtTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora inválido (HH:MM).")
+    .optional(),
+  reopenToday: z.boolean().optional(),
   message: z
     .string()
     .trim()
@@ -25,9 +33,15 @@ export async function POST(request: NextRequest) {
     const { audit, requestId } = await authorizeAdminMutation(request);
     const body = maintenanceSchema.parse(await request.json());
 
+    const closeAtTime = body.closeAtTime ?? DEFAULT_CLOSE_AT_TIME;
+    const { madridDate } = getMadridDateAndCloseTimestamp(closeAtTime);
+
     const payload = {
       enabled: body.enabled,
       onlyWhenLive: body.onlyWhenLive ?? false,
+      closeTimerEnabled: body.closeTimerEnabled ?? true,
+      closeAtTime,
+      reopenedDate: body.reopenToday ? madridDate : null,
       message:
         body.message ??
         "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",

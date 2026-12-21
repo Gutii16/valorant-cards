@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ExternalLink, ShieldAlert, Tv, Wrench } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Clock, ExternalLink, ShieldAlert, Tv, Wrench } from "lucide-react";
 import { CookieConsentManager } from "@/components/legal/cookie-consent";
 import { Button } from "@/components/ui/button";
 import type { MaintenanceModeConfig } from "@/lib/site-config/maintenance";
@@ -23,6 +23,7 @@ export function LayoutShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const isOverlay = pathname === "/overlay" || pathname.startsWith("/overlay/");
   const isExemptFromMaintenance =
     isOverlay ||
@@ -30,6 +31,42 @@ export function LayoutShell({
     pathname.startsWith("/login/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/");
+
+  const [countdownSec, setCountdownSec] = React.useState<number | null>(() => {
+    if (!maintenance?.closesAtIso) return null;
+    const target = Date.parse(maintenance.closesAtIso);
+    if (Number.isNaN(target)) return null;
+    return Math.max(0, Math.ceil((target - Date.now()) / 1000));
+  });
+
+  React.useEffect(() => {
+    if (!maintenance?.closesAtIso) {
+      setCountdownSec(null);
+      return;
+    }
+    const target = Date.parse(maintenance.closesAtIso);
+    if (Number.isNaN(target)) return;
+
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+      setCountdownSec(rem);
+      if (rem === 0) {
+        router.refresh();
+      }
+    };
+
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [maintenance?.closesAtIso, router]);
+
+  const formattedCountdown = React.useMemo(() => {
+    if (countdownSec === null) return null;
+    const h = Math.floor(countdownSec / 3600);
+    const m = Math.floor((countdownSec % 3600) / 60);
+    const s = countdownSec % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }, [countdownSec]);
 
   React.useEffect(() => {
     if (!isOverlay) return;
@@ -53,6 +90,7 @@ export function LayoutShell({
 
   if (maintenance?.enabled && !isAdminUser && !isExemptFromMaintenance) {
     const isStreamOffline = maintenance.reason === "STREAM_OFFLINE";
+    const isScheduledClose = maintenance.reason === "SCHEDULED_CLOSE";
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-obsidian px-6 py-16 text-center">
         <div className="mx-auto flex max-w-lg flex-col items-center gap-5 rounded-2xl border border-crimson-500/40 bg-graphite-900/90 p-8 shadow-[0_0_50px_rgba(255,46,76,0.18)]">
@@ -60,17 +98,29 @@ export function LayoutShell({
             className={`tactical-clip flex h-16 w-16 items-center justify-center border ${
               isStreamOffline
                 ? "border-purple-400/50 bg-purple-500/15 text-purple-300"
-                : "border-crimson-500/50 bg-crimson-500/15 text-crimson-300"
+                : isScheduledClose
+                  ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                  : "border-crimson-500/50 bg-crimson-500/15 text-crimson-300"
             }`}
           >
-            {isStreamOffline ? <Tv className="h-8 w-8" /> : <Wrench className="h-8 w-8" />}
+            {isStreamOffline ? (
+              <Tv className="h-8 w-8" />
+            ) : isScheduledClose ? (
+              <Clock className="h-8 w-8" />
+            ) : (
+              <Wrench className="h-8 w-8" />
+            )}
           </div>
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-crimson-400">
               VALORANT COLLECTION | GUTACREW · BETA
             </p>
             <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
-              {isStreamOffline ? "Disponible Solo en Directo" : "Mantenimiento en Curso"}
+              {isStreamOffline
+                ? "Disponible Solo en Directo"
+                : isScheduledClose
+                  ? `Cierre de Sesión (${maintenance.closeAtTime})`
+                  : "Mantenimiento en Curso"}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               {maintenance.message}
@@ -111,11 +161,27 @@ export function LayoutShell({
           <span className="inline-flex items-center gap-2">
             <ShieldAlert className="h-3.5 w-3.5 text-crimson-300" />
             {maintenance.reason === "STREAM_OFFLINE"
-              ? "CANAL OFFLINE — La web está en mantenimiento automático hasta que @gutaardo16_ esté en directo. Tú navegas como ADMIN."
-              : "MODO MANTENIMIENTO ACTIVO — Los visitantes ven la pantalla de mantenimiento. Tú navegas como ADMIN."}{" "}
+              ? "CANAL OFFLINE — La web está cerrada automáticamente hasta que @gutaardo16_ esté en directo. Tú navegas como ADMIN."
+              : maintenance.reason === "SCHEDULED_CLOSE"
+                ? `CIERRE PROGRAMADO (${maintenance.closeAtTime}) — La web se ha cerrado automáticamente. Tú navegas como ADMIN.`
+                : "MODO MANTENIMIENTO ACTIVO — Los visitantes ven la pantalla de mantenimiento. Tú navegas como ADMIN."}{" "}
             <Link href="/admin" className="underline hover:text-white">
-              Configurar en /admin
+              Reabrir en /admin
             </Link>
+          </span>
+        </div>
+      ) : null}
+      {!maintenance?.enabled && formattedCountdown ? (
+        <div className="border-b border-amber-400/40 bg-gradient-to-r from-crimson-950/90 via-amber-950/75 to-crimson-950/90 px-4 py-1.5 text-center text-xs font-semibold text-amber-100">
+          <span className="inline-flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded bg-crimson-500/30 px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-crimson-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crimson-400" />
+              EN DIRECTO
+            </span>
+            <span>
+              La web cierra hoy a las <strong>{maintenance?.closeAtTime}</strong> — Quedan{" "}
+              <strong className="font-mono text-amber-300">{formattedCountdown}</strong>
+            </span>
           </span>
         </div>
       ) : null}

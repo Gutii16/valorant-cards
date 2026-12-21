@@ -3,6 +3,8 @@ import { getDb, schema } from "@/lib/db/client";
 import { isTwitchChannelLive } from "@/modules/twitch/application/watch-time.service";
 
 export const MAINTENANCE_SETTING_KEY = "maintenance_mode";
+export const MADRID_TIMEZONE = "Europe/Madrid";
+export const DEFAULT_CLOSE_AT_TIME = "23:59";
 
 export const DEFAULT_TWITCH_CHANNEL = (
   process.env.TWITCH_CHANNEL?.trim() || "gutaardo16_"
@@ -17,13 +19,19 @@ export const STREAM_OFFLINE_MESSAGE =
 export interface MaintenanceModeConfig {
   enabled: boolean;
   onlyWhenLive: boolean;
-  reason: "MANUAL" | "STREAM_OFFLINE" | null;
+  closeTimerEnabled: boolean;
+  closeAtTime: string;
+  closesAtIso: string | null;
+  reason: "MANUAL" | "STREAM_OFFLINE" | "SCHEDULED_CLOSE" | null;
   message: string;
 }
 
 const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
   enabled: false,
   onlyWhenLive: false,
+  closeTimerEnabled: true,
+  closeAtTime: DEFAULT_CLOSE_AT_TIME,
+  closesAtIso: null,
   reason: null,
   message:
     "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
@@ -35,6 +43,53 @@ export function invalidateMaintenanceCache() {
   cachedMaintenance = null;
 }
 
+/**
+ * Returns today's date string ("YYYY-MM-DD") and current minutes since midnight in Europe/Madrid,
+ * plus the exact UTC timestamp (ms) corresponding to `closeAtTime` ("HH:MM") today in Europe/Madrid.
+ */
+export function getMadridDateAndCloseTimestamp(
+  closeAtTime: string,
+  now: Date = new Date(),
+): {
+  madridDate: string;
+  closeTimestampMs: number;
+  nowMs: number;
+} {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(closeAtTime.trim());
+  const targetHour = match ? Number.parseInt(match[1]!, 10) : 23;
+  const targetMinute = match ? Number.parseInt(match[2]!, 10) : 59;
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: MADRID_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const year = getPart("year");
+  const month = getPart("month");
+  const day = getPart("day");
+  const curHour = Number.parseInt(getPart("hour"), 10) % 24;
+  const curMin = Number.parseInt(getPart("minute"), 10);
+  const curSec = Number.parseInt(getPart("second"), 10);
+
+  const curSecondsOfDay = curHour * 3600 + curMin * 60 + curSec;
+  const targetSecondsOfDay = targetHour * 3600 + targetMinute * 60;
+  const deltaSeconds = targetSecondsOfDay - curSecondsOfDay;
+
+  const nowMs = now.getTime();
+  return {
+    madridDate: `${year}-${month}-${day}`,
+    closeTimestampMs: nowMs + deltaSeconds * 1000,
+    nowMs,
+  };
+}
+
 export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig> {
   const now = Date.now();
   if (cachedMaintenance && cachedMaintenance.expiresAt > now) {
@@ -43,6 +98,9 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
 
   let manualEnabled = false;
   let onlyWhenLive = false;
+  let closeTimerEnabled = true;
+  let closeAtTime = DEFAULT_CLOSE_AT_TIME;
+  let reopenedDate: string | null = null;
   let manualMessage = DEFAULT_MAINTENANCE.message;
 
   try {
@@ -54,11 +112,25 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
       .limit(1);
 
     const raw = rows[0]?.value as
-      | { enabled?: unknown; onlyWhenLive?: unknown; message?: unknown }
+      | {
+          enabled?: unknown;
+          onlyWhenLive?: unknown;
+          closeTimerEnabled?: unknown;
+          closeAtTime?: unknown;
+          reopenedDate?: unknown;
+          message?: unknown;
+        }
       | undefined;
 
     manualEnabled = raw?.enabled === true;
-    onlyWhenLive = raw?.onlyWhenLive === true; // default: false (100% manual UP/DOWN control from /admin)
+    onlyWhenLive = raw?.onlyWhenLive === true;
+    closeTimerEnabled = raw?.closeTimerEnabled !== false;
+    if (typeof raw?.closeAtTime === "string" && /^([01]\d|2[0-3]):([0-5]\d)$/.test(raw.closeAtTime)) {
+      closeAtTime = raw.closeAtTime;
+    }
+    if (typeof raw?.reopenedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.reopenedDate)) {
+      reopenedDate = raw.reopenedDate;
+    }
     if (typeof raw?.message === "string" && raw.message.trim().length > 0) {
       manualMessage = raw.message.trim().slice(0, 300);
     }
@@ -70,6 +142,9 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
     const parsed: MaintenanceModeConfig = {
       enabled: true,
       onlyWhenLive,
+      closeTimerEnabled,
+      closeAtTime,
+      closesAtIso: null,
       reason: "MANUAL",
       message: manualMessage,
     };
@@ -77,16 +152,53 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
     return parsed;
   }
 
-  if (onlyWhenLive) {
-    const isLive = await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL);
-    if (!isLive) {
+  const needsLiveCheck = onlyWhenLive || closeTimerEnabled;
+  const isLive = needsLiveCheck ? await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL) : false;
+
+  if (onlyWhenLive && !isLive) {
+    const parsed: MaintenanceModeConfig = {
+      enabled: true,
+      onlyWhenLive: true,
+      closeTimerEnabled,
+      closeAtTime,
+      closesAtIso: null,
+      reason: "STREAM_OFFLINE",
+      message: STREAM_OFFLINE_MESSAGE,
+    };
+    cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
+    return parsed;
+  }
+
+  // Scheduled closing timer (ONLY active while the Twitch channel is LIVE)
+  if (closeTimerEnabled && isLive) {
+    const { madridDate, closeTimestampMs, nowMs } = getMadridDateAndCloseTimestamp(closeAtTime);
+    const wasReopenedToday = reopenedDate === madridDate;
+
+    if (!wasReopenedToday) {
+      if (nowMs >= closeTimestampMs) {
+        const parsed: MaintenanceModeConfig = {
+          enabled: true,
+          onlyWhenLive,
+          closeTimerEnabled: true,
+          closeAtTime,
+          closesAtIso: null,
+          reason: "SCHEDULED_CLOSE",
+          message: `La sesión de hoy ha cerrado a las ${closeAtTime} (hora de España). ¡Gracias por pasarte por el directo de @gutaardo16_, nos vemos en el próximo!`,
+        };
+        cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
+        return parsed;
+      }
+
       const parsed: MaintenanceModeConfig = {
-        enabled: true,
-        onlyWhenLive: true,
-        reason: "STREAM_OFFLINE",
-        message: STREAM_OFFLINE_MESSAGE,
+        enabled: false,
+        onlyWhenLive,
+        closeTimerEnabled: true,
+        closeAtTime,
+        closesAtIso: new Date(closeTimestampMs).toISOString(),
+        reason: null,
+        message: manualMessage,
       };
-      cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
+      cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
       return parsed;
     }
   }
@@ -94,6 +206,9 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
   const parsed: MaintenanceModeConfig = {
     enabled: false,
     onlyWhenLive,
+    closeTimerEnabled,
+    closeAtTime,
+    closesAtIso: null,
     reason: null,
     message: manualMessage,
   };

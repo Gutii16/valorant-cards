@@ -244,13 +244,25 @@ export function AdminConsoleClient({
   }
 
   const maintenanceSetting = snapshot.settings.find((s) => s.key === "maintenance_mode")?.value as
-    | { enabled?: boolean; onlyWhenLive?: boolean; message?: string }
+    | {
+        enabled?: boolean;
+        onlyWhenLive?: boolean;
+        closeTimerEnabled?: boolean;
+        closeAtTime?: string;
+        message?: string;
+      }
     | undefined;
   const [maintenanceEnabled, setMaintenanceEnabled] = React.useState(
     maintenanceSetting?.enabled === true,
   );
   const [onlyWhenLive, setOnlyWhenLive] = React.useState(
     maintenanceSetting?.onlyWhenLive === true,
+  );
+  const [closeTimerEnabled, setCloseTimerEnabled] = React.useState(
+    maintenanceSetting?.closeTimerEnabled !== false,
+  );
+  const [closeAtTime, setCloseAtTime] = React.useState(
+    maintenanceSetting?.closeAtTime || "23:59",
   );
   const [maintenanceMsg] = React.useState(
     maintenanceSetting?.message ||
@@ -310,7 +322,7 @@ export function AdminConsoleClient({
             Centro de Comando — {adminName}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             type="button"
             size="md"
@@ -326,19 +338,61 @@ export function AdminConsoleClient({
                   body: JSON.stringify({
                     enabled: nextEnabled,
                     onlyWhenLive,
+                    closeTimerEnabled,
+                    closeAtTime,
+                    reopenToday: !nextEnabled,
                     message: maintenanceMsg,
                   }),
                 },
                 nextEnabled
                   ? "Web puesta en DOWN (Mantenimiento). Solo tú como ADMIN puedes entrar."
-                  : "Web puesta en UP (Abierta). Todos los usuarios pueden entrar.",
+                  : "Web puesta en UP (Reabierta). Todos los usuarios pueden entrar.",
               );
               if (ok) setMaintenanceEnabled(nextEnabled);
             }}
           >
             <Wrench className="h-4 w-4" />
-            {maintenanceEnabled ? "Web: DOWN (Poner UP)" : "Web: UP (Poner DOWN)"}
+            {maintenanceEnabled ? "Web: DOWN (Reabrir UP)" : "Web: UP (Poner DOWN)"}
           </Button>
+          <div className="flex items-center gap-1.5 rounded-md border border-white/15 bg-obsidian/80 px-2 py-1">
+            <input
+              type="time"
+              aria-label="Hora de cierre en directo"
+              value={closeAtTime}
+              onChange={(e) => setCloseAtTime(e.target.value || "23:59")}
+              className="bg-transparent font-mono text-xs text-white focus:outline-none"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant={closeTimerEnabled ? "secondary" : "ghost"}
+              disabled={busy}
+              onClick={async () => {
+                const nextTimer = !closeTimerEnabled;
+                const ok = await runAdminRequest(
+                  "/api/v1/admin/maintenance",
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      enabled: maintenanceEnabled,
+                      onlyWhenLive,
+                      closeTimerEnabled: nextTimer,
+                      closeAtTime,
+                      reopenToday: false,
+                      message: maintenanceMsg,
+                    }),
+                  },
+                  nextTimer
+                    ? `Temporizador en directo ACTIVADO: la web cerrará automáticamente a las ${closeAtTime}.`
+                    : "Temporizador de cierre automático DESACTIVADO.",
+                );
+                if (ok) setCloseTimerEnabled(nextTimer);
+              }}
+            >
+              {closeTimerEnabled ? `Cierre ${closeAtTime}: ON` : "Cierre Auto: OFF"}
+            </Button>
+          </div>
           <Button
             type="button"
             size="md"
@@ -354,6 +408,8 @@ export function AdminConsoleClient({
                   body: JSON.stringify({
                     enabled: maintenanceEnabled,
                     onlyWhenLive: nextOnlyWhenLive,
+                    closeTimerEnabled,
+                    closeAtTime,
                     message: maintenanceMsg,
                   }),
                 },
@@ -366,9 +422,6 @@ export function AdminConsoleClient({
           >
             {onlyWhenLive ? "Solo en Directo: ON" : "Solo en Directo: OFF"}
           </Button>
-          <span className="font-mono text-xs text-slate-400">
-            Mutaciones en audit_logs
-          </span>
         </div>
       </div>
 
