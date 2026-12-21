@@ -2,12 +2,18 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Sparkles } from "lucide-react";
-import type { ObsOverlayPullEvent } from "@/app/api/v1/overlay/events/route";
+import { Crown, Gift, Sparkles } from "lucide-react";
+import type {
+  ObsOverlayEvent,
+  ObsOverlayPullEvent,
+  ObsOverlayRewardEvent,
+} from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
+import { playLegendaryRewardSound } from "@/lib/audio/legendary-sound";
 import { cn } from "@/lib/utils";
 
 const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
+  kind: "card_pull",
   id: "test-legendary",
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
@@ -29,6 +35,7 @@ const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
 };
 
 const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
+  kind: "card_pull",
   id: "test-epic",
   openedAt: new Date().toISOString(),
   collectorDisplayName: "GutaViewer",
@@ -49,29 +56,74 @@ const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
   },
 };
 
-function playRevealChime(isLegendary: boolean) {
+const TEST_REWARD_EVENT: ObsOverlayRewardEvent = {
+  kind: "twitch_reward",
+  id: "test-reward",
+  createdAt: new Date().toISOString(),
+  collectorDisplayName: "GutaSupporter",
+  collectorUsername: "gutasupporter",
+  source: "TWITCH_SUB",
+  packsCount: 2,
+  label: "Recompensa 5+ Subs Regaladas (GutaCrew, Legendario o Supremo)",
+  isElite: true,
+};
+
+let sharedOverlayAudioCtx: AudioContext | null = null;
+
+function getOverlayAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedOverlayAudioCtx || sharedOverlayAudioCtx.state === "closed") {
+    sharedOverlayAudioCtx = new AudioCtx();
+  }
+  return sharedOverlayAudioCtx;
+}
+
+function playOverlayChime(kind: "epic" | "reward") {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = isLegendary ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
-    const now = ctx.currentTime;
+    const ctx = getOverlayAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+
+    const notes =
+      kind === "reward"
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+        : [440, 554.37, 659.25, 880];
+    const now = ctx.currentTime + 0.02;
+
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = isLegendary ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(freq, now + i * 0.08);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.08 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.45);
+      osc.type = kind === "reward" ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.085);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.085);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.085 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 0.55);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + i * 0.08);
-      osc.stop(now + i * 0.08 + 0.5);
+      osc.start(now + i * 0.085);
+      osc.stop(now + i * 0.085 + 0.6);
     });
   } catch {
     // Autoplay audio may be blocked outside OBS CEF — fail silently
   }
+}
+
+function playAlertSound(event: ObsOverlayEvent) {
+  if (event.kind === "card_pull") {
+    if (event.card.rarityCode === "LEGENDARY") {
+      playLegendaryRewardSound();
+    } else {
+      playOverlayChime("epic");
+    }
+    return;
+  }
+  playOverlayChime("reward");
 }
 
 export function ObsOverlayClient({
@@ -81,55 +133,69 @@ export function ObsOverlayClient({
 }: {
   token: string;
   muted: boolean;
-  testMode: "legendary" | "epic" | null;
+  testMode: "legendary" | "epic" | "reward" | null;
 }) {
-  const [queue, setQueue] = React.useState<ObsOverlayPullEvent[]>(() =>
+  const [queue, setQueue] = React.useState<ObsOverlayEvent[]>(() =>
     testMode === "legendary"
       ? [TEST_LEGENDARY_EVENT]
       : testMode === "epic"
         ? [TEST_EPIC_EVENT]
-        : [],
+        : testMode === "reward"
+          ? [TEST_REWARD_EVENT]
+          : [],
   );
-  const [active, setActive] = React.useState<ObsOverlayPullEvent | null>(null);
+  const [active, setActive] = React.useState<ObsOverlayEvent | null>(null);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
-  const cursorRef = React.useRef<string>(new Date().toISOString());
+  const initializedRef = React.useRef(false);
 
-  // Poll /api/v1/overlay/events every 2.5 seconds
+  // Poll /api/v1/overlay/events every 2.5 seconds using server lookback + client ID deduplication
   React.useEffect(() => {
     if (!token) return;
     let cancelled = false;
 
     async function poll() {
       try {
-        const url = `/api/v1/overlay/events?token=${encodeURIComponent(token)}&since=${encodeURIComponent(cursorRef.current)}`;
+        const url = `/api/v1/overlay/events?token=${encodeURIComponent(token)}`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok || cancelled) return;
 
         const json = (await res.json()) as {
-          data?: { serverTime: string; events: ObsOverlayPullEvent[] };
+          data?: { serverTime: string; events: ObsOverlayEvent[] };
         };
         if (!json.data || cancelled) return;
 
-        if (json.data.events.length > 0) {
-          const fresh: ObsOverlayPullEvent[] = [];
+        // First poll seeds seenIds without replaying old events from before OBS opened
+        if (!initializedRef.current) {
+          initializedRef.current = true;
           for (const ev of json.data.events) {
-            if (!seenIdsRef.current.has(ev.id)) {
-              seenIdsRef.current.add(ev.id);
-              fresh.push(ev);
-              cursorRef.current = ev.openedAt;
-            }
+            seenIdsRef.current.add(ev.id);
           }
-          if (fresh.length > 0) {
-            setQueue((prev) => [...prev, ...fresh]);
+          return;
+        }
+
+        const fresh: ObsOverlayEvent[] = [];
+        for (const ev of json.data.events) {
+          if (!seenIdsRef.current.has(ev.id)) {
+            seenIdsRef.current.add(ev.id);
+            fresh.push(ev);
           }
-        } else {
-          cursorRef.current = json.data.serverTime;
+        }
+        // Keep seenIds bounded in long streams
+        if (seenIdsRef.current.size > 500) {
+          const recent = Array.from(seenIdsRef.current).slice(-250);
+          seenIdsRef.current = new Set(recent);
+        }
+
+        if (fresh.length > 0) {
+          setQueue((prev) => [...prev, ...fresh]);
         }
       } catch {
         // Ignore transient network hiccups in OBS
       }
     }
 
+    // Immediate seed poll on mount so live events right after OBS loads are caught
+    void poll();
     const timer = window.setInterval(() => {
       void poll();
     }, 2500);
@@ -148,7 +214,7 @@ export function ObsOverlayClient({
       setActive(nextItem);
       setQueue((prev) => prev.slice(1));
       if (!muted) {
-        playRevealChime(nextItem.card.rarityCode === "LEGENDARY");
+        playAlertSound(nextItem);
       }
     }, 80);
 
@@ -163,12 +229,12 @@ export function ObsOverlayClient({
     return () => window.clearTimeout(hideTimer);
   }, [active]);
 
-  const isLegendary = active?.card.rarityCode === "LEGENDARY";
+  const isLegendary = active?.kind === "card_pull" && active.card.rarityCode === "LEGENDARY";
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-8">
       <AnimatePresence>
-        {active ? (
+        {active && active.kind === "card_pull" ? (
           <motion.div
             key={active.id}
             initial={{ opacity: 0, y: 40, scale: 0.82 }}
@@ -241,9 +307,54 @@ export function ObsOverlayClient({
                 {active.card.name}
               </h2>
               <p className="mt-2 font-mono text-[11px] text-slate-400">
-                valorantcards.com · @gutaardo16_
+                gutacrew.valorantcards.com · @gutaardo16_
               </p>
             </div>
+          </motion.div>
+        ) : active && active.kind === "twitch_reward" ? (
+          <motion.div
+            key={active.id}
+            initial={{ opacity: 0, y: 40, scale: 0.82 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -30, scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 260, damping: 22 }}
+            className={cn(
+              "relative flex w-[480px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-7 text-center backdrop-blur-xl",
+              active.isElite
+                ? "border-amber-400 shadow-[0_0_90px_rgba(251,191,36,0.5)]"
+                : "border-purple-400 shadow-[0_0_70px_rgba(168,85,247,0.5)]",
+            )}
+          >
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-full border px-4 py-1 text-xs font-black uppercase tracking-[0.22em]",
+                active.isElite
+                  ? "border-amber-400/70 bg-amber-500/20 text-amber-200"
+                  : "border-purple-400/70 bg-purple-500/20 text-purple-200",
+              )}
+            >
+              <Gift className="h-4 w-4" />
+              {active.isElite ? "¡PACKS ÉLITE DESBLOQUEADOS!" : "¡PACK GRATIS DE SUSCRIPCIÓN!"}
+            </div>
+
+            <p className="font-display text-xl font-black uppercase tracking-wider text-white">
+              ¡Enhorabuena <span className="text-crimson-400">@{active.collectorDisplayName}</span>!
+            </p>
+
+            <div className="rounded-xl border border-white/15 bg-graphite-900/90 px-5 py-4">
+              <p className="font-display text-3xl font-black text-amber-300">
+                +{active.packsCount} {active.packsCount === 1 ? "PACK GRATIS" : "PACKS GRATIS"}
+              </p>
+              <p className="mt-1.5 text-xs font-semibold text-slate-300">
+                {active.isElite
+                  ? "A elegir: GutaCrew · Legendario · Supremo"
+                  : "A elegir: Básico · Premium · Especial"}
+              </p>
+            </div>
+
+            <p className="font-mono text-xs text-slate-300">
+              Canjéalos ya → <span className="text-crimson-300">gutacrew.valorantcards.com</span>
+            </p>
           </motion.div>
         ) : null}
       </AnimatePresence>

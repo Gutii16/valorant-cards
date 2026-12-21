@@ -179,7 +179,7 @@ export function AdminConsoleClient({
   }, [snapshot.settings]);
 
   const obsOverlayUrl = obsOverlayToken
-    ? `https://valorantcards.com/overlay?token=${obsOverlayToken}`
+    ? `https://gutacrew.valorantcards.com/overlay?token=${obsOverlayToken}`
     : "";
 
   const initialDiscordWebhook = React.useMemo(() => {

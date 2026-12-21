@@ -6,6 +6,7 @@ import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { timingSafeEqualStrings } from "@/lib/security/crypto";
 
 export interface ObsOverlayPullEvent {
+  kind: "card_pull";
   id: string;
   openedAt: string;
   collectorDisplayName: string;
@@ -25,6 +26,20 @@ export interface ObsOverlayPullEvent {
   };
 }
 
+export interface ObsOverlayRewardEvent {
+  kind: "twitch_reward";
+  id: string;
+  createdAt: string;
+  collectorDisplayName: string;
+  collectorUsername: string;
+  source: "TWITCH_SUB" | "TWITCH_BITS";
+  packsCount: number;
+  label: string;
+  isElite: boolean;
+}
+
+export type ObsOverlayEvent = ObsOverlayPullEvent | ObsOverlayRewardEvent;
+
 export async function getConfiguredOverlayToken(): Promise<string> {
   const db = getDb();
   const rows = await db
@@ -39,7 +54,9 @@ export async function getConfiguredOverlayToken(): Promise<string> {
 
 /**
  * Lightweight polling endpoint for the OBS Browser Source (/overlay?token=...).
- * Returns newly opened EPIC & LEGENDARY pulls after `since` timestamp.
+ * Uses a generous 45-second server-clock lookback window (deduplicated client-side by event ID)
+ * so pack-opening transactions that take 5–10s to commit are NEVER missed by clock skew.
+ * Returns both EPIC/LEGENDARY card pulls AND Twitch Sub / 5-Subs / 500-Bits reward alerts.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -54,49 +71,73 @@ export async function GET(request: NextRequest) {
       throw new UnauthorizedError("Token de overlay OBS inválido.");
     }
 
-    const sinceRaw = request.nextUrl.searchParams.get("since");
-    const parsedSince = sinceRaw ? new Date(sinceRaw) : new Date(Date.now() - 10_000);
-    const safeSince = Number.isNaN(parsedSince.getTime())
-      ? new Date(Date.now() - 10_000)
-      : parsedSince;
+    // Always look back 45s on server clock; ObsOverlayClient deduplicates by event ID
+    const lookbackSince = new Date(Date.now() - 45_000);
 
     const db = getDb();
-    const rows = await db
-      .select({
-        itemId: schema.packOpeningItems.id,
-        openedAt: schema.packOpenings.openedAt,
-        source: schema.packOpenings.source,
-        wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
-        collectorDisplayName: schema.users.displayName,
-        collectorUsername: schema.users.username,
-        packName: schema.packs.name,
-        cardCode: schema.cards.code,
-        cardName: schema.cards.name,
-        frontImageUrl: schema.cards.frontImageUrl,
-        categoryCode: schema.cardCategories.code,
-        categoryName: schema.cardCategories.name,
-        rarityCode: schema.rarities.code,
-        rarityName: schema.rarities.name,
-        rarityColorHex: schema.rarities.colorHex,
-      })
-      .from(schema.packOpeningItems)
-      .innerJoin(schema.packOpenings, eq(schema.packOpeningItems.packOpeningId, schema.packOpenings.id))
-      .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
-      .innerJoin(schema.packs, eq(schema.packOpenings.packId, schema.packs.id))
-      .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
-      .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
-      .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
-      .where(
-        and(
-          gt(schema.packOpenings.openedAt, safeSince),
-          inArray(schema.rarities.code, ["EPIC", "LEGENDARY"]),
-        ),
-      )
-      .orderBy(asc(schema.packOpenings.openedAt))
-      .limit(10);
+    const [pullRows, voucherRows] = await Promise.all([
+      db
+        .select({
+          itemId: schema.packOpeningItems.id,
+          openedAt: schema.packOpenings.openedAt,
+          source: schema.packOpenings.source,
+          wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
+          collectorDisplayName: schema.users.displayName,
+          collectorUsername: schema.users.username,
+          packName: schema.packs.name,
+          cardCode: schema.cards.code,
+          cardName: schema.cards.name,
+          frontImageUrl: schema.cards.frontImageUrl,
+          categoryCode: schema.cardCategories.code,
+          categoryName: schema.cardCategories.name,
+          rarityCode: schema.rarities.code,
+          rarityName: schema.rarities.name,
+          rarityColorHex: schema.rarities.colorHex,
+        })
+        .from(schema.packOpeningItems)
+        .innerJoin(
+          schema.packOpenings,
+          eq(schema.packOpeningItems.packOpeningId, schema.packOpenings.id),
+        )
+        .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
+        .innerJoin(schema.packs, eq(schema.packOpenings.packId, schema.packs.id))
+        .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
+        .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
+        .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
+        .where(
+          and(
+            gt(schema.packOpenings.openedAt, lookbackSince),
+            inArray(schema.rarities.code, ["EPIC", "LEGENDARY"]),
+          ),
+        )
+        .orderBy(asc(schema.packOpenings.openedAt))
+        .limit(15),
+      db
+        .select({
+          id: schema.userPackVouchers.id,
+          createdAt: schema.userPackVouchers.createdAt,
+          source: schema.userPackVouchers.source,
+          label: schema.userPackVouchers.label,
+          idempotencyKey: schema.userPackVouchers.idempotencyKey,
+          allowedPackCodes: schema.userPackVouchers.allowedPackCodes,
+          collectorDisplayName: schema.users.displayName,
+          collectorUsername: schema.users.username,
+        })
+        .from(schema.userPackVouchers)
+        .innerJoin(schema.users, eq(schema.userPackVouchers.userId, schema.users.id))
+        .where(
+          and(
+            gt(schema.userPackVouchers.createdAt, lookbackSince),
+            inArray(schema.userPackVouchers.source, ["TWITCH_SUB", "TWITCH_BITS"]),
+          ),
+        )
+        .orderBy(asc(schema.userPackVouchers.createdAt))
+        .limit(40),
+    ]);
 
-    const events: ObsOverlayPullEvent[] = rows.map((r) => ({
-      id: r.itemId,
+    const pullEvents: ObsOverlayPullEvent[] = pullRows.map((r) => ({
+      kind: "card_pull",
+      id: `pull:${r.itemId}`,
       openedAt: r.openedAt.toISOString(),
       collectorDisplayName: r.collectorDisplayName,
       collectorUsername: r.collectorUsername,
@@ -115,12 +156,42 @@ export async function GET(request: NextRequest) {
       },
     }));
 
+    // Group vouchers belonging to the same Twitch event (e.g. ":1", ":2" suffix) into 1 OBS alert
+    const rewardGroups = new Map<string, ObsOverlayRewardEvent>();
+    for (const v of voucherRows) {
+      const baseKey = v.idempotencyKey.replace(/:\d+$/, "");
+      const existing = rewardGroups.get(baseKey);
+      if (existing) {
+        existing.packsCount += 1;
+      } else {
+        const isElite =
+          v.allowedPackCodes.includes("RADIANT_PACK") ||
+          v.allowedPackCodes.includes("LEGENDARY_PACK");
+        rewardGroups.set(baseKey, {
+          kind: "twitch_reward",
+          id: `reward:${baseKey}`,
+          createdAt: v.createdAt.toISOString(),
+          collectorDisplayName: v.collectorDisplayName,
+          collectorUsername: v.collectorUsername,
+          source: v.source === "TWITCH_BITS" ? "TWITCH_BITS" : "TWITCH_SUB",
+          packsCount: 1,
+          label: v.label,
+          isElite,
+        });
+      }
+    }
+
+    const events: ObsOverlayEvent[] = [...rewardGroups.values(), ...pullEvents];
+
     return apiOk(
       {
         serverTime: new Date().toISOString(),
         events,
       },
-      { requestId: getRequestId(request) },
+      {
+        requestId: getRequestId(request),
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      },
     );
   } catch (error) {
     return apiError(error, request);

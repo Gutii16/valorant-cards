@@ -27,7 +27,13 @@ export default async function OverlayPage({
   }
 
   const testMode =
-    sp.test === "legendary" ? "legendary" : sp.test === "epic" ? "epic" : null;
+    sp.test === "legendary"
+      ? "legendary"
+      : sp.test === "epic"
+        ? "epic"
+        : sp.test === "reward"
+          ? "reward"
+          : null;
 
   return (
     <ObsOverlayClient
