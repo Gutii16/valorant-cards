@@ -4,12 +4,13 @@ Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta 
 
 ## Qué gestiona automáticamente
 
-- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack legendario`): abre el sobre gratis cada 10 minutos (sincronizado con la web) o un sobre con GutoCredits y muestra las cartas con indicadores de rareza y progreso del álbum.
-- **`!album`** (y `!cartas`, `!saldo`): muestra cartas únicas, porcentaje de álbum, legendarias, saldo de GutoCredits y contador de Pity (`X/15`).
+- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack evento`, `!pack legendario`, `!pack supremo`): abre el pack gratis de **5 cartas cada 10 minutos** (sincronizado en tiempo real con la web) o un pack con GutoCredits y muestra las cartas con indicadores de rareza y progreso del álbum.
+- **`!album`** (y `!álbum`, `!cartas`, `!saldo`): muestra cartas únicas, porcentaje de álbum, legendarias, saldo de GutoCredits y contador de Pity (`X/15`).
 - **`!top`** (y `!ranking`): muestra el Top 5 de coleccionistas del canal.
-- **`!ayuda`** (y `!valorant`): explica rápidamente los comandos y recompensas del canal.
-- **Suscripciones / Resubs / Sub Gifts**: otorga automáticamente **2 sobres gratis a elegir** en `valorantcards.com/packs` y lo anuncia en el chat.
-- **500+ Bits (Cheer)**: otorga automáticamente **1 Sobre Protocolo Especial gratis** por cada 500 bits y lo anuncia en el chat.
+- **`!ayuda`** (y `!valorant`, `!comandos`, `!vc`): explica rápidamente los comandos y recompensas del canal.
+- **`!regalar @usuario <cantidad> [tipo]`** *(solo streamer y mods)*: regala packs directamente a un viewer.
+- **Suscripciones / Resubs**: otorga automáticamente **1 pack gratis a elegir** (Básico, Premium o Especial) en `gutacrew.valorantcards.com` y lo anuncia en el chat.
+- **Cada 5 Subs regaladas o cada 500 Bits**: otorga automáticamente **2 packs Élite a elegir** (GutaCrew, Legendario o Supremo — escalable con la cantidad) y lo anuncia en el chat.
 
 ## Puesta en marcha en 3 minutos
 

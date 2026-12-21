@@ -404,10 +404,10 @@ export default async function HomePage() {
             },
             {
               step: "03",
-              title: "Recicla e Intercambia",
+              title: "Duplicadas, Monedas e Intercambios",
               icon: Recycle,
               accent: "border-amber-500/30 text-amber-300",
-              desc: "Convierte cartas duplicadas en GutoCredits para comprar packs mejores o negocia intercambios seguros con otros coleccionistas de GutaCrew.",
+              desc: "En los packs también pueden salir cartas duplicadas (no todas serán nuevas, para que completar el álbum sea un reto más largo). Vende tus repetidas por GutoCredits para comprar packs mejores o intercámbialas con la GutaCrew.",
             },
           ].map((item) => {
             const Icon = item.icon;

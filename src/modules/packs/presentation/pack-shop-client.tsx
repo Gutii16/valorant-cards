@@ -880,6 +880,13 @@ export function PackShopClient({
               <p className="mt-1 font-mono text-[10px] text-slate-500">
                 Aviso: cada apertura tarda aprox. menos de 10 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
               </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Nota: también pueden tocar <strong className="text-slate-200">cartas duplicadas</strong> (no todas serán nuevas, así el álbum dura más). Puedes{" "}
+                <Link href="/inventory" className="font-semibold text-amber-300 underline decoration-amber-400/50 hover:text-amber-200">
+                  vender tus repetidas por GutoCredits
+                </Link>{" "}
+                en tu inventario.
+              </p>
             </div>
           </div>
 

@@ -62,7 +62,7 @@ export function playLegendaryRewardSound(): void {
     compressor.release.setValueAtTime(0.22, now);
 
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.29, now);
+    master.gain.setValueAtTime(0.13, now);
     master.connect(compressor);
     compressor.connect(ctx.destination);
 
