@@ -11,6 +11,7 @@ import { recordAuditLog } from "@/modules/admin/infrastructure/audit.repository"
 
 const maintenanceSchema = z.object({
   enabled: z.boolean(),
+  onlyWhenLive: z.boolean().optional(),
   message: z
     .string()
     .trim()
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest) {
 
     const payload = {
       enabled: body.enabled,
+      onlyWhenLive: body.onlyWhenLive ?? true,
       message:
         body.message ??
         "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",

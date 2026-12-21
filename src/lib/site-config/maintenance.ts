@@ -1,15 +1,30 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
+import { isTwitchChannelLive } from "@/modules/twitch/application/watch-time.service";
 
 export const MAINTENANCE_SETTING_KEY = "maintenance_mode";
 
+export const DEFAULT_TWITCH_CHANNEL = (
+  process.env.TWITCH_CHANNEL?.trim() || "gutaardo16_"
+)
+  .toLowerCase()
+  .replace(/^#/, "")
+  .replace(/^@/, "");
+
+export const STREAM_OFFLINE_MESSAGE =
+  "La web solo está disponible mientras @gutaardo16_ está en directo en Twitch. ¡Pásate por el stream para abrir tus packs y completar tu álbum!";
+
 export interface MaintenanceModeConfig {
   enabled: boolean;
+  onlyWhenLive: boolean;
+  reason: "MANUAL" | "STREAM_OFFLINE" | null;
   message: string;
 }
 
 const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
   enabled: false,
+  onlyWhenLive: true,
+  reason: null,
   message:
     "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
 };
@@ -26,6 +41,10 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
     return cachedMaintenance.value;
   }
 
+  let manualEnabled = false;
+  let onlyWhenLive = true;
+  let manualMessage = DEFAULT_MAINTENANCE.message;
+
   try {
     const db = getDb();
     const rows = await db
@@ -34,18 +53,50 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
       .where(eq(schema.systemSettings.key, MAINTENANCE_SETTING_KEY))
       .limit(1);
 
-    const raw = rows[0]?.value as { enabled?: unknown; message?: unknown } | undefined;
-    const parsed: MaintenanceModeConfig = {
-      enabled: raw?.enabled === true,
-      message:
-        typeof raw?.message === "string" && raw.message.trim().length > 0
-          ? raw.message.trim().slice(0, 300)
-          : DEFAULT_MAINTENANCE.message,
-    };
+    const raw = rows[0]?.value as
+      | { enabled?: unknown; onlyWhenLive?: unknown; message?: unknown }
+      | undefined;
 
+    manualEnabled = raw?.enabled === true;
+    onlyWhenLive = raw?.onlyWhenLive !== false; // default: true (auto-maintenance when offline)
+    if (typeof raw?.message === "string" && raw.message.trim().length > 0) {
+      manualMessage = raw.message.trim().slice(0, 300);
+    }
+  } catch {
+    // Fall back to defaults if DB is unreachable
+  }
+
+  if (manualEnabled) {
+    const parsed: MaintenanceModeConfig = {
+      enabled: true,
+      onlyWhenLive,
+      reason: "MANUAL",
+      message: manualMessage,
+    };
     cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
     return parsed;
-  } catch {
-    return DEFAULT_MAINTENANCE;
   }
+
+  if (onlyWhenLive) {
+    const isLive = await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL);
+    if (!isLive) {
+      const parsed: MaintenanceModeConfig = {
+        enabled: true,
+        onlyWhenLive: true,
+        reason: "STREAM_OFFLINE",
+        message: STREAM_OFFLINE_MESSAGE,
+      };
+      cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
+      return parsed;
+    }
+  }
+
+  const parsed: MaintenanceModeConfig = {
+    enabled: false,
+    onlyWhenLive,
+    reason: null,
+    message: manualMessage,
+  };
+  cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
+  return parsed;
 }

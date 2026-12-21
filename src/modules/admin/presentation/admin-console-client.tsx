@@ -244,10 +244,13 @@ export function AdminConsoleClient({
   }
 
   const maintenanceSetting = snapshot.settings.find((s) => s.key === "maintenance_mode")?.value as
-    | { enabled?: boolean; message?: string }
+    | { enabled?: boolean; onlyWhenLive?: boolean; message?: string }
     | undefined;
   const [maintenanceEnabled, setMaintenanceEnabled] = React.useState(
     maintenanceSetting?.enabled === true,
+  );
+  const [onlyWhenLive, setOnlyWhenLive] = React.useState(
+    maintenanceSetting?.onlyWhenLive !== false,
   );
   const [maintenanceMsg] = React.useState(
     maintenanceSetting?.message ||
@@ -311,6 +314,33 @@ export function AdminConsoleClient({
           <Button
             type="button"
             size="md"
+            variant={onlyWhenLive ? "primary" : "outline"}
+            disabled={busy}
+            onClick={async () => {
+              const nextOnlyWhenLive = !onlyWhenLive;
+              const ok = await runAdminRequest(
+                "/api/v1/admin/maintenance",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    enabled: maintenanceEnabled,
+                    onlyWhenLive: nextOnlyWhenLive,
+                    message: maintenanceMsg,
+                  }),
+                },
+                nextOnlyWhenLive
+                  ? "Modo SOLO EN DIRECTO ACTIVADO. La web se cierra automáticamente cuando el stream está offline."
+                  : "Modo SOLO EN DIRECTO DESACTIVADO. La web permanecerá abierta aunque el stream esté offline.",
+              );
+              if (ok) setOnlyWhenLive(nextOnlyWhenLive);
+            }}
+          >
+            {onlyWhenLive ? "Solo en Directo: ACTIVO" : "Solo en Directo: OFF"}
+          </Button>
+          <Button
+            type="button"
+            size="md"
             variant={maintenanceEnabled ? "destructive" : "outline"}
             disabled={busy}
             onClick={async () => {
@@ -322,12 +352,13 @@ export function AdminConsoleClient({
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     enabled: nextEnabled,
+                    onlyWhenLive,
                     message: maintenanceMsg,
                   }),
                 },
                 nextEnabled
-                  ? "Modo MANTENIMIENTO ACTIVADO. Los usuarios normales ven la pantalla de mantenimiento."
-                  : "Modo mantenimiento DESACTIVADO. La web vuelve a estar abierta al público.",
+                  ? "Modo MANTENIMIENTO MANUAL ACTIVADO. Los usuarios normales ven la pantalla de mantenimiento."
+                  : "Modo mantenimiento manual DESACTIVADO.",
               );
               if (ok) setMaintenanceEnabled(nextEnabled);
             }}
