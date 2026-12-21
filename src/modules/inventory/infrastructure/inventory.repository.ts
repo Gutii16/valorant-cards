@@ -217,25 +217,19 @@ export class DrizzleInventoryRepository {
         };
       }
 
-      // 3. Lock eligible inventory rows FOR UPDATE
-      const isDirectSell = params.input.mode === "sell_card";
+      // 3. Lock eligible duplicate inventory rows FOR UPDATE (strictly quantity > 1; never recycle last copy)
+      const isDirectSell = false;
       const whereClause =
-        params.input.mode === "single"
+        params.input.mode === "single" || params.input.mode === "sell_card"
           ? and(
               eq(schema.userInventory.userId, params.userId),
               eq(schema.userInventory.cardId, params.input.cardId),
               gt(schema.userInventory.quantity, 1),
             )
-          : params.input.mode === "sell_card"
-            ? and(
-                eq(schema.userInventory.userId, params.userId),
-                eq(schema.userInventory.cardId, params.input.cardId),
-                gt(schema.userInventory.quantity, 0),
-              )
-            : and(
-                eq(schema.userInventory.userId, params.userId),
-                gt(schema.userInventory.quantity, 1),
-              );
+          : and(
+              eq(schema.userInventory.userId, params.userId),
+              gt(schema.userInventory.quantity, 1),
+            );
 
       const invRows = await tx
         .select({

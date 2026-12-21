@@ -212,3 +212,60 @@ export function playLegendaryRewardSound(): void {
     // Gracefully ignore if browser blocks audio playback
   }
 }
+
+/**
+ * Plays a crisp, bright chime at moderate volume whenever a user reveals an EPIC card.
+ * Respects the same mute preference as the Legendary fanfare.
+ */
+export function playEpicRewardSound(): void {
+  if (isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+
+    const now = ctx.currentTime + 0.01;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.11, now);
+    master.connect(ctx.destination);
+
+    // Rising purple-tier shimmer arpeggio: A4 -> C#5 -> E5 -> A5
+    const notes: Array<{ freq: number; offset: number; dur: number }> = [
+      { freq: 440.0, offset: 0.0, dur: 0.28 },
+      { freq: 554.37, offset: 0.075, dur: 0.3 },
+      { freq: 659.25, offset: 0.15, dur: 0.35 },
+      { freq: 880.0, offset: 0.225, dur: 0.65 },
+    ];
+
+    for (const note of notes) {
+      const start = now + note.offset;
+      const osc = ctx.createOscillator();
+      const shimmer = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(note.freq, start);
+
+      shimmer.type = "sine";
+      shimmer.frequency.setValueAtTime(note.freq * 2, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.45, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + note.dur);
+
+      osc.connect(gain);
+      shimmer.connect(gain);
+      gain.connect(master);
+
+      osc.start(start);
+      shimmer.start(start);
+      osc.stop(start + note.dur + 0.02);
+      shimmer.stop(start + note.dur + 0.02);
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}

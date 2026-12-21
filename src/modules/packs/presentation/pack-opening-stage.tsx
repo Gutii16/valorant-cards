@@ -10,7 +10,6 @@ import {
   Coins,
   Crown,
   Eye,
-  Recycle,
   Sparkles,
   Volume2,
   VolumeX,
@@ -18,10 +17,10 @@ import {
 } from "lucide-react";
 import {
   isLegendarySoundMuted,
+  playEpicRewardSound,
   playLegendaryRewardSound,
   setLegendarySoundMuted,
 } from "@/lib/audio/legendary-sound";
-import { RECYCLE_VALUE_BY_RARITY } from "@/modules/inventory/domain/types";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
 import { Badge } from "@/components/ui/badge";
@@ -52,7 +51,6 @@ const RARITY_RANK: Record<string, number> = {
 export function PackOpeningStage({
   opening,
   onClose,
-  onBalanceUpdated,
 }: {
   opening: PackOpeningResultDto;
   onClose: () => void;
@@ -63,47 +61,8 @@ export function PackOpeningStage({
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [soundMuted, setSoundMuted] = React.useState<boolean>(() => isLegendarySoundMuted());
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
-  const [recyclingBatch, setRecyclingBatch] = React.useState(false);
-  const [recycleError, setRecycleError] = React.useState<string | null>(null);
-  const [recycledSummary, setRecycledSummary] = React.useState<{
-    cardsRecycled: number;
-    coinsEarned: number;
-    balanceAfter: number;
-  } | null>(null);
 
   const isBulkOpening = opening.items.length > 5;
-
-  // Count ALL duplicate copies pulled in this opening (safely capped by maxNewQty - 1 per card)
-  const recyclableByCard = React.useMemo(() => {
-    const dupCountMap = new Map<string, { qty: number; maxQty: number; unitCoins: number }>();
-    for (const item of opening.items) {
-      const unit = RECYCLE_VALUE_BY_RARITY[item.card.rarityCode] ?? 10;
-      const prev = dupCountMap.get(item.card.id);
-      const addedDup = !item.wasNewDiscovery ? 1 : 0;
-      dupCountMap.set(item.card.id, {
-        qty: (prev?.qty ?? 0) + addedDup,
-        maxQty: Math.max(prev?.maxQty ?? 0, item.newQuantity),
-        unitCoins: unit,
-      });
-    }
-    const result = new Map<string, { qty: number; unitCoins: number }>();
-    for (const [cardId, info] of dupCountMap.entries()) {
-      const safeQty = Math.min(info.qty, Math.max(0, info.maxQty - 1));
-      if (safeQty > 0) {
-        result.set(cardId, { qty: safeQty, unitCoins: info.unitCoins });
-      }
-    }
-    return result;
-  }, [opening.items]);
-
-  const totalRecyclableCount = Array.from(recyclableByCard.values()).reduce(
-    (sum, v) => sum + v.qty,
-    0,
-  );
-  const totalRecyclableCoins = Array.from(recyclableByCard.values()).reduce(
-    (sum, v) => sum + v.qty * v.unitCoins,
-    0,
-  );
 
   function revealLowRaritiesOnly() {
     setRevealedIndices((prev) => {
@@ -115,57 +74,6 @@ export function PackOpeningStage({
       }
       return next;
     });
-  }
-
-  async function handleRecycleOpenedDuplicates() {
-    if (recyclingBatch || recycledSummary || totalRecyclableCount === 0) return;
-    setRecyclingBatch(true);
-    setRecycleError(null);
-    try {
-      let cardsRecycled = 0;
-      let coinsEarned = 0;
-      let latestBalance = opening.balanceAfter;
-
-      for (const [cardId, info] of recyclableByCard.entries()) {
-        const res = await fetch("/api/v1/inventory/recycle", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": crypto.randomUUID(),
-          },
-          body: JSON.stringify({
-            mode: "single",
-            cardId,
-            quantity: info.qty,
-          }),
-        });
-        const json = (await res.json()) as {
-          data?: { cardsRecycled: number; coinsEarned: number; balanceAfter: number };
-          error?: { message?: string };
-        };
-        if (!res.ok || !json.data) {
-          throw new Error(json.error?.message ?? "No se pudieron reciclar todos los duplicados.");
-        }
-        cardsRecycled += json.data.cardsRecycled;
-        coinsEarned += json.data.coinsEarned;
-        latestBalance = json.data.balanceAfter;
-      }
-
-      if (cardsRecycled > 0) {
-        setRecycledSummary({
-          cardsRecycled,
-          coinsEarned,
-          balanceAfter: latestBalance,
-        });
-        onBalanceUpdated?.(latestBalance);
-      }
-    } catch (err) {
-      setRecycleError(
-        err instanceof Error ? err.message : "Error inesperado al reciclar duplicados.",
-      );
-    } finally {
-      setRecyclingBatch(false);
-    }
   }
 
   const displayedItems = React.useMemo(() => {
@@ -207,6 +115,8 @@ export function PackOpeningStage({
           current?.slotIndex === item.slotIndex ? null : current,
         );
       }, 2400);
+    } else if (item.card.rarityCode === "EPIC") {
+      playEpicRewardSound();
     }
   }
 
@@ -214,12 +124,17 @@ export function PackOpeningStage({
     const unrevealedLeg = opening.items.find(
       (i) => i.card.rarityCode === "LEGENDARY" && !revealedIndices.has(i.slotIndex),
     );
+    const unrevealedEpic = opening.items.find(
+      (i) => i.card.rarityCode === "EPIC" && !revealedIndices.has(i.slotIndex),
+    );
     const all = new Set(opening.items.map((i) => i.slotIndex));
     setRevealedIndices(all);
     if (unrevealedLeg) {
       playLegendaryRewardSound();
       setLegendaryFlash(unrevealedLeg);
       window.setTimeout(() => setLegendaryFlash(null), 2400);
+    } else if (unrevealedEpic) {
+      playEpicRewardSound();
     }
   }
 
@@ -565,7 +480,7 @@ export function PackOpeningStage({
                     </p>
                     <p className="flex items-center gap-1 font-mono text-lg font-bold text-crimson-200">
                       <Coins className="h-4 w-4 text-crimson-400" />
-                      {(recycledSummary?.balanceAfter ?? opening.balanceAfter).toLocaleString("es-ES")} GC
+                      {opening.balanceAfter.toLocaleString("es-ES")} GC
                     </p>
                   </div>
                   {legendaryCount > 0 ? (
@@ -577,27 +492,7 @@ export function PackOpeningStage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {totalRecyclableCount > 0 ? (
-                    recycledSummary ? (
-                      <Badge variant="uncommon" className="px-3 py-1.5 text-xs">
-                        <Recycle className="h-3.5 w-3.5" />
-                        Reciclados {recycledSummary.cardsRecycled} dup. (+{recycledSummary.coinsEarned} GC)
-                      </Badge>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={recyclingBatch}
-                        onClick={handleRecycleOpenedDuplicates}
-                      >
-                        <Recycle className="h-4 w-4 text-amber-300" />
-                        {recyclingBatch
-                          ? "Reciclando..."
-                          : `Reciclar ${totalRecyclableCount} dup. (+${totalRecyclableCoins} GC)`}
-                      </Button>
-                    )
-                  ) : null}
-                    <Button type="button" variant="primary" onClick={onClose}>
+                  <Button type="button" variant="primary" onClick={onClose}>
                     Abrir otro pack
                   </Button>
                   <Button asChild variant="secondary">
@@ -607,9 +502,6 @@ export function PackOpeningStage({
                     </Link>
                   </Button>
                 </div>
-                {recycleError ? (
-                  <p className="w-full text-xs text-crimson-300">{recycleError}</p>
-                ) : null}
               </motion.div>
             ) : (
               <p className="text-center text-xs text-slate-400">

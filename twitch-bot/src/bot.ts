@@ -384,6 +384,7 @@ function connectToTwitchIrc() {
     sendRaw(`NICK ${config.botUsername}`);
     sendRaw(`JOIN #${config.channel}`);
     console.log(`[bot] Conectado y escuchando en #${config.channel}`);
+    void pollWebPullAlerts().catch(() => undefined);
   });
 
   ws.addEventListener("message", (ev) => {
