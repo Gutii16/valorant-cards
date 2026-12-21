@@ -90,7 +90,11 @@ export function formatBotPackChatMessage(params: {
   const cardsSummary = params.opening.items
     .map((item) => {
       const dot = RARITY_DOT[item.card.rarityCode] ?? "⚪";
-      return `${dot} ${item.card.name} (${item.card.rarityName})`;
+      const isHighlight =
+        item.card.rarityCode === "LEGENDARY" || item.card.rarityCode === "EPIC";
+      return isHighlight
+        ? `${dot} ${item.card.name} (${item.card.rarityName})`
+        : `${dot} ${item.card.name}`;
     })
     .join(" · ");
 

@@ -822,7 +822,7 @@ export class DrizzlePacksRepository {
 
       if (mode === "FREE_COOLDOWN") {
         if (pack.code !== "BASIC_PACK") {
-          throw new ValidationError("El pack gratis cada 10 minutos corresponde únicamente al pack Básico (6 cartas).");
+          throw new ValidationError("El pack gratis cada 10 minutos corresponde únicamente al pack Básico (5 cartas).");
         }
         const [settingRows, lastFreeRows] = await Promise.all([
           tx

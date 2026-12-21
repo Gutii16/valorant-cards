@@ -1,2 +1,2 @@
-export const APP_VERSION = "v1.0.0";
+export const APP_VERSION = "BETA";
 export const APP_RELEASE_STAGE = "Primera versión · En actualización continua";

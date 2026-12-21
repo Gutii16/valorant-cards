@@ -54,7 +54,7 @@ const PACK_ACCENTS: Record<string, string> = {
 };
 
 const PACK_TIER_LABELS: Record<string, string> = {
-  BASIC_PACK: "Calidad Normal · 6 cartas",
+  BASIC_PACK: "Calidad Normal · 5 cartas",
   PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
   SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
   LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
@@ -180,28 +180,40 @@ export function PackShopClient({
   initialPity: PityStatusDto;
 }) {
   const router = useRouter();
+  const [syncedState, setSyncedState] = React.useState<{
+    wallet: WalletSnapshot;
+    freePack: FreePackCooldownDto;
+    vouchers: PackVoucherDto[];
+    pity: PityStatusDto;
+  } | null>(null);
+
+  const baseWallet = syncedState?.wallet ?? initialWallet;
+  const baseFreePack = syncedState?.freePack ?? initialFreePack;
+  const baseVouchers = syncedState?.vouchers ?? initialVouchers;
+  const basePity = syncedState?.pity ?? initialPity;
+
   const [walletOverride, setWalletOverride] = React.useState<{
     baseBalance: number;
     wallet: WalletSnapshot;
   } | null>(null);
   const wallet =
-    walletOverride && walletOverride.baseBalance === initialWallet.balance
+    walletOverride && walletOverride.baseBalance === baseWallet.balance
       ? walletOverride.wallet
-      : initialWallet;
+      : baseWallet;
 
   const [localNextClaimAt, setLocalNextClaimAt] = React.useState<string | null>(null);
   const effectiveNextClaimAt = React.useMemo(() => {
-    const serverMs = initialFreePack.nextClaimAt ? Date.parse(initialFreePack.nextClaimAt) : 0;
+    const serverMs = baseFreePack.nextClaimAt ? Date.parse(baseFreePack.nextClaimAt) : 0;
     const localMs = localNextClaimAt ? Date.parse(localNextClaimAt) : 0;
     const maxMs = Math.max(serverMs, localMs);
     return maxMs > 0 ? new Date(maxMs).toISOString() : null;
-  }, [initialFreePack.nextClaimAt, localNextClaimAt]);
+  }, [baseFreePack.nextClaimAt, localNextClaimAt]);
 
   const [nowMs, setNowMs] = React.useState<number>(() => Date.now());
   const [redeemedIds, setRedeemedIds] = React.useState<Set<string>>(() => new Set());
   const vouchers = React.useMemo(
-    () => initialVouchers.filter((v) => !redeemedIds.has(v.id)),
-    [initialVouchers, redeemedIds],
+    () => baseVouchers.filter((v) => !redeemedIds.has(v.id)),
+    [baseVouchers, redeemedIds],
   );
 
   // Group identical single-pack vouchers (e.g., 10x Basic Pack from a bundle) into stacked cards
@@ -248,9 +260,60 @@ export function PackShopClient({
     pity: PityStatusDto;
   } | null>(null);
   const pity =
-    localPity && localPity.baseCounter === initialPity.counter ? localPity.pity : initialPity;
+    localPity && localPity.baseCounter === basePity.counter ? localPity.pity : basePity;
 
   const packByCode = React.useMemo(() => new Map(packs.map((p) => [p.code, p])), [packs]);
+
+  // Real-time sync with Twitch !pack, shared cooldown, watch-time GC, and Twitch sub/bits vouchers
+  const isOpeningRef = React.useRef(isOpeningInFlight);
+  React.useEffect(() => {
+    isOpeningRef.current = isOpeningInFlight;
+  }, [isOpeningInFlight]);
+
+  const syncFromServer = React.useCallback(async () => {
+    if (isOpeningRef.current || document.visibilityState !== "visible") return;
+    try {
+      const res = await fetch("/api/v1/packs/sync", {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        data?: {
+          wallet: WalletSnapshot;
+          freePack: FreePackCooldownDto;
+          vouchers: PackVoucherDto[];
+          pity: PityStatusDto;
+        };
+      };
+      if (json.data) {
+        setSyncedState(json.data);
+        setNowMs(Date.now());
+      }
+    } catch {
+      // Ignore transient background sync errors
+    }
+  }, []);
+
+  React.useEffect(() => {
+    const interval = window.setInterval(() => {
+      void syncFromServer();
+    }, 12_000);
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void syncFromServer();
+      }
+    };
+
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
+  }, [syncFromServer]);
 
   // Live 1-second ticking clock ONLY while a cooldown target timestamp is active
   React.useEffect(() => {
@@ -806,7 +869,7 @@ export function PackShopClient({
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Pack Táctico Básico (6 cartas) — GRATIS
+                Pack Táctico Básico (5 cartas) — GRATIS
               </h2>
               <p className="mt-0.5 text-xs text-slate-300">
                 Ábrelo aquí con animación completa o escribe{" "}
@@ -997,7 +1060,7 @@ export function PackShopClient({
                           >
                             <Layers className="h-3.5 w-3.5" />
                             Abrir todos ({Math.min(stack.length, 20)} ·{" "}
-                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 6)} cartas)
+                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 5)} cartas)
                           </Button>
                         ) : null}
                         <Button
@@ -1360,7 +1423,7 @@ export function PackShopClient({
               2. Cada 10 Minutos (!pack)
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Reclama <strong>1 pack de 6 cartas gratis cada 10 min</strong> desde aquí o usando{" "}
+              Reclama <strong>1 pack de 5 cartas gratis cada 10 min</strong> desde aquí o usando{" "}
               <code className="text-white">!pack</code> en el chat de Twitch.
             </p>
           </div>

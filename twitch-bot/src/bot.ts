@@ -42,8 +42,9 @@ const config = {
   healthPort: Number.parseInt(process.env.PORT ?? "8080", 10) || 8080,
 };
 
-// Lightweight in-memory anti-spam throttle (4s per user + command)
+// Lightweight in-memory anti-spam throttle (4s per user + command) and per-user !pack lock
 const recentCommandHits = new Map<string, number>();
+const inFlightPackUsers = new Set<string>();
 function isThrottled(key: string, windowMs = 4_000): boolean {
   const now = Date.now();
   const prev = recentCommandHits.get(key) ?? 0;
@@ -77,24 +78,57 @@ async function callPlatformApi<T>(
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${config.apiBaseUrl}${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    signal: AbortSignal.timeout(15_000),
-  });
+  const canRetry = (options.method ?? "GET") === "GET" || Boolean(options.idempotencyKey);
+  const maxAttempts = canRetry ? 2 : 1;
 
-  const text = await res.text();
-  try {
-    return JSON.parse(text) as ApiEnvelope<T>;
-  } catch {
-    return {
-      error: {
-        code: `HTTP_${res.status}`,
-        message: `Respuesta inesperada del servidor (HTTP ${res.status}).`,
-      },
-    };
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(`${config.apiBaseUrl}${path}`, {
+        method: options.method ?? "GET",
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal: AbortSignal.timeout(25_000),
+      });
+
+      const text = await res.text();
+      if (res.status >= 502 && res.status <= 504 && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1_200));
+        continue;
+      }
+
+      try {
+        return JSON.parse(text) as ApiEnvelope<T>;
+      } catch {
+        return {
+          error: {
+            code: `HTTP_${res.status}`,
+            message: `Respuesta inesperada del servidor (HTTP ${res.status}).`,
+          },
+        };
+      }
+    } catch (err) {
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1_200));
+        continue;
+      }
+      const isTimeout = err instanceof Error && err.name === "TimeoutError";
+      return {
+        error: {
+          code: isTimeout ? "TIMEOUT" : "NETWORK_ERROR",
+          message: isTimeout
+            ? "El servidor tardó demasiado en responder, intenta de nuevo en unos segundos."
+            : "Error temporal de conexión con el servidor, intenta de nuevo en unos segundos.",
+        },
+      };
+    }
   }
+
+  return {
+    error: {
+      code: "UNKNOWN_ERROR",
+      message: "No se pudo completar la petición en este momento.",
+    },
+  };
 }
 
 function sanitizeChatMessage(raw: string): string {
@@ -160,11 +194,45 @@ function sendRaw(line: string) {
   }
 }
 
+const outboundChatQueue: string[] = [];
+let outboundFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let lastSentChatAt = 0;
+
+function flushOutboundChatQueue() {
+  outboundFlushTimer = null;
+  if (outboundChatQueue.length === 0) return;
+  if (!activeWs || activeWs.readyState !== WebSocket.OPEN) {
+    outboundFlushTimer = setTimeout(flushOutboundChatQueue, 500);
+    return;
+  }
+
+  const elapsed = Date.now() - lastSentChatAt;
+  if (elapsed < 350) {
+    outboundFlushTimer = setTimeout(flushOutboundChatQueue, 350 - elapsed);
+    return;
+  }
+
+  const nextLine = outboundChatQueue.shift();
+  if (nextLine) {
+    lastSentChatAt = Date.now();
+    sendRaw(nextLine);
+  }
+  if (outboundChatQueue.length > 0) {
+    outboundFlushTimer = setTimeout(flushOutboundChatQueue, 350);
+  }
+}
+
 function sendChat(channel: string, message: string) {
   const clean = sanitizeChatMessage(message);
   if (!clean) return;
   const target = channel.startsWith("#") ? channel : `#${channel}`;
-  sendRaw(`PRIVMSG ${target} :${clean}`);
+  outboundChatQueue.push(`PRIVMSG ${target} :${clean}`);
+  if (outboundChatQueue.length > 50) {
+    outboundChatQueue.shift();
+  }
+  if (!outboundFlushTimer) {
+    flushOutboundChatQueue();
+  }
 }
 
 async function handleActionEvent(event: BotActionEvent): Promise<void> {
@@ -262,26 +330,39 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   }
 
   if (event.command === "pack") {
-    const packArg = event.args[0]?.trim() || "";
-    const idemKey =
-      event.messageId && event.messageId.length >= 8 ? event.messageId : crypto.randomUUID();
-    const res = await callPlatformApi<{ chatMessage: string }>("/api/v1/bot/packs/open", {
-      method: "POST",
-      idempotencyKey: idemKey,
-      body: {
-        twitchId: event.twitchId,
-        username: event.username,
-        displayName: event.displayName,
-        packCode: packArg || undefined,
-        communityBadge: event.communityBadge,
-        messageId: idemKey,
-      },
-    });
+    if (inFlightPackUsers.has(event.twitchId)) {
+      return;
+    }
+    inFlightPackUsers.add(event.twitchId);
+    try {
+      const packArg = event.args[0]?.trim() || "";
+      const idemKey =
+        event.messageId && event.messageId.length >= 8 ? event.messageId : crypto.randomUUID();
+      const res = await callPlatformApi<{ chatMessage: string }>("/api/v1/bot/packs/open", {
+        method: "POST",
+        idempotencyKey: idemKey,
+        body: {
+          twitchId: event.twitchId,
+          username: event.username,
+          displayName: event.displayName,
+          packCode: packArg || undefined,
+          communityBadge: event.communityBadge,
+          messageId: idemKey,
+        },
+      });
 
-    if (res.data?.chatMessage) {
-      sendChat(event.channel, res.data.chatMessage);
-    } else if (res.error?.message) {
-      sendChat(event.channel, `@${event.displayName} ${res.error.message}`);
+      if (res.data?.chatMessage) {
+        sendChat(event.channel, res.data.chatMessage);
+      } else if (res.error?.message) {
+        sendChat(event.channel, `@${event.displayName} ${res.error.message}`);
+      } else {
+        sendChat(
+          event.channel,
+          `@${event.displayName} ⚠️ No se pudo abrir el pack ahora mismo, inténtalo de nuevo en unos segundos.`,
+        );
+      }
+    } finally {
+      inFlightPackUsers.delete(event.twitchId);
     }
   }
 }

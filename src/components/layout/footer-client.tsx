@@ -58,7 +58,10 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
               <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
                 VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
               </span>
-              <span className="rounded border border-crimson-500/35 bg-crimson-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-crimson-300">
+              <span
+                title="Esta aplicación se encuentra actualmente en fase BETA"
+                className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300"
+              >
                 {APP_VERSION}
               </span>
               <span className="text-[11px] text-slate-500">·</span>

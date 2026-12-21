@@ -126,7 +126,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(msg.length).toBeLessThanOrEqual(460);
     expect(msg).toContain("@GutaFan");
     expect(msg).toContain("🟡 Jett (Legendaria)");
-    expect(msg).toContain("⚪ Classic (Común)");
+    expect(msg).toContain("⚪ Classic");
     expect(msg).toContain("✨ 1 nueva");
     expect(msg).toContain("Álbum: 12/456 (2.6%)");
     expect(msg).toContain("valorantcards.com/album");
