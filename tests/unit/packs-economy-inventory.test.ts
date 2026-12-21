@@ -180,6 +180,23 @@ describe("Economy Gutocoins ledger invariants", () => {
 });
 
 describe("Cryptographic pack engine & guaranteed slots", () => {
+  it("triggers a 5-Legendary God Pack when the ultra-rare God Pack roll succeeds", () => {
+    const result = rollPackSlots({
+      cardsCount: 5,
+      guaranteedSlots: 0,
+      guaranteedMinRankOrder: null,
+      effectiveWeights: STANDARD_WEIGHTS,
+      poolCandidates: SAMPLE_POOL,
+      godPackChanceBps: 15,
+      godPackRandomInt: () => 0,
+      randomInt: () => 0,
+    });
+
+    expect(result.wasGodPack).toBe(true);
+    expect(result.slots).toHaveLength(5);
+    expect(result.slots.every((s) => s.candidate.rarityCode === "LEGENDARY")).toBe(true);
+  });
+
   it("validates pack time windows, active status and soft delete", () => {
     const now = new Date("2026-06-01T12:00:00Z");
     expect(

@@ -483,7 +483,12 @@ export function PackOpeningStage({
                       {opening.balanceAfter.toLocaleString("es-ES")} GC
                     </p>
                   </div>
-                  {legendaryCount > 0 ? (
+                  {legendaryCount >= 5 && opening.items.length === 5 ? (
+                    <Badge variant="legendary" className="border-amber-400 bg-amber-500/20 text-amber-200">
+                      <Crown className="h-3.5 w-3.5 text-amber-300" />
+                      ⚡ ¡GOD PACK! 5 Legendarias
+                    </Badge>
+                  ) : legendaryCount > 0 ? (
                     <Badge variant="legendary">
                       <Crown className="h-3.5 w-3.5" />
                       {legendaryCount} Legendaria{legendaryCount > 1 ? "s" : ""}

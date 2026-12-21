@@ -162,6 +162,7 @@ export const PITY_HARD_CAP = 15;
 export const PITY_SOFT_STEP_BPS = 500; // +5% Legendary chance per pack from 10 to 14
 export const PITY_HARD_CAP_LEGENDARY_BPS = 7000; // 70% Legendary chance on the 15th pack without Legendary
 export const PITY_HARD_CAP_LEGENDARY_PCT = 70;
+export const GOD_PACK_CHANCE_BPS = 15; // 0.15% (~1 in 667 packs) chance for all 5 cards to be LEGENDARY
 
 export interface PityStatusDto {
   counter: number;
@@ -271,11 +272,14 @@ export function rollPackSlots(params: {
   effectiveWeights: readonly RarityWeightEntry[];
   poolCandidates: readonly PoolCardCandidate[];
   pityCounter?: number;
+  godPackChanceBps?: number;
+  godPackRandomInt?: (min: number, maxExclusive: number) => number;
   randomInt?: (min: number, maxExclusive: number) => number;
 }): {
   slots: RolledPackSlot[];
   weightsSnapshot: Array<{ code: RarityCode; weightBps: number }>;
   wasHardPityTriggered: boolean;
+  wasGodPack: boolean;
 } {
   const randomInt = params.randomInt ?? secureRandomInt;
 
@@ -347,6 +351,37 @@ export function rollPackSlots(params: {
   let alreadyRolledLegendary = false;
   let wasHardPityTriggered = false;
 
+  // Ultra-rare God Pack check (default 0.15% = ~1 in 667 packs): all 5 cards roll LEGENDARY!
+  const godPackChanceBps = Math.max(0, params.godPackChanceBps ?? GOD_PACK_CHANCE_BPS);
+  const godPackRand = params.godPackRandomInt ?? secureRandomInt;
+  const isGodPack =
+    Boolean(legendaryEntry) &&
+    params.cardsCount >= 5 &&
+    godPackChanceBps > 0 &&
+    godPackRand(0, TOTAL_RARITY_BPS) < godPackChanceBps;
+
+  if (isGodPack && legendaryEntry) {
+    const legendaryPool = candidatesByRarityId.get(legendaryEntry.rarityId) ?? [];
+    for (let slotIndex = 0; slotIndex < params.cardsCount; slotIndex += 1) {
+      const candidate = pickWeightedCandidate(legendaryPool, randomInt);
+      slots.push({
+        slotIndex,
+        candidate,
+        rolledBps: TOTAL_RARITY_BPS - 1,
+        wasGuaranteedSlot: true,
+      });
+    }
+    return {
+      slots,
+      weightsSnapshot: normalizedBaseWeights.map((w) => ({
+        code: w.code,
+        weightBps: w.weightBps,
+      })),
+      wasHardPityTriggered: false,
+      wasGodPack: true,
+    };
+  }
+
   for (let slotIndex = 0; slotIndex < params.cardsCount; slotIndex += 1) {
     const isLastSlot = slotIndex === params.cardsCount - 1;
 
@@ -411,6 +446,7 @@ export function rollPackSlots(params: {
       weightBps: w.weightBps,
     })),
     wasHardPityTriggered,
+    wasGodPack: false,
   };
 }
 
