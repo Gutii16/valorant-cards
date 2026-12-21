@@ -174,33 +174,33 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
     const { madridDate, closeTimestampMs, nowMs } = getMadridDateAndCloseTimestamp(closeAtTime);
     const wasReopenedToday = reopenedDate === madridDate;
 
-    if (!wasReopenedToday) {
-      if (nowMs >= closeTimestampMs) {
-        const parsed: MaintenanceModeConfig = {
-          enabled: true,
-          onlyWhenLive,
-          closeTimerEnabled: true,
-          closeAtTime,
-          closesAtIso: null,
-          reason: "SCHEDULED_CLOSE",
-          message: `La sesión de hoy ha cerrado a las ${closeAtTime} (hora de España). ¡Gracias por pasarte por el directo de @gutaardo16_, nos vemos en el próximo!`,
-        };
-        cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
-        return parsed;
-      }
-
+    if (!wasReopenedToday && nowMs >= closeTimestampMs) {
       const parsed: MaintenanceModeConfig = {
-        enabled: false,
+        enabled: true,
         onlyWhenLive,
         closeTimerEnabled: true,
         closeAtTime,
-        closesAtIso: new Date(closeTimestampMs).toISOString(),
-        reason: null,
-        message: manualMessage,
+        closesAtIso: null,
+        reason: "SCHEDULED_CLOSE",
+        message: `La sesión de hoy ha cerrado a las ${closeAtTime} (hora de España). ¡Gracias por pasarte por el directo de @gutaardo16_, nos vemos en el próximo!`,
       };
       cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
       return parsed;
     }
+
+    // If reopened manually after today's closing time, aim countdown at tomorrow's closing time
+    const nextCloseMs = nowMs < closeTimestampMs ? closeTimestampMs : closeTimestampMs + 86_400_000;
+    const parsed: MaintenanceModeConfig = {
+      enabled: false,
+      onlyWhenLive,
+      closeTimerEnabled: true,
+      closeAtTime,
+      closesAtIso: new Date(nextCloseMs).toISOString(),
+      reason: null,
+      message: manualMessage,
+    };
+    cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
+    return parsed;
   }
 
   const parsed: MaintenanceModeConfig = {
