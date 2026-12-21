@@ -800,7 +800,7 @@ export function PackShopClient({
                 temporizador de 15 minutos.
               </p>
               <p className="mt-1 font-mono text-[10px] text-slate-500">
-                Aviso: cada apertura tarda aprox. 2–4 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
+                Aviso: cada apertura tarda aprox. menos de 10 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
               </p>
             </div>
           </div>
@@ -1364,18 +1364,18 @@ export function PackShopClient({
               4. Suscripción Twitch
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Al suscribirte al canal de <strong>@gutaardo16_</strong> recibes{" "}
-              <strong>2 packs gratis a elegir</strong> (calidad normal o superior).
+              Al suscribirte o renovar en el canal de <strong>@gutaardo16_</strong> recibes{" "}
+              <strong>1 sobre gratis a elegir</strong> (Básico, Premium o Especial).
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
-              5. 500 Bits en Twitch
+              5. 5 Subs regaladas o 500 Bits
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Por cada <strong>500 Bits</strong> recibes{" "}
-              <strong>1 Pack Protocolo Especial gratis</strong> (por encima de normal, con 1 Rara+
-              garantizada).
+              Por cada <strong>5 subs regaladas</strong> o cada <strong>500 Bits</strong> recibes{" "}
+              <strong>2 packs Élite gratis a elegir</strong> (GutaCrew, Legendario o Supremo).
+              ¡Escala con la cantidad!
             </p>
           </div>
         </div>
