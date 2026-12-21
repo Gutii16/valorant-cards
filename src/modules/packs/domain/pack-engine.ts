@@ -162,7 +162,7 @@ export const PITY_HARD_CAP = 15;
 export const PITY_SOFT_STEP_BPS = 500; // +5% Legendary chance per pack from 10 to 14
 export const PITY_HARD_CAP_LEGENDARY_BPS = 7000; // 70% Legendary chance on the 15th pack without Legendary
 export const PITY_HARD_CAP_LEGENDARY_PCT = 70;
-export const GOD_PACK_CHANCE_BPS = 15; // 0.15% (~1 in 667 packs) chance for all 5 cards to be LEGENDARY
+export const GOD_PACK_CHANCE_BPS = 5; // 0.05% (1 in 2,000 packs) chance for all 5 cards to be LEGENDARY
 
 export interface PityStatusDto {
   counter: number;
@@ -351,7 +351,7 @@ export function rollPackSlots(params: {
   let alreadyRolledLegendary = false;
   let wasHardPityTriggered = false;
 
-  // Ultra-rare God Pack check (default 0.15% = ~1 in 667 packs): all 5 cards roll LEGENDARY!
+  // Ultra-rare God Pack check (default 0.05% = 1 in 2,000 packs): all 5 cards roll LEGENDARY!
   const godPackChanceBps = Math.max(0, params.godPackChanceBps ?? GOD_PACK_CHANCE_BPS);
   const godPackRand = params.godPackRandomInt ?? secureRandomInt;
   const isGodPack =

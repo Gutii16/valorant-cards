@@ -187,7 +187,7 @@ describe("Cryptographic pack engine & guaranteed slots", () => {
       guaranteedMinRankOrder: null,
       effectiveWeights: STANDARD_WEIGHTS,
       poolCandidates: SAMPLE_POOL,
-      godPackChanceBps: 15,
+      godPackChanceBps: 5,
       godPackRandomInt: () => 0,
       randomInt: () => 0,
     });
