@@ -78,30 +78,43 @@ function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "im
   return PACK_ARTWORK_FALLBACK[pack.code] ?? PACK_ARTWORK_FALLBACK[pack.packType] ?? null;
 }
 
+function computeTargetOpeningProgress(elapsedMs: number): number {
+  const elapsedSec = Math.max(0, elapsedMs / 1000);
+  // 0s -> 7s: smooth ease-out from 4% to 85%
+  if (elapsedSec <= 7) {
+    const ratio = elapsedSec / 7;
+    return 4 + 81 * (1 - Math.pow(1 - ratio, 1.25));
+  }
+  // 7s -> 10s (max 3s): steady climb from 85% to 99%
+  if (elapsedSec <= 10) {
+    const tailRatio = (elapsedSec - 7) / 3;
+    return 85 + 14 * tailRatio;
+  }
+  return 99;
+}
+
 function OpeningProgressOverlay() {
-  const [progress, setProgress] = React.useState(
-    () => 8 + Math.floor(Math.random() * 14),
-  );
+  const [progress, setProgress] = React.useState(4);
 
   React.useEffect(() => {
+    const startedAt = Date.now();
     let timerId: number | null = null;
     let cancelled = false;
 
     const scheduleTick = () => {
-      const delayMs = 140 + Math.floor(Math.random() * 150);
+      const delayMs = 160 + Math.floor(Math.random() * 120);
       timerId = window.setTimeout(() => {
         if (cancelled) return;
-        setProgress((prev) => {
-          if (prev >= 95) return 95;
-          const step =
-            prev < 45
-              ? 7 + Math.floor(Math.random() * 11)
-              : prev < 78
-                ? 4 + Math.floor(Math.random() * 8)
-                : 1 + Math.floor(Math.random() * 4);
-          return Math.min(95, prev + step);
-        });
-        scheduleTick();
+        const elapsedMs = Date.now() - startedAt;
+        const target = computeTargetOpeningProgress(elapsedMs);
+        const jitter = elapsedMs < 9500 ? (Math.random() - 0.35) * 1.6 : 0;
+        const nextValue = Math.min(99, Math.round(target + jitter));
+
+        setProgress((prev) => Math.max(prev, nextValue));
+
+        if (elapsedMs < 10_500) {
+          scheduleTick();
+        }
       }, delayMs);
     };
 
@@ -133,11 +146,13 @@ function OpeningProgressOverlay() {
           />
         </div>
         <p className="mt-2.5 font-mono text-[11px] text-slate-400">
-          {progress < 45
+          {progress < 38
             ? "Verificando permisos y saldo en servidor..."
-            : progress < 78
+            : progress < 72
               ? "Generando cartas con RNG criptográfico..."
-              : "Guardando cartas en tu álbum y comprobando logros..."}
+              : progress < 90
+                ? "Guardando cartas en tu álbum y comprobando logros..."
+                : "Preparando la revelación de tus cartas..."}
         </p>
       </div>
     </div>
