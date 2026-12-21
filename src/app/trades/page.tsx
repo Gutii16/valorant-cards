@@ -23,7 +23,7 @@ async function loadTradesData(userId: string, requestedCardId?: string): Promise
     const [trades, ownedCards, catalogRes, requestedCard] = await Promise.all([
       listUserTradesService(userId, {}),
       inventoryRepository.listOwnedCardsForUser(userId),
-      listCatalogCardsService({ page: 1, pageSize: 100, sort: "name", order: "asc" }),
+      listCatalogCardsService({ page: 1, pageSize: 48, sort: "name", order: "asc" }),
       requestedCardId ? getCardDetailService(requestedCardId).catch(() => null) : Promise.resolve(null),
     ]);
 
