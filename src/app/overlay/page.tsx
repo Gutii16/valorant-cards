@@ -33,7 +33,9 @@ export default async function OverlayPage({
         ? "epic"
         : sp.test === "reward"
           ? "reward"
-          : null;
+          : sp.test === "pack"
+            ? "pack"
+            : null;
 
   return (
     <ObsOverlayClient

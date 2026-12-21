@@ -4,6 +4,7 @@ import { extractBotEvents, parseIrcLine, type BotActionEvent } from "./irc-parse
 
 const TWITCH_IRC_WS_URL = "wss://irc-ws.chat.twitch.tv:443";
 const WATCH_TIME_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes -> +25 GC while stream is LIVE
+const WEB_PULL_ALERTS_INTERVAL_MS = 5_000; // Poll web EPIC/LEGENDARY pulls every 5s for Twitch chat
 
 const IGNORED_CHAT_BOTS = new Set([
   "streamelements",
@@ -477,6 +478,39 @@ void callPlatformApi<{ chatMessage?: string }>("/api/v1/bot/leaderboard?limit=1"
   }
 });
 
+const seenWebPullAlertIds = new Set<string>();
+let webPullAlertsInitialized = false;
+
+async function pollWebPullAlerts() {
+  if (!activeWs || activeWs.readyState !== WebSocket.OPEN) return;
+  const res = await callPlatformApi<{
+    alerts: Array<{ id: string; rarityCode: "EPIC" | "LEGENDARY"; chatMessage: string }>;
+  }>("/api/v1/bot/alerts/web-pulls");
+
+  if (!res.data?.alerts) return;
+
+  if (!webPullAlertsInitialized) {
+    webPullAlertsInitialized = true;
+    for (const alert of res.data.alerts) {
+      seenWebPullAlertIds.add(alert.id);
+    }
+    return;
+  }
+
+  for (const alert of res.data.alerts) {
+    if (!seenWebPullAlertIds.has(alert.id)) {
+      seenWebPullAlertIds.add(alert.id);
+      sendChat(config.channel, alert.chatMessage);
+    }
+  }
+
+  if (seenWebPullAlertIds.size > 400) {
+    const recent = Array.from(seenWebPullAlertIds).slice(-200);
+    seenWebPullAlertIds.clear();
+    for (const id of recent) seenWebPullAlertIds.add(id);
+  }
+}
+
 // Award +25 GC every 30 minutes to registered viewers watching while the stream is LIVE
 const watchTimeTimer = setInterval(() => {
   void runWatchTimeTick().catch((err) => {
@@ -484,12 +518,20 @@ const watchTimeTimer = setInterval(() => {
   });
 }, WATCH_TIME_INTERVAL_MS);
 
+// Announce web EPIC/LEGENDARY pulls live in Twitch chat
+const webPullAlertsTimer = setInterval(() => {
+  void pollWebPullAlerts().catch((err) => {
+    console.error("[bot] Error consultando alertas web:", err);
+  });
+}, WEB_PULL_ALERTS_INTERVAL_MS);
+
 connectToTwitchIrc();
 
 function shutdown(signal: string) {
   console.log(`[bot] Señal ${signal} recibida, cerrando conexión...`);
   try {
     clearInterval(watchTimeTimer);
+    clearInterval(webPullAlertsTimer);
     activeWs?.close();
     healthServer.close();
   } finally {
