@@ -52,7 +52,10 @@ export interface TradeCardItemDto {
   name: string;
   rarityCode: RarityCode;
   rarityName: string;
+  rarityColorHex: string;
+  categoryCode: string;
   categoryName: string;
+  frontImageUrl: string;
   quantity: number;
 }
 

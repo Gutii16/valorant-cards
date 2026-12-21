@@ -1,7 +1,7 @@
 import { Database } from "lucide-react";
 import { EmptyState } from "@/components/feedback/states";
 import { requirePageAuth } from "@/modules/auth/application/guards";
-import { listCatalogCardsService } from "@/modules/cards/application/cards.service";
+import { getCardDetailService, listCatalogCardsService } from "@/modules/cards/application/cards.service";
 import type { CardCatalogItem } from "@/modules/cards/domain/types";
 import type { InventoryCardEntry } from "@/modules/inventory/domain/types";
 import { inventoryRepository } from "@/modules/inventory/infrastructure/inventory.repository";
@@ -18,19 +18,25 @@ type TradesLoadResult =
     }
   | { status: "unavailable" };
 
-async function loadTradesData(userId: string): Promise<TradesLoadResult> {
+async function loadTradesData(userId: string, requestedCardId?: string): Promise<TradesLoadResult> {
   try {
-    const [trades, ownedCards, catalogRes] = await Promise.all([
+    const [trades, ownedCards, catalogRes, requestedCard] = await Promise.all([
       listUserTradesService(userId, {}),
       inventoryRepository.listOwnedCardsForUser(userId),
-      listCatalogCardsService({ page: 1, pageSize: 48, sort: "name", order: "asc" }),
+      listCatalogCardsService({ page: 1, pageSize: 100, sort: "name", order: "asc" }),
+      requestedCardId ? getCardDetailService(requestedCardId).catch(() => null) : Promise.resolve(null),
     ]);
+
+    const catalogCards =
+      requestedCard && !catalogRes.items.some((c) => c.id === requestedCard.id)
+        ? [requestedCard, ...catalogRes.items]
+        : catalogRes.items;
 
     return {
       status: "ok",
       trades,
       ownedCards,
-      catalogCards: catalogRes.items,
+      catalogCards,
     };
   } catch {
     return { status: "unavailable" };
@@ -43,7 +49,8 @@ export default async function TradesPage({
   searchParams: Promise<{ to?: string; want?: string; wantName?: string }>;
 }) {
   const [auth, sp] = await Promise.all([requirePageAuth("/trades"), searchParams]);
-  const result = await loadTradesData(auth.user.id);
+  const wantId = sp.want?.trim() || undefined;
+  const result = await loadTradesData(auth.user.id, wantId);
 
   if (result.status === "unavailable") {
     return (

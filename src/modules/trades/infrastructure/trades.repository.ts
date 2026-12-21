@@ -24,7 +24,7 @@ async function getTradeSettingsTx(tx: DbTx): Promise<{
     .from(schema.systemSettings)
     .where(inArray(schema.systemSettings.key, ["allow_trade_last_copy", "trade_ttl_hours"]));
 
-  let allowTradeLastCopy = false;
+  let allowTradeLastCopy = true;
   let tradeTtlHours = 72;
 
   for (const row of rows) {
@@ -572,8 +572,11 @@ export class DrizzleTradesRepository {
           cardId: schema.cards.id,
           code: schema.cards.code,
           name: schema.cards.name,
+          frontImageUrl: schema.cards.frontImageUrl,
           rarityCode: schema.rarities.code,
           rarityName: schema.rarities.name,
+          rarityColorHex: schema.rarities.colorHex,
+          categoryCode: schema.cardCategories.code,
           categoryName: schema.cardCategories.name,
         })
         .from(schema.tradeItems)
@@ -593,7 +596,10 @@ export class DrizzleTradesRepository {
         name: row.name,
         rarityCode: row.rarityCode as RarityCode,
         rarityName: row.rarityName,
+        rarityColorHex: row.rarityColorHex,
+        categoryCode: row.categoryCode,
         categoryName: row.categoryName,
+        frontImageUrl: row.frontImageUrl,
         quantity: row.quantity,
       });
 

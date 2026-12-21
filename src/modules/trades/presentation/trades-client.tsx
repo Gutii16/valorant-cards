@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check, Clock, Plus, Send, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock, Plus, Search, Send, X } from "lucide-react";
+import { CardArtwork } from "@/components/cards/card-artwork";
 import { EmptyState, ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,35 +50,114 @@ export function TradesClient({
   const [requestedCardId, setRequestedCardId] = React.useState(
     initialRequestedCardId || catalogCards[0]?.id || "",
   );
+  const [offerSearch, setOfferSearch] = React.useState("");
+  const [requestSearch, setRequestSearch] = React.useState("");
+  const [remoteCatalogCards, setRemoteCatalogCards] = React.useState<CardCatalogItem[] | null>(
+    null,
+  );
   const [note, setNote] = React.useState("");
 
-  const requestableCatalogCards = React.useMemo(() => {
-    if (!initialRequestedCardId) return catalogCards;
-    if (catalogCards.some((c) => c.id === initialRequestedCardId)) return catalogCards;
-    const synthetic: CardCatalogItem = {
-      id: initialRequestedCardId,
-      code: "SELECTED",
-      name: initialRequestedCardName || "Carta seleccionada del álbum",
-      description: "",
-      subcategory: null,
-      frontImageUrl: "/placeholders/card-emblem.svg",
-      backImageUrl: null,
-      season: "S01",
-      publishedAt: new Date().toISOString(),
-      countsForMainAlbum: true,
-      metadata: {},
-      category: { id: "", code: "PLAYER_CARDS", name: "Del álbum", icon: "layers" },
-      rarity: {
-        id: "",
-        code: "RARE",
-        name: "Seleccionada",
-        rankOrder: 3,
-        colorHex: "#FF2E4C",
-        effectStyle: "none",
-      },
+  React.useEffect(() => {
+    const q = requestSearch.trim();
+    if (q.length < 2) {
+      setRemoteCatalogCards(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/cards?search=${encodeURIComponent(q)}&page=1&pageSize=40`,
+          { cache: "no-store" },
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { data?: { items?: CardCatalogItem[] } };
+        if (!cancelled && Array.isArray(json.data?.items)) {
+          setRemoteCatalogCards(json.data.items);
+        }
+      } catch {
+        // Ignore transient search errors
+      }
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
     };
-    return [synthetic, ...catalogCards];
-  }, [catalogCards, initialRequestedCardId, initialRequestedCardName]);
+  }, [requestSearch]);
+
+  const filteredOwnedCards = React.useMemo(() => {
+    const q = offerSearch.trim().toLowerCase();
+    if (!q) return ownedCards;
+    return ownedCards.filter(
+      (e) =>
+        e.card.name.toLowerCase().includes(q) ||
+        e.card.category.name.toLowerCase().includes(q) ||
+        e.card.rarity.name.toLowerCase().includes(q),
+    );
+  }, [ownedCards, offerSearch]);
+
+  const requestableCatalogCards = React.useMemo(() => {
+    const base = remoteCatalogCards ?? catalogCards;
+    const map = new Map<string, CardCatalogItem>();
+    for (const c of base) map.set(c.id, c);
+    for (const c of catalogCards) {
+      if (c.id === requestedCardId && !map.has(c.id)) {
+        map.set(c.id, c);
+      }
+    }
+    if (initialRequestedCardId && !map.has(initialRequestedCardId)) {
+      map.set(initialRequestedCardId, {
+        id: initialRequestedCardId,
+        code: "SELECTED",
+        name: initialRequestedCardName || "Carta seleccionada del álbum",
+        description: "",
+        subcategory: null,
+        frontImageUrl: "/placeholders/card-emblem.svg",
+        backImageUrl: null,
+        season: "S01",
+        publishedAt: new Date().toISOString(),
+        countsForMainAlbum: true,
+        metadata: {},
+        category: { id: "", code: "PLAYER_CARDS", name: "Del álbum", icon: "layers" },
+        rarity: {
+          id: "",
+          code: "RARE",
+          name: "Seleccionada",
+          rankOrder: 3,
+          colorHex: "#FF2E4C",
+          effectStyle: "none",
+        },
+      });
+    }
+    const list = Array.from(map.values());
+    const q = requestSearch.trim().toLowerCase();
+    if (!q || remoteCatalogCards) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.category.name.toLowerCase().includes(q) ||
+        c.rarity.name.toLowerCase().includes(q),
+    );
+  }, [
+    catalogCards,
+    remoteCatalogCards,
+    requestedCardId,
+    initialRequestedCardId,
+    initialRequestedCardName,
+    requestSearch,
+  ]);
+
+  const selectedOfferedEntry = React.useMemo(
+    () => ownedCards.find((e) => e.card.id === offeredCardId) ?? null,
+    [ownedCards, offeredCardId],
+  );
+  const selectedRequestedCard = React.useMemo(
+    () =>
+      requestableCatalogCards.find((c) => c.id === requestedCardId) ??
+      catalogCards.find((c) => c.id === requestedCardId) ??
+      null,
+    [requestableCatalogCards, catalogCards, requestedCardId],
+  );
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -165,8 +245,8 @@ export function TradesClient({
             Centro de Intercambios
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Intercambia duplicados con miembros de GutaCrew. Las cartas ofrecidas quedan protegidas
-            en reserva hasta resolverse o expirar.
+            Intercambia cualquier carta de tu colección (duplicada o no) con miembros de GutaCrew.
+            Las cartas ofrecidas quedan protegidas en reserva hasta resolverse o expirar.
           </p>
         </div>
         <Button type="button" onClick={() => setTab("new")}>
@@ -247,18 +327,26 @@ export function TradesClient({
                     htmlFor="trade-offer"
                     className="text-xs font-semibold uppercase tracking-wider text-slate-300"
                   >
-                    Carta que ofreces (de tu inventario)
+                    Carta que ofreces (la que tienes)
                   </label>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                    <Input
+                      value={offerSearch}
+                      onChange={(e) => setOfferSearch(e.target.value)}
+                      placeholder="Filtrar tus cartas..."
+                      className="h-9 pl-8 text-xs"
+                    />
+                  </div>
                   <select
                     id="trade-offer"
                     value={offeredCardId}
                     onChange={(e) => setOfferedCardId(e.target.value)}
                     className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
                   >
-                    {ownedCards.map((entry) => (
+                    {filteredOwnedCards.map((entry) => (
                       <option key={entry.card.id} value={entry.card.id}>
-                        {entry.card.name} ({entry.card.rarity.name}) — x{entry.quantity} (dup:{" "}
-                        {entry.duplicates})
+                        {entry.card.name} ({entry.card.rarity.name}) — x{entry.quantity}
                       </option>
                     ))}
                   </select>
@@ -269,8 +357,17 @@ export function TradesClient({
                     htmlFor="trade-request"
                     className="text-xs font-semibold uppercase tracking-wider text-slate-300"
                   >
-                    Carta que solicitas
+                    Carta que solicitas (la que quieres)
                   </label>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                    <Input
+                      value={requestSearch}
+                      onChange={(e) => setRequestSearch(e.target.value)}
+                      placeholder="Buscar cualquier carta por nombre..."
+                      className="h-9 pl-8 text-xs"
+                    />
+                  </div>
                   <select
                     id="trade-request"
                     value={requestedCardId}
@@ -283,6 +380,89 @@ export function TradesClient({
                       </option>
                     ))}
                   </select>
+                </div>
+
+                {/* Live Visual Preview of Offered vs Requested Card */}
+                <div className="grid items-center gap-4 rounded-xl border border-white/10 bg-obsidian/65 p-4 md:col-span-2 md:grid-cols-[1fr_auto_1fr]">
+                  <div className="flex items-center gap-3.5 rounded-lg border border-crimson-500/30 bg-graphite-900/85 p-3">
+                    {selectedOfferedEntry ? (
+                      <>
+                        <div
+                          className="relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-obsidian"
+                          style={{ borderColor: selectedOfferedEntry.card.rarity.colorHex }}
+                        >
+                          <CardArtwork
+                            src={selectedOfferedEntry.card.frontImageUrl}
+                            alt={selectedOfferedEntry.card.name}
+                            categoryCode={selectedOfferedEntry.card.category.code}
+                            rarityColorHex={selectedOfferedEntry.card.rarity.colorHex}
+                            sizes="72px"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-crimson-300">
+                            Ofreces (la que tienes)
+                          </p>
+                          <p className="mt-0.5 truncate font-display text-sm font-black text-white">
+                            {selectedOfferedEntry.card.name}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {selectedOfferedEntry.card.category.name} ·{" "}
+                            <span style={{ color: selectedOfferedEntry.card.rarity.colorHex }}>
+                              {selectedOfferedEntry.card.rarity.name}
+                            </span>
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-slate-300">
+                            Tienes: x{selectedOfferedEntry.quantity}
+                            {selectedOfferedEntry.quantity === 1 ? " (última copia)" : ""}
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-500">Selecciona una carta para ofrecer.</p>
+                    )}
+                  </div>
+
+                  <div className="flex justify-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-graphite-900 text-crimson-300">
+                      <ArrowLeftRight className="h-4 w-4" />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3.5 rounded-lg border border-emerald-500/30 bg-graphite-900/85 p-3">
+                    {selectedRequestedCard ? (
+                      <>
+                        <div
+                          className="relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-obsidian"
+                          style={{ borderColor: selectedRequestedCard.rarity.colorHex }}
+                        >
+                          <CardArtwork
+                            src={selectedRequestedCard.frontImageUrl}
+                            alt={selectedRequestedCard.name}
+                            categoryCode={selectedRequestedCard.category.code}
+                            rarityColorHex={selectedRequestedCard.rarity.colorHex}
+                            sizes="72px"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                            Solicitas (la que quieres)
+                          </p>
+                          <p className="mt-0.5 truncate font-display text-sm font-black text-white">
+                            {selectedRequestedCard.name}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {selectedRequestedCard.category.name} ·{" "}
+                            <span style={{ color: selectedRequestedCard.rarity.colorHex }}>
+                              {selectedRequestedCard.rarity.name}
+                            </span>
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-500">Selecciona la carta que quieres.</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-2 md:col-span-2">
@@ -345,17 +525,36 @@ export function TradesClient({
                       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                         Ofrece @{trade.initiator.username}
                       </p>
-                      <ul className="mt-2.5 flex flex-col gap-2">
+                      <ul className="mt-2.5 flex flex-col gap-2.5">
                         {trade.offeredCards.map((item) => (
                           <li
                             key={item.cardId}
-                            className="flex items-center justify-between text-sm text-white"
+                            className="flex items-center justify-between gap-3 text-sm text-white"
                           >
-                            <span>
-                              {item.name}{" "}
-                              <span className="text-xs text-slate-400">({item.rarityName})</span>
-                            </span>
-                            <span className="font-mono font-bold text-crimson-300">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div
+                                className="relative flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-graphite-950"
+                                style={{ borderColor: item.rarityColorHex }}
+                              >
+                                <CardArtwork
+                                  src={item.frontImageUrl}
+                                  alt={item.name}
+                                  categoryCode={item.categoryCode}
+                                  rarityColorHex={item.rarityColorHex}
+                                  sizes="44px"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-white">{item.name}</p>
+                                <p className="text-[11px] text-slate-400">
+                                  {item.categoryName} ·{" "}
+                                  <span style={{ color: item.rarityColorHex }}>
+                                    {item.rarityName}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono font-bold text-crimson-300">
                               x{item.quantity}
                             </span>
                           </li>
@@ -367,17 +566,36 @@ export function TradesClient({
                       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                         Solicita a @{trade.recipient.username}
                       </p>
-                      <ul className="mt-2.5 flex flex-col gap-2">
+                      <ul className="mt-2.5 flex flex-col gap-2.5">
                         {trade.requestedCards.map((item) => (
                           <li
                             key={item.cardId}
-                            className="flex items-center justify-between text-sm text-white"
+                            className="flex items-center justify-between gap-3 text-sm text-white"
                           >
-                            <span>
-                              {item.name}{" "}
-                              <span className="text-xs text-slate-400">({item.rarityName})</span>
-                            </span>
-                            <span className="font-mono font-bold text-emerald-300">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div
+                                className="relative flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-graphite-950"
+                                style={{ borderColor: item.rarityColorHex }}
+                              >
+                                <CardArtwork
+                                  src={item.frontImageUrl}
+                                  alt={item.name}
+                                  categoryCode={item.categoryCode}
+                                  rarityColorHex={item.rarityColorHex}
+                                  sizes="44px"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-white">{item.name}</p>
+                                <p className="text-[11px] text-slate-400">
+                                  {item.categoryName} ·{" "}
+                                  <span style={{ color: item.rarityColorHex }}>
+                                    {item.rarityName}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono font-bold text-emerald-300">
                               x{item.quantity}
                             </span>
                           </li>
