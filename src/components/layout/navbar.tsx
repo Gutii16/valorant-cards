@@ -186,17 +186,17 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
               <Button
                 asChild
                 size="sm"
-                variant="ghost"
-                className="h-8 shrink-0 border border-white/10 px-2 text-xs"
+                variant={pathname === "/profile" ? "primary" : "secondary"}
+                className="h-8 shrink-0 border border-white/15 px-2.5 text-xs"
               >
-                <Link href="/profile" title={`Mi perfil (${user.displayName})`}>
+                <Link href="/profile" title={`Mi Perfil (${user.displayName})`}>
                   <TwitchAvatar
                     avatarUrl={user.avatarUrl}
                     displayName={user.displayName}
                     size="xs"
                     className="rounded-md"
                   />
-                  <span className="hidden max-w-[95px] truncate xl:inline">{user.displayName}</span>
+                  <span>Mi Perfil</span>
                   <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                     N{user.level}
                   </span>

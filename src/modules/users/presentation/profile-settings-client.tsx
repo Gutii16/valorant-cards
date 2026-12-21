@@ -379,7 +379,7 @@ export function ProfileSettingsClient({
           </Button>
         </TacticalPanelHeader>
         <TacticalPanelContent className="flex flex-col gap-3">
-          {sessions.map((session) => (
+          {sessions.map((session, idx) => (
             <div
               key={session.id}
               className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-obsidian/65 p-3.5"
@@ -388,7 +388,7 @@ export function ProfileSettingsClient({
                 <div className="flex items-center gap-2">
                   <Laptop className="h-4 w-4 shrink-0 text-crimson-400" />
                   <p className="truncate text-xs font-semibold text-white">
-                    {session.userAgent ?? "Navegador web"}
+                    {session.isCurrent ? "Sesión actual" : `Dispositivo conectado #${idx + 1}`}
                   </p>
                   {session.isCurrent ? <Badge variant="crimson">Actual</Badge> : null}
                 </div>
