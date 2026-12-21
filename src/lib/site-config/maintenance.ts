@@ -23,7 +23,7 @@ export interface MaintenanceModeConfig {
 
 const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
   enabled: false,
-  onlyWhenLive: true,
+  onlyWhenLive: false,
   reason: null,
   message:
     "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
@@ -42,7 +42,7 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
   }
 
   let manualEnabled = false;
-  let onlyWhenLive = true;
+  let onlyWhenLive = false;
   let manualMessage = DEFAULT_MAINTENANCE.message;
 
   try {
@@ -58,7 +58,7 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
       | undefined;
 
     manualEnabled = raw?.enabled === true;
-    onlyWhenLive = raw?.onlyWhenLive !== false; // default: true (auto-maintenance when offline)
+    onlyWhenLive = raw?.onlyWhenLive === true; // default: false (100% manual UP/DOWN control from /admin)
     if (typeof raw?.message === "string" && raw.message.trim().length > 0) {
       manualMessage = raw.message.trim().slice(0, 300);
     }

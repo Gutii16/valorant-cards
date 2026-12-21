@@ -250,7 +250,7 @@ export function AdminConsoleClient({
     maintenanceSetting?.enabled === true,
   );
   const [onlyWhenLive, setOnlyWhenLive] = React.useState(
-    maintenanceSetting?.onlyWhenLive !== false,
+    maintenanceSetting?.onlyWhenLive === true,
   );
   const [maintenanceMsg] = React.useState(
     maintenanceSetting?.message ||
@@ -314,34 +314,7 @@ export function AdminConsoleClient({
           <Button
             type="button"
             size="md"
-            variant={onlyWhenLive ? "primary" : "outline"}
-            disabled={busy}
-            onClick={async () => {
-              const nextOnlyWhenLive = !onlyWhenLive;
-              const ok = await runAdminRequest(
-                "/api/v1/admin/maintenance",
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    enabled: maintenanceEnabled,
-                    onlyWhenLive: nextOnlyWhenLive,
-                    message: maintenanceMsg,
-                  }),
-                },
-                nextOnlyWhenLive
-                  ? "Modo SOLO EN DIRECTO ACTIVADO. La web se cierra automáticamente cuando el stream está offline."
-                  : "Modo SOLO EN DIRECTO DESACTIVADO. La web permanecerá abierta aunque el stream esté offline.",
-              );
-              if (ok) setOnlyWhenLive(nextOnlyWhenLive);
-            }}
-          >
-            {onlyWhenLive ? "Solo en Directo: ACTIVO" : "Solo en Directo: OFF"}
-          </Button>
-          <Button
-            type="button"
-            size="md"
-            variant={maintenanceEnabled ? "destructive" : "outline"}
+            variant={maintenanceEnabled ? "destructive" : "primary"}
             disabled={busy}
             onClick={async () => {
               const nextEnabled = !maintenanceEnabled;
@@ -357,14 +330,41 @@ export function AdminConsoleClient({
                   }),
                 },
                 nextEnabled
-                  ? "Modo MANTENIMIENTO MANUAL ACTIVADO. Los usuarios normales ven la pantalla de mantenimiento."
-                  : "Modo mantenimiento manual DESACTIVADO.",
+                  ? "Web puesta en DOWN (Mantenimiento). Solo tú como ADMIN puedes entrar."
+                  : "Web puesta en UP (Abierta). Todos los usuarios pueden entrar.",
               );
               if (ok) setMaintenanceEnabled(nextEnabled);
             }}
           >
             <Wrench className="h-4 w-4" />
-            {maintenanceEnabled ? "Mantenimiento: ACTIVO (Desactivar)" : "Activar Mantenimiento"}
+            {maintenanceEnabled ? "Web: DOWN (Poner UP)" : "Web: UP (Poner DOWN)"}
+          </Button>
+          <Button
+            type="button"
+            size="md"
+            variant={onlyWhenLive ? "secondary" : "outline"}
+            disabled={busy}
+            onClick={async () => {
+              const nextOnlyWhenLive = !onlyWhenLive;
+              const ok = await runAdminRequest(
+                "/api/v1/admin/maintenance",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    enabled: maintenanceEnabled,
+                    onlyWhenLive: nextOnlyWhenLive,
+                    message: maintenanceMsg,
+                  }),
+                },
+                nextOnlyWhenLive
+                  ? "Auto-cierre offline ACTIVADO (la web se cierra sola si no estás en directo)."
+                  : "Auto-cierre offline DESACTIVADO (tú controlas UP / DOWN manualmente).",
+              );
+              if (ok) setOnlyWhenLive(nextOnlyWhenLive);
+            }}
+          >
+            {onlyWhenLive ? "Solo en Directo: ON" : "Solo en Directo: OFF"}
           </Button>
           <span className="font-mono text-xs text-slate-400">
             Mutaciones en audit_logs

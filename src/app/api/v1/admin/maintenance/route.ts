@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     const payload = {
       enabled: body.enabled,
-      onlyWhenLive: body.onlyWhenLive ?? true,
+      onlyWhenLive: body.onlyWhenLive ?? false,
       message:
         body.message ??
         "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
