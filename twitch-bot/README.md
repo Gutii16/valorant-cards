@@ -1,4 +1,4 @@
-# Bot de Twitch Oficial — VALORANT COLLECTION | GUTACREW (`@gutaardo16_`)
+# Bot de Twitch Oficial — GUTACREW CARDS | VALORANT FAN COLLECTION (`@gutaardo16_`)
 
 Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta dedicada (estilo `bot_gutaardo16` o `bot_gutacrew`, con insignia de Moderador) gestione **todos los comandos y recompensas del chat** sin depender de Streamer.bot ni responder desde tu cuenta principal.
 
@@ -28,7 +28,7 @@ Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta 
 3. Copia el **Access Token** y añade el prefijo `oauth:` (ej. `oauth:abc123...`).
 
 ### Paso 3: Configura `TWITCH_BOT_API_KEY` (clave compartida con Vercel)
-`TWITCH_BOT_API_KEY` es una contraseña aleatoria creada por ti para que solo tu bot pueda hablar con `valorantcards.com`. Si en Vercel está marcada como *Secret* (no se puede leer tras guardarla), genera una nueva en 5 segundos:
+`TWITCH_BOT_API_KEY` es una contraseña aleatoria creada por ti para que solo tu bot pueda hablar con `gutacrew.valorantcards.com`. Si en Vercel está marcada como *Secret* (no se puede leer tras guardarla), genera una nueva en 5 segundos:
 ```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```

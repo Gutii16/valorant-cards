@@ -1,4 +1,4 @@
-# Arquitectura — VALORANT COLLECTION | GUTACREW
+# Arquitectura — GUTACREW CARDS | VALORANT FAN COLLECTION
 
 ## Estilo Arquitectónico
 
@@ -11,7 +11,7 @@ Organizado en **13 dominios funcionales** dentro de `src/modules/`:
 3. `cards` — Catálogo maestro de 461 cartas HD en español (`es-ES`), 9 categorías, 5 rarezas en puntos básicos (`weight_bps`).
 4. `collections` — 7 colecciones con portadas HD y slots ordenados del álbum.
 5. `inventory` — Propiedad consolidada (`user_inventory`), ledger inmutable (`inventory_movements`) y reciclaje atómico de duplicados.
-6. `packs` — 5 sobres con portadas 3D propias, RNG criptográfico (`node:crypto.randomInt`), sistema **Pity Legendaria** (soft 10 / hard 15), cooldown gratuito de 15 min sincronizado web + `!pack` y canje de vouchers (bienvenida, subs, bits).
+6. `packs` — 6 packs con portadas 3D propias (5 cartas en los 4 primeros, 4 cartas en los 2 top), RNG criptográfico (`node:crypto.randomInt`), sesgo natural de duplicados, **God Pack** ultra-raro (`0,05%`), sistema **Pity Legendaria** (soft 10 / hard 15), cooldown gratuito de **10 min** sincronizado web + `!pack`, requisito de 30 min viendo el directo y canje de vouchers (bienvenida, subs `STANDARD_3`, 5 Subs / 500 Bits `ELITE_3`).
 7. `economy` — Moneda virtual **GutoCredits** respaldada por `wallet_accounts` y `wallet_transactions` (append-only).
 8. `trades` — Intercambios P2P con escrow (`locked_quantity`) y bloqueo determinístico anti-deadlock.
 9. `leaderboard` — 5 rankings comunitarios respaldados por `user_stats`.

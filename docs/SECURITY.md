@@ -1,4 +1,4 @@
-# Seguridad, Licencia y Modelo de Amenazas — VALORANT COLLECTION | GUTACREW
+# Seguridad, Licencia y Modelo de Amenazas — GUTACREW CARDS | VALORANT FAN COLLECTION
 
 ## Propiedad Intelectual y Cumplimiento
 

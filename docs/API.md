@@ -1,4 +1,4 @@
-# Referencia de API v1 — VALORANT COLLECTION | GUTACREW
+# Referencia de API v1 — GUTACREW CARDS | VALORANT FAN COLLECTION
 
 Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandarizado:
 
@@ -53,14 +53,15 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `GET` | `/api/v1/packs` | Pública | Sobres activos con probabilidades calculadas en servidor. |
-| `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, protección Pity (soft 10 / hard 15), ledger y actualización de stats/logros. |
-| `POST` | `/api/v1/packs/[id]/buy-bundle` | `USER` | **(Idempotency-Key)** Compra atómica de lote con descuento (`x5 -10%` o `x10 -20%`, ej. 10 Básicos por 800 GC) acreditando sobres listos para abrir. |
-| `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del sobre gratis de 3 cartas cada 15 min (cooldown compartido con `!pack`). |
-| `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción a elegir o 500+ bits) a coste `0 GC`. |
-| `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de sobres abiertos. |
+| `GET` | `/api/v1/packs` | Pública | Packs activos con probabilidades calculadas en servidor. |
+| `GET` | `/api/v1/packs/sync` | `USER` | Sincroniza en tiempo real (polling cada 12 s) cooldown gratis, saldo GC, vouchers pendientes y tiempo de visionado entre web y `!pack`. |
+| `POST` | `/api/v1/packs/[id]/open` | `USER` | **(Idempotency-Key)** Apertura atómica con RNG criptográfico, sesgo natural de duplicados, God Pack (`0,05%`), protección Pity (soft 10 / hard 15), guardia de mantenimiento y 30 min de directo. |
+| `POST` | `/api/v1/packs/[id]/buy-bundle` | `USER` | **(Idempotency-Key)** Compra atómica de lote con descuento (`x5 -10%` o `x10 -20%`) acreditando packs listos para abrir. |
+| `POST` | `/api/v1/packs/free-claim` | `USER` | **(Idempotency-Key)** Reclamo del pack gratis de **5 cartas cada 10 min** (cooldown compartido con `!pack`, exige 30 min de visionado en directo). |
+| `POST` | `/api/v1/packs/vouchers/[id]/redeem` | `USER` | **(Idempotency-Key)** Canjea un voucher pendiente (bienvenida, suscripción `STANDARD_3`, 5 Subs / 500 Bits `ELITE_3` o regalo admin) a coste `0 GC`. |
+| `GET` | `/api/v1/packs/openings` | `USER` | Historial paginado de packs abiertos. |
 | `GET` | `/api/v1/inventory` | `USER` | Cartas poseídas, duplicados y copias reservadas (solo lectura). |
-| `POST` | `/api/v1/inventory/recycle` | `USER` | **(Idempotency-Key)** Recicla duplicados por GutoCredits (`10/25/50/120/300 GC`) protegiendo la copia del álbum y bloqueos de trades. |
+| `POST` | `/api/v1/inventory/recycle` | `USER` | **(Idempotency-Key)** Recicla **solo duplicados** por GutoCredits (`5/12/25/60/150 GC`) protegiendo la copia del álbum y bloqueos de trades. |
 | `GET` | `/api/v1/inventory/history` | `USER` | Historial append-only `inventory_movements`. |
 | `GET` | `/api/v1/wallet` | `USER` | Saldo GutoCredits, acumulados y disponibilidad de bono diario. |
 | `GET` | `/api/v1/wallet/transactions` | `USER` | Ledger contable paginado `wallet_transactions`. |
@@ -71,7 +72,9 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `GET` | `/api/v1/trades` | `USER` | Lista ofertas recibidas, enviadas e historial (expira vencidas automáticamente). |
-| `POST` | `/api/v1/trades` | `USER` | Crea propuesta `PENDING` y bloquea cartas ofrecidas (`locked_quantity`). |
+| `GET` | `/api/v1/trades/partners` | `USER` | Lista coleccionistas activos disponibles para proponer un intercambio visual. |
+| `GET` | `/api/v1/trades/partners/[username]/cards` | `USER` | Lista cartas intercambiables de otro usuario marcando con `✨ TE FALTA` las que no tienes en tu álbum. |
+| `POST` | `/api/v1/trades` | `USER` | Crea propuesta `PENDING` (cualquier carta poseída, duplicada o no) y bloquea cartas ofrecidas (`locked_quantity`). |
 | `POST` | `/api/v1/trades/[id]/accept` | `USER` | Swap atómico anti-deadlock (solo destinatario). |
 | `POST` | `/api/v1/trades/[id]/reject` | `USER` | Rechaza oferta y libera escrow (solo destinatario). |
 | `POST` | `/api/v1/trades/[id]/cancel` | `USER` | Cancela oferta y libera escrow (solo creador). |
@@ -85,11 +88,12 @@ Todas las rutas REST están bajo `/api/v1` y responden en formato JSON estandari
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis cada 15 min o de pago con GutoCredits) y devuelve `chatMessage` formateado. |
+| `POST` | `/api/v1/bot/packs/open` | `Bot Bearer` | **(Idempotency-Key)** Ejecuta `!pack` (gratis de **5 cartas cada 10 min** o de pago con GutoCredits) y devuelve `chatMessage` formateado. |
+| `GET` | `/api/v1/bot/alerts/web-pulls` | `Bot Bearer` | Feed consultado cada 5 s por el bot mientras el canal está LIVE para anunciar en el chat las aperturas realizadas desde la web. |
 | `GET` | `/api/v1/bot/users/[twitchId]/summary` | `Bot Bearer` | Respuesta para `!album` / `!saldo` con cartas únicas, porcentaje, saldo GC y Pity (`X/15`). |
 | `GET` | `/api/v1/bot/leaderboard` | `Bot Bearer` | Respuesta para `!top` con el Top 5 del canal. |
-| `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos por suscripción (2 sobres a elegir) o cheer >= 500 bits (1 Sobre Especial cada 500 bits). |
-| `POST` | `/api/v1/bot/rewards/watch-time` | `Bot Bearer` | Verifica vía Twitch Helix que el canal está LIVE y entrega idempotentemente `+25 GC` cada 30 min a los viewers registrados presentes en el chat. |
+| `POST` | `/api/v1/bot/rewards/twitch-event` | `Bot Bearer` | **(Idempotency-Key)** Entrega vouchers automáticos: 1 Sub/Resub = **1 pack `STANDARD_3`**; cada 5 Subs regaladas o 500 Bits = **2 packs `ELITE_3`** (escalable hasta 20). |
+| `POST` | `/api/v1/bot/rewards/watch-time` | `Bot Bearer` | Verifica vía Twitch Helix que el canal está LIVE, suma `watch_time_minutes` cada 5 min (requisito de 30 min para abrir packs) y entrega `+25 GC` cada 30 min. |
 
 ## OBS Overlay y Twitch EventSub
 

@@ -1,15 +1,15 @@
-# Guía de Arquitectura y Funcionamiento — VALORANT COLLECTION | GUTACREW (`v1.0.0`)
+# Guía de Arquitectura y Funcionamiento — GUTACREW CARDS | VALORANT FAN COLLECTION (`BETA`)
 
-Documento diseñado para entender y explicar con claridad **qué está montado, cómo funciona por dentro y por qué se tomaron las decisiones técnicas** de **VALORANT COLLECTION | GUTACREW** (`https://gutacrew.valorantcards.com`).
+Documento diseñado para entender y explicar con claridad **qué está montado, cómo funciona por dentro y por qué se tomaron las decisiones técnicas** de **GUTACREW CARDS | VALORANT FAN COLLECTION** (`https://gutacrew.valorantcards.com`).
 
 ---
 
 ## 1. Explicación en 30 segundos (Resumen Ejecutivo)
 
-**VALORANT COLLECTION | GUTACREW** es una plataforma web full-stack de cartas coleccionables digitales de VALORANT creada para una comunidad de Twitch (`@gutaardo16_`).
+**GUTACREW CARDS | VALORANT FAN COLLECTION** es una plataforma web full-stack de cartas coleccionables digitales de VALORANT creada para una comunidad de Twitch (`@gutaardo16_`).
 
 - **100% gratuita y sin dinero real**: utiliza una moneda virtual (**GutoCredits**) y un catálogo real de **4.897 cartas HD** (agentes, armas, skins con su precio oficial en VP, tarjetas de pases de batalla desde Ep. 1 hasta hoy, sprays, amuletos, mapas, rangos, títulos y flex).
-- **Conectada en tiempo real con Twitch**: los usuarios entran con su cuenta de Twitch, abren packs gratis cada 15 minutos desde la web o con `!pack` en el chat, ven alertas en directo en OBS cuando sale una carta Épica/Legendaria, ganan monedas viendo el stream y pueden explorar álbumes de otros usuarios para intercambiar duplicados de forma segura.
+- **Conectada en tiempo real con Twitch**: los usuarios entran con su cuenta de Twitch, abren packs gratis de **5 cartas cada 10 minutos** desde la web o con `!pack` en el chat (tras 30 min viendo el directo), ven alertas en directo en OBS cuando salen cartas Épicas/Legendarias, `!pack` o recompensas, ganan monedas viendo el stream y pueden intercambiar cualquier carta de forma visual y segura.
 - **Arquitectura de producción 24/7**: desplegada en **Vercel** con dominio propio gestionado en **IONOS** (`gutacrew.valorantcards.com`), base de datos **PostgreSQL** en **Supabase (UE)** con 32 tablas protegidas por RLS, y un bot autónomo de Twitch en Node.js sin dependencias externas.
 
 ---
@@ -128,8 +128,8 @@ Cada módulo sigue 4 capas limpias:
 
 ### 5.5. Bot de Twitch (`bot_gutacrew`), OBS Overlay y Discord
 - `twitch-bot/src/bot.ts` se conecta por WebSocket TLS (`wss://irc-ws.chat.twitch.tv:443`) usando la cuenta del bot y llama a los endpoints `/api/v1/bot/*` autenticados con `Authorization: Bearer <TWITCH_BOT_API_KEY>`.
-- Gestiona `!pack` (sincronizado con el temporizador de 15 min de la web), `!album`, `!top`, `!ayuda`, `!regalar` (solo streamer y mods), recompensas por Subs y 500+ Bits, **+25 GC cada 30 min** viendo el directo y sincronización automática de etiquetas (`Follower`, `Sub`, `VIP`, `Mod`, `Streamer`).
-- **OBS Overlay (`/overlay?token=...`)**: página transparente protegida por token secreto rotativo que consulta aperturas Épicas/Legendarias recientes y lanza alertas animadas con sonido en el directo.
+- Gestiona `!pack` (sincronizado con el temporizador de **10 min** de la web, 5 cartas), `!album`, `!top`, `!ayuda`, `!regalar` (solo streamer y mods), recompensas por **1 Sub** (1 pack estándar a elegir) y **cada 5 Subs / 500 Bits** (2 packs Élite a elegir), anuncios en el chat de aperturas desde la web, heartbeat de visionado cada 5 min (requisito de 30 min + **+25 GC cada 30 min**) y sincronización automática de etiquetas (`Follower`, `Sub`, `VIP`, `Mod`, `Streamer`).
+- **OBS Overlay (`/overlay?token=...`)**: página transparente protegida por token secreto rotativo que consulta aperturas `!pack`, cartas Épicas/Legendarias (web y Twitch) y recompensas de Subs/Bits recientes y lanza alertas animadas con sonido en el directo.
 - **Discord Webhook**: anuncia automáticamente en un canal de Discord cada carta Legendaria abierta.
 
 ### 5.6. Seguridad, Privacidad y Cumplimiento Legal

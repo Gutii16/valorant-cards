@@ -1,8 +1,8 @@
-# VALORANT COLLECTION | GUTACREW · `v1.0.0`
+# GUTACREW CARDS | VALORANT FAN COLLECTION · `BETA`
 
-Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORANT** en HD creada por **Diego (`@gutaardo16_`)** para la comunidad **GutaCrew** en Twitch, desplegada en **`https://valorantcards.com`**.
+Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORANT** en HD creada por **Diego (`@gutaardo16_`)** para la comunidad **GutaCrew** en Twitch, desplegada en **`https://gutacrew.valorantcards.com`**.
 
-> **Versión actual**: **`v1.0.0` (Primera versión en actualización continua)** — Consulta el historial de versiones en [CHANGELOG.md](./CHANGELOG.md).
+> **Estado actual**: **`BETA` (en actualización continua)** — Consulta el historial de versiones en [CHANGELOG.md](./CHANGELOG.md).
 
 > **Propiedad y Aviso Legal**: Software privado con **todos los derechos reservados © 2026 Diego (`@gutaardo16_` / GutaCrew)** — ver [LICENSE](./LICENSE). Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**GutoCredits**) sin dinero real, pagos ni compraventa.
 
@@ -17,26 +17,26 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
   - Rarezas clasificadas por precio VP, exclusividad y época de lanzamiento (Exclusivas/No obtenibles, Ultra y Exclusivas de pago 2.175–4.350 VP → Legendarias; Prémium 1.775 VP → Épicas; Lujo 1.275 VP → Poco Comunes; Selecta 875 VP y Pase de Batalla → Comunes).
   - Colección `Edición Radiante — Especiales GutaCrew` reservada (`0` cartas) para futuras cartas originales inventadas de la comunidad.
   - Álbum interactivo con siluetas para cartas bloqueadas, filtros, búsqueda, ordenación, paginación y modal de inspección con volteo anverso/reverso.
-- **6 Sobres Progresivos, Lotes con Descuento, RNG Criptográfico, Pity y Economía (`/packs`, `/inventory`)**:
-  - 6 sobres con portadas propias y probabilidades estrictamente crecientes según su coste en GutoCredits:
-    - `BASIC_PACK` (100 GC, 3 cartas · 2% Legendaria) — gratis cada 15 min + lotes x5 (-10%) y x10 (-20% = 800 GC).
-    - `PREMIUM_PACK` (220 GC, 5 cartas · 4% Legendaria / 12% Épica).
-    - `SPECIAL_PACK` (380 GC, 5 cartas · 7% Legendaria / 16% Épica · 1 Rara+ garantizada · gratis con 500+ Bits).
-    - `EVENT_PACK` (500 GC, 5 cartas · 10% Legendaria / 20% Épica · 1 Rara+ garantizada).
-    - `LEGENDARY_PACK` (750 GC, 5 cartas · 17% Legendaria / 28% Épica · 1 Épica+ garantizada).
-    - `RADIANT_PACK` (1.500 GC, 5 cartas · 30% Legendaria / 35% Épica · 1 Épica+ garantizada).
-  - **Pack de Bienvenida**: `500 GutoCredits + 1 Sobre Normal Gratis` al registrarse.
-  - **Temporizador en vivo** del sobre gratis cada 15 minutos en la barra superior y en `/packs`.
-  - **Protección Pity Legendaria**: probabilidad progresiva desde el sobre 10 hasta **67%** en el sobre 15.
-  - **Reciclaje de Duplicados**: convierte copias sobrantes en GutoCredits (`10 / 25 / 50 / 120 / 300 GC`) sin tocar la última copia ni cartas bloqueadas en intercambios.
+- **6 Packs Progresivos, Lotes con Descuento, RNG Criptográfico, God Pack, Pity y Economía (`/packs`, `/inventory`)**:
+  - 6 packs con portadas 3D propias y probabilidades estrictamente crecientes según su coste en GutoCredits (más probabilidad ultra-rara de **God Pack** del **0,05%** con todo Legendarias y sesgo natural de duplicados para alargar el álbum):
+    - `BASIC_PACK` (**160 GC**, **5 cartas** · `0,5%` Legendaria) — gratis cada **10 min** + lotes x5 (-10%) y x10 (-20%).
+    - `PREMIUM_PACK` (**260 GC**, **5 cartas** · `1,5%` Legendaria / `10%` Épica).
+    - `SPECIAL_PACK` (**420 GC**, **5 cartas** · `3,5%` Legendaria / `15%` Épica · 1 Rara+ garantizada).
+    - `EVENT_PACK` (**580 GC**, **5 cartas** · `6%` Legendaria / `20%` Épica · 1 Rara+ garantizada).
+    - `LEGENDARY_PACK` (**900 GC**, **4 cartas** · `11%` Legendaria / `28%` Épica · 1 Épica+ garantizada).
+    - `RADIANT_PACK` (**1.600 GC**, **4 cartas** · `18%` Legendaria / `35%` Épica · 1 Épica+ garantizada).
+  - **Pack de Bienvenida**: `500 GutoCredits + 1 Pack Normal Gratis` al registrarse.
+  - **Temporizador en vivo** del pack gratis cada **10 minutos** en la barra superior y en `/packs` (sincronizado con `!pack`; requiere **30 min viendo el directo** para abrir packs).
+  - **Protección Pity Legendaria**: probabilidad progresiva desde el pack 10 hasta **67%** en el pack 15.
+  - **Reciclaje de Duplicados**: convierte solo copias sobrantes en GutoCredits (`5 / 12 / 25 / 60 / 150 GC`) desde el Inventario/Álbum sin tocar la última copia ni cartas bloqueadas en intercambios.
 - **Bot Autónomo de Twitch (`twitch-bot/`)**:
   - Zero-dependency (Node.js 22+) con lanzador de 1 clic en Windows (`twitch-bot/iniciar-bot.bat`).
-  - Comandos `!pack`, `!album`, `!top`, `!ayuda`, recompensas por **Suscripción (2 sobres a elegir)**, **500+ Bits (1 Sobre Especial)** y **+25 GC cada 30 min viendo el directo**.
+  - Comandos `!pack`, `!album`, `!top`, `!ayuda`, `!regalar` (mods), recompensas por **1 Sub / Resub (1 pack estándar a elegir)**, **cada 5 Subs regaladas o 500 Bits (2 packs Élite a elegir)**, anuncios en el chat de aperturas desde la web, heartbeat de visionado cada 5 min y **+25 GC cada 30 min viendo el directo**.
 - **Overlay OBS en Tiempo Real (`/overlay`) y Webhook de Discord**:
-  - Fuente de navegador transparente protegida por token secreto rotativo (configurable en `/admin → Configuración`) para alertas con sonido al abrir cartas **Épicas** o **Legendarias**.
+  - Fuente de navegador transparente protegida por token secreto rotativo (configurable en `/admin → Configuración`) para alertas con sonido al abrir `!pack` (5 cartas), cartas **Épicas** o **Legendarias** (web y Twitch) y recompensas de Subs/Bits.
   - Webhook opcional de Discord para anunciar automáticamente cada carta **Legendaria** obtenida.
-- **Panel `/admin`, Modo Mantenimiento y Contacto (`/contact`)**:
-  - Gestión completa de cartas/packs/usuarios, botón 1-clic de **Modo Mantenimiento** (solo ADMIN accede cuando está activo), entrega masiva de packs a usuarios seleccionados, presencia en vivo (con visitas/clics solo para ADMIN), etiquetas de comunidad de Twitch (`Follower`, `Suscriptor`, `VIP`, `Mod`, `Streamer`), `audit_logs` inmutables, **Vercel Web Analytics** y página profesional de contacto (`/contact`).
+- **Panel `/admin`, Control de Estado Web y Contacto (`/contact`)**:
+  - Gestión completa de cartas/packs/usuarios, panel **Estado de la Web** (`Online/Offline`, `Cierre programado 23:59` con banner sticky y modo `Solo en Directo`), entrega masiva de packs (`STANDARD_3`, `ELITE_3`, específico o cualquiera), presencia en vivo (con visitas/clics solo para ADMIN), etiquetas de comunidad de Twitch (`Follower`, `Suscriptor`, `VIP`, `Mod`, `Streamer`), `audit_logs` inmutables, **HSTS**, **Vercel Web Analytics** y página de contacto (`/contact`).
 
 ---
 

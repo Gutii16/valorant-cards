@@ -10,8 +10,8 @@
 - [x] **Fase 7**: Integración Twitch EventSub (HMAC-SHA256, anti-replay, deduplicación y reglas configurables).
 - [x] **Fase 8**: QA completo (Vitest + Playwright E2E + smoke check), auditoría de seguridad, `Dockerfile` multi-stage y documentación inicial.
 - [x] **Fase 9 (Producción & Comunidad GutaCrew)**:
-  - Despliegue productivo en **`https://valorantcards.com`** (Vercel + Supabase Cloud `eu-west-3` + optimización Supavisor `max_pipeline: 1` + Vercel Web Analytics).
-  - Catálogo ampliado a **461 cartas HD** en español (`es-ES`) en 7 colecciones + vitrina táctica HD 1:1 para Amuletos + portada HD propia de Amuletos + **5 portadas 3D metalizadas** propias para sobres.
-  - Pack de bienvenida (`500 GC + 1 sobre gratis`), sobre gratis de 3 cartas cada 15 min sincronizado web + `!pack`, vouchers por Suscripción (2 sobres a elegir) y 500+ Bits (1 Sobre Especial).
+  - Despliegue productivo en **`https://gutacrew.valorantcards.com`** (Vercel + Supabase Cloud `eu-west-3` + optimización Supavisor `max_pipeline: 1` + HSTS + Vercel Web Analytics).
+  - Catálogo ampliado a **4.897 cartas HD** en español (`es-ES`) + vitrina táctica HD 1:1 para Amuletos + portada HD propia de Amuletos + **6 packs con portadas 3D metalizadas** (5 cartas en los 4 primeros, 4 cartas en los 2 top).
+  - Pack de bienvenida (`500 GC + 1 pack gratis`), pack gratis de **5 cartas cada 10 min** sincronizado web + `!pack` (con requisito de 30 min viendo el directo), vouchers por 1 Sub (`STANDARD_3`) y cada 5 Subs / 500 Bits (`ELITE_3`), y **God Pack** ultra-raro (`0,05%`).
   - **Protección Pity Legendaria** (soft 10 / hard 15), **reciclaje atómico de duplicados**, **OBS Overlay (`/overlay`)**, **bot autónomo de Twitch (`twitch-bot/`)** y eliminación de perfil (GDPR).
   - Licencia privada (*Todos los derechos reservados © 2026 `@gutaardo16_`*), cumplimiento Riot Games *Legal Jibber Jabber* y enlace único de PayPal voluntario + redes sociales en footer.

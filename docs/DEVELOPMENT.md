@@ -1,4 +1,4 @@
-# Guía de Desarrollo y QA — VALORANT COLLECTION | GUTACREW
+# Guía de Desarrollo y QA — GUTACREW CARDS | VALORANT FAN COLLECTION
 
 ## 1. Requisitos Previos
 
@@ -27,7 +27,7 @@ Edita `.env.local` con al menos:
 # 3. Levantar PostgreSQL 16 local (si no usas Supabase Cloud)
 docker compose up -d
 
-# 4. Aplicar las 12 migraciones SQL versionadas (0001–0012) y el seed inicial
+# 4. Aplicar las 30 migraciones SQL versionadas (0001–0030) y el seed inicial
 npm run db:migrate
 npm run db:seed
 
@@ -64,11 +64,11 @@ npm run qa
 # Comandos individuales
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint .
-npm run test:unit    # 10 suites Vitest (65 tests)
+npm run test:unit    # 10 suites Vitest (73 tests)
 npm run test:e2e     # Playwright E2E
 ```
 
 ## 6. Despliegue en Producción
 
-- **Web**: conectada en **Vercel** (`https://valorantcards.com`) sobre **Supabase Cloud (`eu-west-3`)** con despliegue automático en cada `git push origin main` (compatible con repositorio GitHub privado) y **Vercel Web Analytics** activo.
+- **Web**: conectada en **Vercel** (`https://gutacrew.valorantcards.com`) sobre **Supabase Cloud (`eu-west-3`)** con despliegue automático en cada `git push origin main` (compatible con repositorio GitHub privado), **HSTS** y **Vercel Web Analytics** activos.
 - **Docker alternativo**: `docker compose --profile prod up --build -d`.

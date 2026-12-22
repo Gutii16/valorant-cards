@@ -1,4 +1,4 @@
-# Modelo de Datos y Migraciones — VALORANT COLLECTION | GUTACREW
+# Modelo de Datos y Migraciones — GUTACREW CARDS | VALORANT FAN COLLECTION
 
 ## Migraciones Versionadas (`supabase/migrations/`)
 
@@ -33,3 +33,10 @@ Todas las migraciones son idempotentes y compatibles con **Supabase Cloud Postgr
 - `site_presence` y `site_metrics` (migración `0019_presence_visits_titles_flex.sql`): contabilizan visitantes activos (ventana de 90s), usuarios conectados con Twitch, visitas acumuladas y clics totales con RLS habilitado.
 - Categorías completas del catálogo: `AGENTS`, `WEAPONS`, `WEAPON_SKINS`, `MAPS`, `PLAYER_CARDS`, `SPRAYS`, `GUN_BUDDIES`, `RANKS`, `TITLES`, `FLEX` y `SPECIAL`. Las cartas almacenan en `metadata` su precio oficial (`costVp`, `costKc`) y estado de disponibilidad (`unobtainable`).
 - Migraciones `0020`–`0022`: soporte de borrado seguro de usuarios con ledgers inmutables (`app.allow_user_erasure`), reclasificación VP de skins, probabilidades progresivas de los 6 packs, etiquetas comunitarias de Twitch (`users.community_badge`), tipo de movimiento `PACK_SELL`, clave `maintenance_mode` en `system_settings` y nomenclatura unificada `Pack / Packs`.
+- Migraciones `0023`–`0030` (economía actual y mecánicas de directo):
+  - `0023_basic_pack_6_cards_and_10m_cooldown.sql` y `0024_basic_pack_5_cards.sql`: ajuste del cooldown compartido gratis (web + `!pack`) a **600 s (10 min)** y **5 cartas** en los 4 primeros packs.
+  - `0025_lower_legendary_rates_first_3_packs.sql` y `0027_lower_top_3_packs_legendary_rates.sql`: rebalanceo de probabilidades de Legendaria en los 6 packs (`0.5% → 1.5% → 3.5% → 6% → 11% → 18%`, más probabilidad ultra-rara de **God Pack** del **0,05%** en servidor).
+  - `0026_allow_trade_any_card.sql`: activa `allow_trade_last_copy = true` en `system_settings` para permitir intercambiar cualquier carta poseída (no solo duplicados).
+  - `0028_user_watch_time_minutes.sql`: añade `users.watch_time_minutes` y `min_watch_minutes_for_packs = 30` para exigir 30 min de visionado en directo antes de abrir packs.
+  - `0029_rebalance_pack_prices_economy.sql`: ajuste de precios en GutoCredits (`160 / 260 / 420 / 580 / 900 / 1600 GC`) acorde al reciclaje reducido de duplicados (`5 / 12 / 25 / 60 / 150 GC`).
+  - `0030_top_2_packs_4_cards.sql`: ajusta *Sobre Carmesí Legendario* y *Pack Radiante Supremo* a **4 cartas** cada uno.
