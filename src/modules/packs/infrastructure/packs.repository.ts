@@ -1896,12 +1896,26 @@ export class DrizzlePacksRepository {
       }
 
       const activePacks = await tx
-        .select({ code: schema.packs.code, costGutocoins: schema.packs.costGutocoins })
+        .select({
+          code: schema.packs.code,
+          costGutocoins: schema.packs.costGutocoins,
+          cardsCount: schema.packs.cardsCount,
+          guaranteedSlots: schema.packs.guaranteedSlots,
+        })
         .from(schema.packs)
         .where(isNull(schema.packs.deletedAt));
 
-      const costMap = new Map(activePacks.map((p) => [p.code, p.costGutocoins]));
-      const sellCoins = computePackVoucherSellValue(voucher.allowedPackCodes, costMap);
+      const packMetaMap = new Map(
+        activePacks.map((p) => [
+          p.code,
+          {
+            costGutocoins: p.costGutocoins,
+            cardsCount: p.cardsCount,
+            guaranteedSlots: p.guaranteedSlots,
+          },
+        ]),
+      );
+      const sellCoins = computePackVoucherSellValue(voucher.allowedPackCodes, packMetaMap);
 
       const creditResult = await applyWalletLedgerEntryTx(tx, {
         userId: params.userId,
@@ -1960,14 +1974,28 @@ export class DrizzlePacksRepository {
       }
 
       const activePacks = await tx
-        .select({ code: schema.packs.code, costGutocoins: schema.packs.costGutocoins })
+        .select({
+          code: schema.packs.code,
+          costGutocoins: schema.packs.costGutocoins,
+          cardsCount: schema.packs.cardsCount,
+          guaranteedSlots: schema.packs.guaranteedSlots,
+        })
         .from(schema.packs)
         .where(isNull(schema.packs.deletedAt));
-      const costMap = new Map(activePacks.map((p) => [p.code, p.costGutocoins]));
+      const packMetaMap = new Map(
+        activePacks.map((p) => [
+          p.code,
+          {
+            costGutocoins: p.costGutocoins,
+            cardsCount: p.cardsCount,
+            guaranteedSlots: p.guaranteedSlots,
+          },
+        ]),
+      );
 
       let totalCoins = 0;
       for (const v of valid) {
-        totalCoins += computePackVoucherSellValue(v.allowedPackCodes, costMap);
+        totalCoins += computePackVoucherSellValue(v.allowedPackCodes, packMetaMap);
       }
 
       const soldIds = valid.map((v) => v.id);

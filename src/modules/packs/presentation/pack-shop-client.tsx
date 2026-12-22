@@ -1225,7 +1225,16 @@ export function PackShopClient({
                           );
                           const unitSell = computePackVoucherSellValue(
                             nextVoucher.allowedPackCodes,
-                            new Map(packs.map((p) => [p.code, p.costGutocoins])),
+                            new Map(
+                              packs.map((p) => [
+                                p.code,
+                                {
+                                  costGutocoins: p.costGutocoins,
+                                  cardsCount: p.cardsCount,
+                                  guaranteedSlots: p.guaranteedSlots,
+                                },
+                              ]),
+                            ),
                           );
                           const totalSellCoins = unitSell * chosenQty;
                           return (
@@ -1398,11 +1407,24 @@ export function PackShopClient({
                         variant="outline"
                         disabled={isAnyBusy}
                         onClick={() => handleSellVoucher(voucher)}
+                        title="Valor proporcional al precio y contenido de los packs elegibles"
                       >
                         <Coins className="h-3.5 w-3.5 text-amber-300" />
                         {sellingVoucherId === voucher.id
                           ? "Vendiendo..."
-                          : `Vender (+${computePackVoucherSellValue(voucher.allowedPackCodes)} GC)`}
+                          : `Vender (+${computePackVoucherSellValue(
+                              voucher.allowedPackCodes,
+                              new Map(
+                                packs.map((p) => [
+                                  p.code,
+                                  {
+                                    costGutocoins: p.costGutocoins,
+                                    cardsCount: p.cardsCount,
+                                    guaranteedSlots: p.guaranteedSlots,
+                                  },
+                                ]),
+                              ),
+                            ).toLocaleString("es-ES")} GC)`}
                       </Button>
                       <Button
                         type="button"

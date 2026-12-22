@@ -170,9 +170,9 @@ export const GOD_PACK_CHANCE_BPS = 5; // 0.05% (1 in 2,000 packs) chance for all
  * duplicate recycling & P2P trades meaningful from early on.
  */
 export const DUPLICATE_BIAS_BPS_BY_RARITY: Record<RarityCode, number> = {
-  COMMON: 3800, // 38%
-  UNCOMMON: 3500, // 35%
-  RARE: 3000, // 30%
+  COMMON: 6200, // 62%
+  UNCOMMON: 5500, // 55%
+  RARE: 4500, // 45%
   EPIC: 2000, // 20%
   LEGENDARY: 1500, // 15%
 };
