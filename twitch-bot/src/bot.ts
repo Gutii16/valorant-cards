@@ -482,12 +482,45 @@ void callPlatformApi<{ chatMessage?: string }>("/api/v1/bot/leaderboard?limit=1"
 
 const seenWebPullAlertIds = new Set<string>();
 let webPullAlertsInitialized = false;
+let lastKnownSiteOnline: boolean | null = null;
 
 async function pollWebPullAlerts() {
   if (!activeWs || activeWs.readyState !== WebSocket.OPEN) return;
   const res = await callPlatformApi<{
-    alerts: Array<{ id: string; rarityCode: "EPIC" | "LEGENDARY"; chatMessage: string }>;
+    alerts: Array<{ id: string; rarityCode: string; chatMessage: string }>;
+    siteStatus?: {
+      isOnline: boolean;
+      reason: "MANUAL" | "STREAM_OFFLINE" | "SCHEDULED_CLOSE" | null;
+      closeAtTime: string | null;
+    };
   }>("/api/v1/bot/alerts/web-pulls");
+
+  if (res.data?.siteStatus) {
+    const { isOnline, reason, closeAtTime } = res.data.siteStatus;
+    if (lastKnownSiteOnline === null) {
+      lastKnownSiteOnline = isOnline;
+      console.log(
+        `[bot] 📡 Estado inicial de la web: ${isOnline ? "ONLINE" : `OFFLINE (${reason ?? "MANUAL"})`}`,
+      );
+    } else if (lastKnownSiteOnline !== isOnline) {
+      lastKnownSiteOnline = isOnline;
+      if (isOnline) {
+        const closeSuffix = closeAtTime ? ` (abierta hoy hasta las ${closeAtTime})` : "";
+        console.log("[bot] 🟢 Web pasó a ONLINE — anunciando en el chat de Twitch");
+        sendChat(
+          config.channel,
+          `🟢 ¡GUTACREW CARDS ya está ONLINE! Entra a abrir tus packs gratis cada 10 min y completar tu álbum${closeSuffix} → ${config.apiBaseUrl}`,
+        );
+      } else {
+        console.log(`[bot] 🔴 Web pasó a OFFLINE (${reason ?? "MANUAL"}) — anunciando en el chat`);
+        const offlineMsg =
+          reason === "SCHEDULED_CLOSE" && closeAtTime
+            ? `🔴 GUTACREW CARDS ha cerrado automáticamente a las ${closeAtTime}. ¡Gracias por abrir packs hoy, tus cartas y saldo siguen a salvo hasta el próximo directo!`
+            : `🔴 GUTACREW CARDS se ha cerrado por hoy / entrado en mantenimiento. ¡Tus cartas, packs y saldo siguen a salvo hasta el próximo directo!`;
+        sendChat(config.channel, offlineMsg);
+      }
+    }
+  }
 
   if (!res.data?.alerts) return;
 

@@ -11,6 +11,7 @@ import {
 } from "@/lib/site-config/maintenance";
 import { authorizeAdminMutation } from "@/modules/admin/application/admin-context";
 import { recordAuditLog } from "@/modules/admin/infrastructure/audit.repository";
+import { syncDiscordSiteStatusNotification } from "@/modules/twitch/infrastructure/discord-webhook";
 
 const maintenanceSchema = z.object({
   enabled: z.boolean(),
@@ -86,6 +87,17 @@ export async function POST(request: NextRequest) {
 
     invalidateMaintenanceCache();
     const effective = await getMaintenanceModeConfig();
+
+    // Notify Discord automatically if effective ONLINE/OFFLINE state changed
+    void syncDiscordSiteStatusNotification(
+      {
+        isOnline: !effective.enabled,
+        reason: effective.reason,
+        closeAtTime: effective.closeTimerEnabled ? effective.closeAtTime : null,
+      },
+      { forceOnFirstRun: true },
+    );
+
     return apiOk({ ...payload, effective }, { requestId });
   } catch (error) {
     return apiError(error, request);

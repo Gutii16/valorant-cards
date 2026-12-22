@@ -3,9 +3,10 @@ import { type NextRequest } from "next/server";
 import { getDb, schema } from "@/lib/db/client";
 import { publicEnv } from "@/lib/env";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
-import { DEFAULT_TWITCH_CHANNEL } from "@/lib/site-config/maintenance";
+import { DEFAULT_TWITCH_CHANNEL, getMaintenanceModeConfig } from "@/lib/site-config/maintenance";
 import { assertValidBotBearerToken } from "@/modules/twitch/application/bot-pack.service";
 import { isTwitchChannelLive } from "@/modules/twitch/application/watch-time.service";
+import { syncDiscordSiteStatusNotification } from "@/modules/twitch/infrastructure/discord-webhook";
 
 export interface BotWebPullAlert {
   id: string;
@@ -33,11 +34,22 @@ export async function GET(request: NextRequest) {
       process.env.TWITCH_BOT_API_KEY ?? "",
     );
 
+    // Always compute effective site ONLINE/OFFLINE state so the Twitch bot & Discord
+    // can announce both manual toggles and automatic transitions (23:59 close / stream live).
+    const maintenance = await getMaintenanceModeConfig();
+    const siteStatus = {
+      isOnline: !maintenance.enabled,
+      reason: maintenance.reason,
+      closeAtTime: maintenance.closeTimerEnabled ? maintenance.closeAtTime : null,
+    };
+
+    void syncDiscordSiteStatusNotification(siteStatus);
+
     // Only announce web openings in Twitch chat while the channel is LIVE
     const isLive = await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL);
     if (!isLive) {
       return apiOk(
-        { alerts: [] as BotWebPullAlert[] },
+        { alerts: [] as BotWebPullAlert[], siteStatus },
         {
           requestId: getRequestId(request),
           headers: { "Cache-Control": "no-store, max-age=0" },
@@ -147,7 +159,7 @@ export async function GET(request: NextRequest) {
     });
 
     return apiOk(
-      { alerts },
+      { alerts, siteStatus },
       {
         requestId: getRequestId(request),
         headers: { "Cache-Control": "no-store, max-age=0" },
