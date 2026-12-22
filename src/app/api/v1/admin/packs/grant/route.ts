@@ -17,20 +17,25 @@ const ALL_PACK_CODES = [
   "RADIANT_PACK",
 ] as const;
 
+const STANDARD_3_PACK_CODES = ["BASIC_PACK", "PREMIUM_PACK", "SPECIAL_PACK"] as const;
+const ELITE_3_PACK_CODES = ["EVENT_PACK", "LEGENDARY_PACK", "RADIANT_PACK"] as const;
+
 const grantPacksSchema = z.object({
   userIds: z.array(z.string().uuid("ID de usuario inválido.")).min(1).max(200),
-  packCode: z.enum(["ANY", ...ALL_PACK_CODES]),
+  packCode: z.enum(["ANY", "STANDARD_3", "ELITE_3", ...ALL_PACK_CODES]),
   quantity: z.number().int().min(1).max(50),
   reason: z.string().trim().min(3, "Indica un motivo (mínimo 3 caracteres).").max(200),
 });
 
 const PACK_DISPLAY_NAMES: Record<string, string> = {
   ANY: "Pack a elegir (cualquier calidad)",
+  STANDARD_3: "Pack a elegir (Básico, Premium o Especial)",
+  ELITE_3: "Pack Élite a elegir (GutaCrew, Legendario o Supremo)",
   BASIC_PACK: "Pack Táctico Básico",
   PREMIUM_PACK: "Pack Operativo Premium",
   SPECIAL_PACK: "Pack Protocolo Especial",
   EVENT_PACK: "Pack de Evento GutaCrew",
-  LEGENDARY_PACK: "Sobre Carmesí Legendario",
+  LEGENDARY_PACK: "Pack Carmesí Legendario",
   RADIANT_PACK: "Pack Radiante Supremo",
 };
 
@@ -56,7 +61,13 @@ export async function POST(request: NextRequest) {
       }
 
       const allowedPackCodes =
-        body.packCode === "ANY" ? [...ALL_PACK_CODES] : [body.packCode];
+        body.packCode === "ANY"
+          ? [...ALL_PACK_CODES]
+          : body.packCode === "STANDARD_3"
+            ? [...STANDARD_3_PACK_CODES]
+            : body.packCode === "ELITE_3"
+              ? [...ELITE_3_PACK_CODES]
+              : [body.packCode];
       const packLabel = PACK_DISPLAY_NAMES[body.packCode] ?? body.packCode;
       const batchId = randomUUID();
 

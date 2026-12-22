@@ -828,13 +828,15 @@ export function AdminConsoleClient({
                       onChange={(e) => setGiftPackCode(e.target.value)}
                       className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
                     >
+                      <option value="STANDARD_3">A elegir entre los 3 primeros (Básico · Premium · Especial)</option>
+                      <option value="ELITE_3">A elegir entre los 3 Élite (GutaCrew · Legendario · Supremo)</option>
                       <option value="ANY">A elegir por el usuario (cualquiera)</option>
                       <option value="BASIC_PACK">Pack Táctico Básico (5 cartas)</option>
                       <option value="PREMIUM_PACK">Pack Operativo Premium (5 cartas)</option>
                       <option value="SPECIAL_PACK">Pack Protocolo Especial (5 cartas · 1 Rara+)</option>
                       <option value="EVENT_PACK">Pack de Evento GutaCrew (5 cartas · 1 Rara+)</option>
-                      <option value="LEGENDARY_PACK">Sobre Carmesí Legendario (5 cartas · 1 Épica+)</option>
-                      <option value="RADIANT_PACK">Pack Radiante Supremo (5 cartas · 30% Leg.)</option>
+                      <option value="LEGENDARY_PACK">Pack Carmesí Legendario (4 cartas · 1 Épica+)</option>
+                      <option value="RADIANT_PACK">Pack Radiante Supremo (4 cartas · 18% Leg.)</option>
                     </select>
                   </div>
                   <div className="md:col-span-2">

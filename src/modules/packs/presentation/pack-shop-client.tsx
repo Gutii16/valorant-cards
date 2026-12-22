@@ -60,8 +60,8 @@ const PACK_TIER_LABELS: Record<string, string> = {
   BASIC_PACK: "Calidad Normal · 5 cartas",
   PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
   SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
-  LEGENDARY_PACK: "Calidad Legendaria · Odds mejoradas",
-  RADIANT_PACK: "Calidad Suprema · 30% Legendaria",
+  LEGENDARY_PACK: "Calidad Legendaria · 4 cartas · 1 Épica+",
+  RADIANT_PACK: "Calidad Suprema · 4 cartas · 18% Legendaria",
   EVENT_PACK: "Edición Especial GutaCrew",
 };
 

@@ -388,7 +388,7 @@ export function rollPackSlots(params: {
   const godPackRand = params.godPackRandomInt ?? secureRandomInt;
   const isGodPack =
     Boolean(legendaryEntry) &&
-    params.cardsCount >= 5 &&
+    params.cardsCount >= 4 &&
     godPackChanceBps > 0 &&
     godPackRand(0, TOTAL_RARITY_BPS) < godPackChanceBps;
 
