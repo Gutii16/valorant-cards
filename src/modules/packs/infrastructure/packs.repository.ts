@@ -1865,6 +1865,7 @@ export class DrizzlePacksRepository {
   async sellPackVoucherAtomically(params: {
     userId: string;
     voucherId: string;
+    packCode?: string;
   }): Promise<{
     voucherId: string;
     coinsEarned: number;
@@ -1895,6 +1896,10 @@ export class DrizzlePacksRepository {
         throw new ConflictError("Este vale de pack ha expirado.");
       }
 
+      if (params.packCode && !voucher.allowedPackCodes.includes(params.packCode)) {
+        throw new ConflictError("El pack seleccionado no es elegible para este vale.");
+      }
+
       const activePacks = await tx
         .select({
           code: schema.packs.code,
@@ -1915,7 +1920,8 @@ export class DrizzlePacksRepository {
           },
         ]),
       );
-      const sellCoins = computePackVoucherSellValue(voucher.allowedPackCodes, packMetaMap);
+      const targetCodes = params.packCode ? [params.packCode] : voucher.allowedPackCodes;
+      const sellCoins = computePackVoucherSellValue(targetCodes, packMetaMap);
 
       const creditResult = await applyWalletLedgerEntryTx(tx, {
         userId: params.userId,

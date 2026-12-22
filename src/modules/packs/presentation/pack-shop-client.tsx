@@ -687,7 +687,7 @@ export function PackShopClient({
     }
   }
 
-  async function handleSellVoucher(voucher: PackVoucherDto) {
+  async function handleSellVoucher(voucher: PackVoucherDto, chosenPackCode?: string) {
     if (isAnyBusy) return;
     setSellingVoucherId(voucher.id);
     setError(null);
@@ -696,6 +696,12 @@ export function PackShopClient({
     try {
       const res = await fetch(`/api/v1/packs/vouchers/${voucher.id}/sell`, {
         method: "POST",
+        ...(chosenPackCode
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ packCode: chosenPackCode }),
+            }
+          : {}),
       });
       const json = (await res.json()) as {
         data?: { voucherId: string; coinsEarned: number; balanceAfter: number; label: string };
@@ -1406,14 +1412,14 @@ export function PackShopClient({
                         size="sm"
                         variant="outline"
                         disabled={isAnyBusy}
-                        onClick={() => handleSellVoucher(voucher)}
-                        title="Valor proporcional al precio y contenido de los packs elegibles"
+                        onClick={() => handleSellVoucher(voucher, chosenCode)}
+                        title="Valor proporcional al precio y contenido del pack seleccionado"
                       >
                         <Coins className="h-3.5 w-3.5 text-amber-300" />
                         {sellingVoucherId === voucher.id
                           ? "Vendiendo..."
                           : `Vender (+${computePackVoucherSellValue(
-                              voucher.allowedPackCodes,
+                              [chosenCode],
                               new Map(
                                 packs.map((p) => [
                                   p.code,
