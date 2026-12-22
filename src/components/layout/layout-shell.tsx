@@ -173,15 +173,19 @@ export function LayoutShell({
       ) : null}
       {header}
       {!maintenance?.enabled && formattedCountdown ? (
-        <div className="sticky top-16 z-30 border-b border-amber-400/40 bg-gradient-to-r from-crimson-950/95 via-amber-950/90 to-crimson-950/95 px-4 py-1.5 text-center text-xs font-semibold text-amber-100 backdrop-blur-md">
-          <span className="inline-flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded bg-crimson-500/30 px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-crimson-200">
-              <Clock className="h-3 w-3 text-amber-300" />
-              CIERRE {maintenance?.closeAtTime}
+        <div className="sticky top-16 z-30 border-b border-amber-400/35 bg-gradient-to-r from-crimson-950/95 via-graphite-900/95 to-crimson-950/95 px-4 py-2 text-center text-xs font-semibold text-slate-100 backdrop-blur-md">
+          <span className="inline-flex flex-wrap items-center justify-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-crimson-400/50 bg-crimson-500/20 px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-crimson-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crimson-400" />
+              TIEMPO LIMITADO
             </span>
-            <span>
-              La web cierra hoy a las <strong>{maintenance?.closeAtTime}</strong> — Quedan{" "}
-              <strong className="font-mono text-amber-300">{formattedCountdown}</strong>
+            <span className="text-slate-200">
+              ¡Aprovecha para abrir tus packs y completar tu álbum antes de las{" "}
+              <strong className="text-white">{maintenance?.closeAtTime}</strong>!
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-black tracking-wider text-amber-300">
+              <Clock className="h-3 w-3 text-amber-300" />
+              {formattedCountdown}
             </span>
           </span>
         </div>
