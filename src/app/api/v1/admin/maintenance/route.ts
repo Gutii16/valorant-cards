@@ -5,6 +5,7 @@ import { apiError, apiOk } from "@/lib/http/response";
 import {
   DEFAULT_CLOSE_AT_TIME,
   getMadridDateAndCloseTimestamp,
+  getMaintenanceModeConfig,
   invalidateMaintenanceCache,
   MAINTENANCE_SETTING_KEY,
 } from "@/lib/site-config/maintenance";
@@ -84,7 +85,8 @@ export async function POST(request: NextRequest) {
     });
 
     invalidateMaintenanceCache();
-    return apiOk(payload, { requestId });
+    const effective = await getMaintenanceModeConfig();
+    return apiOk({ ...payload, effective }, { requestId });
   } catch (error) {
     return apiError(error, request);
   }

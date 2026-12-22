@@ -35,6 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TacticalPanel, TacticalPanelContent, TacticalPanelHeader } from "@/components/ui/tactical-panel";
+import type { MaintenanceModeConfig } from "@/lib/site-config/maintenance";
 import { cn } from "@/lib/utils";
 import {
   CREATOR_LINKS_SETTING_KEY,
@@ -85,9 +86,11 @@ const NAV_SECTIONS: Array<{ id: AdminSection; label: string; icon: typeof Layout
 export function AdminConsoleClient({
   adminName,
   snapshot,
+  initialMaintenance,
 }: {
   adminName: string;
   snapshot: AdminSnapshot;
+  initialMaintenance?: MaintenanceModeConfig;
 }) {
   const router = useRouter();
   const [section, setSection] = React.useState<AdminSection>("dashboard");
@@ -268,6 +271,60 @@ export function AdminConsoleClient({
     maintenanceSetting?.message ||
       "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
   );
+  const [effectiveClosed, setEffectiveClosed] = React.useState(
+    initialMaintenance?.enabled ?? maintenanceSetting?.enabled === true,
+  );
+  const [effectiveReason, setEffectiveReason] = React.useState<
+    MaintenanceModeConfig["reason"]
+  >(initialMaintenance?.reason ?? (maintenanceSetting?.enabled ? "MANUAL" : null));
+
+  async function saveMaintenanceSettings(
+    next: {
+      enabled: boolean;
+      onlyWhenLive: boolean;
+      closeTimerEnabled: boolean;
+      closeAtTime: string;
+      reopenToday?: boolean;
+    },
+    successMessage: string,
+  ): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...next, message: maintenanceMsg }),
+      });
+      const json = (await res.json()) as {
+        data?: { effective?: MaintenanceModeConfig };
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        throw new Error(json.error?.message ?? "No se pudo actualizar el estado de la web.");
+      }
+      setMaintenanceEnabled(next.enabled);
+      setOnlyWhenLive(next.onlyWhenLive);
+      setCloseTimerEnabled(next.closeTimerEnabled);
+      setCloseAtTime(next.closeAtTime);
+      if (json.data?.effective) {
+        setEffectiveClosed(json.data.effective.enabled);
+        setEffectiveReason(json.data.effective.reason);
+      } else {
+        setEffectiveClosed(next.enabled);
+        setEffectiveReason(next.enabled ? "MANUAL" : null);
+      }
+      setFeedback(successMessage);
+      router.refresh();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // Live Analytics (auto-refresh every 15s while on the "analytics" tab)
   const [liveAnalytics, setLiveAnalytics] = React.useState<AdminLiveAnalyticsDto | null>(null);
@@ -326,7 +383,7 @@ export function AdminConsoleClient({
           <span
             className={cn(
               "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider",
-              maintenanceEnabled
+              effectiveClosed
                 ? "border-crimson-500/60 bg-crimson-500/15 text-crimson-200"
                 : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200",
             )}
@@ -334,12 +391,18 @@ export function AdminConsoleClient({
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
-                maintenanceEnabled
+                effectiveClosed
                   ? "bg-crimson-400 shadow-[0_0_8px_rgba(255,46,76,0.9)]"
                   : "animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]",
               )}
             />
-            {maintenanceEnabled ? "Web Cerrada (DOWN)" : "Web Online (UP)"}
+            {effectiveClosed
+              ? effectiveReason === "STREAM_OFFLINE"
+                ? "Web Offline (Sin Directo)"
+                : effectiveReason === "SCHEDULED_CLOSE"
+                  ? `Web Offline (Cierre ${closeAtTime})`
+                  : "Web Offline (DOWN)"
+              : "Web Online (UP)"}
           </span>
         </div>
       </div>
@@ -356,37 +419,32 @@ export function AdminConsoleClient({
               <Wrench className="h-3.5 w-3.5 text-slate-500" />
             </div>
             <p className="mt-1 text-xs text-slate-300">
-              {maintenanceEnabled
-                ? "Los visitantes ven la pantalla de mantenimiento. Tú entras como ADMIN."
+              {effectiveClosed
+                ? effectiveReason === "STREAM_OFFLINE"
+                  ? "Cerrada automáticamente porque @gutaardo16_ está offline en Twitch."
+                  : "Los visitantes ven la pantalla de mantenimiento. Tú entras como ADMIN."
                 : "La plataforma está abierta y accesible para toda la comunidad."}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-white/10 bg-graphite-950 p-1">
             <button
               type="button"
-              disabled={busy || !maintenanceEnabled}
+              disabled={busy || !effectiveClosed}
               onClick={async () => {
-                const ok = await runAdminRequest(
-                  "/api/v1/admin/maintenance",
+                await saveMaintenanceSettings(
                   {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      enabled: false,
-                      onlyWhenLive,
-                      closeTimerEnabled,
-                      closeAtTime,
-                      reopenToday: true,
-                      message: maintenanceMsg,
-                    }),
+                    enabled: false,
+                    onlyWhenLive: false,
+                    closeTimerEnabled,
+                    closeAtTime,
+                    reopenToday: true,
                   },
                   "Web puesta en ONLINE (UP). Abierta para todos los usuarios.",
                 );
-                if (ok) setMaintenanceEnabled(false);
               }}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
-                !maintenanceEnabled
+                !effectiveClosed
                   ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/60"
                   : "text-slate-400 hover:bg-white/5 hover:text-white",
               )}
@@ -396,35 +454,28 @@ export function AdminConsoleClient({
             </button>
             <button
               type="button"
-              disabled={busy || maintenanceEnabled}
+              disabled={busy || effectiveClosed}
               onClick={async () => {
-                const ok = await runAdminRequest(
-                  "/api/v1/admin/maintenance",
+                await saveMaintenanceSettings(
                   {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      enabled: true,
-                      onlyWhenLive,
-                      closeTimerEnabled,
-                      closeAtTime,
-                      reopenToday: false,
-                      message: maintenanceMsg,
-                    }),
+                    enabled: true,
+                    onlyWhenLive,
+                    closeTimerEnabled,
+                    closeAtTime,
+                    reopenToday: false,
                   },
-                  "Web puesta en CERRADA (DOWN). Mantenimiento activo.",
+                  "Web puesta en OFFLINE (DOWN). Mantenimiento activo.",
                 );
-                if (ok) setMaintenanceEnabled(true);
               }}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
-                maintenanceEnabled
+                effectiveClosed
                   ? "bg-crimson-500/25 text-crimson-200 ring-1 ring-crimson-400/60"
                   : "text-slate-400 hover:bg-white/5 hover:text-white",
               )}
             >
               <span className="h-2 w-2 rounded-full bg-crimson-400" />
-              Cerrada
+              Offline
             </button>
           </div>
         </div>
@@ -467,23 +518,16 @@ export function AdminConsoleClient({
               variant="secondary"
               disabled={busy}
               onClick={async () => {
-                const ok = await runAdminRequest(
-                  "/api/v1/admin/maintenance",
+                await saveMaintenanceSettings(
                   {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      enabled: maintenanceEnabled,
-                      onlyWhenLive,
-                      closeTimerEnabled: true,
-                      closeAtTime,
-                      reopenToday: false,
-                      message: maintenanceMsg,
-                    }),
+                    enabled: maintenanceEnabled,
+                    onlyWhenLive,
+                    closeTimerEnabled: true,
+                    closeAtTime,
+                    reopenToday: false,
                   },
                   `Horario guardado: contador fijo activo con cierre a las ${closeAtTime}.`,
                 );
-                if (ok) setCloseTimerEnabled(true);
               }}
               className="h-9 flex-1 text-xs"
             >
@@ -496,25 +540,18 @@ export function AdminConsoleClient({
               disabled={busy}
               onClick={async () => {
                 const nextTimer = !closeTimerEnabled;
-                const ok = await runAdminRequest(
-                  "/api/v1/admin/maintenance",
+                await saveMaintenanceSettings(
                   {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      enabled: maintenanceEnabled,
-                      onlyWhenLive,
-                      closeTimerEnabled: nextTimer,
-                      closeAtTime,
-                      reopenToday: false,
-                      message: maintenanceMsg,
-                    }),
+                    enabled: maintenanceEnabled,
+                    onlyWhenLive,
+                    closeTimerEnabled: nextTimer,
+                    closeAtTime,
+                    reopenToday: false,
                   },
                   nextTimer
                     ? `Temporizador ACTIVADO (${closeAtTime}).`
                     : "Temporizador de cierre DESACTIVADO.",
                 );
-                if (ok) setCloseTimerEnabled(nextTimer);
               }}
               className="h-9 px-2.5 text-xs"
             >
@@ -554,24 +591,17 @@ export function AdminConsoleClient({
             disabled={busy}
             onClick={async () => {
               const nextOnlyWhenLive = !onlyWhenLive;
-              const ok = await runAdminRequest(
-                "/api/v1/admin/maintenance",
+              await saveMaintenanceSettings(
                 {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    enabled: maintenanceEnabled,
-                    onlyWhenLive: nextOnlyWhenLive,
-                    closeTimerEnabled,
-                    closeAtTime,
-                    message: maintenanceMsg,
-                  }),
+                  enabled: maintenanceEnabled,
+                  onlyWhenLive: nextOnlyWhenLive,
+                  closeTimerEnabled,
+                  closeAtTime,
                 },
                 nextOnlyWhenLive
-                  ? "Modo Solo en Directo ACTIVADO."
+                  ? "Modo Solo en Directo ACTIVADO. Estado actualizado según Twitch."
                   : "Modo Solo en Directo DESACTIVADO (control manual).",
               );
-              if (ok) setOnlyWhenLive(nextOnlyWhenLive);
             }}
             className="h-9 w-full text-xs"
           >

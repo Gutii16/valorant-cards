@@ -1,5 +1,6 @@
 import { Database } from "lucide-react";
 import { EmptyState } from "@/components/feedback/states";
+import { getMaintenanceModeConfig } from "@/lib/site-config/maintenance";
 import { getAdminOverviewSnapshot } from "@/modules/admin/infrastructure/admin.repository";
 import { AdminConsoleClient } from "@/modules/admin/presentation/admin-console-client";
 import { requireAdminPage } from "@/modules/auth/application/guards";
@@ -32,8 +33,11 @@ async function loadAdminSnapshot(): Promise<AdminLoadResult> {
 }
 
 export default async function AdminPage() {
-  const auth = await requireAdminPage();
-  const result = await loadAdminSnapshot();
+  const [auth, result, initialMaintenance] = await Promise.all([
+    requireAdminPage(),
+    loadAdminSnapshot(),
+    getMaintenanceModeConfig(),
+  ]);
 
   if (result.status === "unavailable") {
     return (
@@ -47,5 +51,11 @@ export default async function AdminPage() {
     );
   }
 
-  return <AdminConsoleClient adminName={auth.user.displayName} snapshot={result.snapshot} />;
+  return (
+    <AdminConsoleClient
+      adminName={auth.user.displayName}
+      snapshot={result.snapshot}
+      initialMaintenance={initialMaintenance}
+    />
+  );
 }
