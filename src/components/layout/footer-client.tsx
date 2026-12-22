@@ -128,6 +128,11 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
           involved in producing or managing Riot Games properties. Riot Games and VALORANT are
           trademarks of Riot Games, Inc. Not affiliated with Twitch Interactive, Inc.
         </p>
+        <p className="border-t border-white/8 pt-4 text-center text-[11px] leading-relaxed text-slate-500">
+          VALORANT COLLECTION | GUTACREW was created under Riot Games&apos; &ldquo;Legal Jibber
+          Jabber&rdquo; policy using assets owned by Riot Games. Riot Games does not endorse or
+          sponsor this project. Proyecto fan comunitario 100% gratuito.
+        </p>
       </div>
     </footer>
   );

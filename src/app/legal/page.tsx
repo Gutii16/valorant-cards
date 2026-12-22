@@ -89,10 +89,13 @@ export default function LegalPage() {
             </li>
           </ul>
           <p className="text-xs leading-relaxed text-slate-400">
-            Software privado © 2026 Diego Gutiérrez Toledo (todos los derechos reservados). Proyecto
-            fan comunitario gratuito bajo la política <em>Legal Jibber Jabber</em> de Riot Games:
-            VALORANT COLLECTION no está respaldado ni afiliado con Riot Games, Inc. ni con Twitch
-            Interactive, Inc.
+            Software privado © 2026 Diego Gutiérrez Toledo (todos los derechos reservados).{" "}
+            <strong className="text-slate-300">
+              VALORANT COLLECTION | GUTACREW was created under Riot Games&apos; &ldquo;Legal Jibber
+              Jabber&rdquo; policy using assets owned by Riot Games. Riot Games does not endorse or
+              sponsor this project.
+            </strong>{" "}
+            Tampoco está afiliado ni respaldado por Twitch Interactive, Inc.
           </p>
         </TacticalPanelContent>
       </TacticalPanel>
@@ -144,6 +147,21 @@ export default function LegalPage() {
                 PayPal y sujeto a sus propios términos y política de privacidad.
               </li>
             </ul>
+          </div>
+
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-white">
+              Proveedores tecnológicos (encargados del tratamiento)
+            </h3>
+            <p className="text-sm leading-relaxed text-slate-300">
+              Para el funcionamiento técnico de la plataforma se utilizan servicios de terceros con
+              garantías adecuadas conforme al RGPD: <strong className="text-white">Vercel Inc.</strong>{" "}
+              (alojamiento web y analítica opcional), <strong className="text-white">Supabase Inc.</strong>{" "}
+              (base de datos PostgreSQL alojada en la Unión Europea — región París) y{" "}
+              <strong className="text-white">Twitch Interactive, Inc.</strong> (autenticación OAuth e
+              integración con el chat del directo). No se venden ni ceden datos personales a terceros
+              con fines publicitarios.
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -213,13 +231,20 @@ export default function LegalPage() {
             Los <strong className="text-white">GutoCredits</strong>, packs y cartas coleccionables
             del álbum tienen una finalidad estrictamente lúdica y comunitaria: carecen de valor
             económico real, no son canjeables por dinero y no representan ningún tipo de apuesta ni
-            servicio financiero.
+            servicio financiero.{" "}
+            <strong className="text-white">
+              Todos los packs y cartas de la plataforma son 100% accesibles de forma gratuita
+            </strong>{" "}
+            jugando y participando en la comunidad sin necesidad de pagar.
           </p>
           <p className="text-sm leading-relaxed text-slate-300">
-            Las aportaciones mediante PayPal son completamente voluntarias y se destinan
-            exclusivamente al mantenimiento técnico y alojamiento de la web. Queda prohibido el uso
-            abusivo de automatizaciones, el aprovechamiento de errores técnicos o cualquier conducta
-            que perjudique el funcionamiento de la plataforma o del chat de Twitch.
+            Los packs de agradecimiento vinculados a suscripciones o bits en Twitch son un gesto
+            comunitario voluntario por apoyar el canal del creador y no constituyen la venta de
+            objetos digitales ni de propiedad intelectual de Riot Games. Las aportaciones mediante
+            PayPal son completamente voluntarias y se destinan exclusivamente al mantenimiento
+            técnico y alojamiento de la web. Queda prohibido el uso abusivo de automatizaciones, el
+            aprovechamiento de errores técnicos o cualquier conducta que perjudique el
+            funcionamiento de la plataforma o del chat de Twitch.
           </p>
         </TacticalPanelContent>
       </TacticalPanel>
