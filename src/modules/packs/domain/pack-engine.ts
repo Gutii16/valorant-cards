@@ -164,6 +164,37 @@ export const PITY_HARD_CAP_LEGENDARY_BPS = 7000; // 70% Legendary chance on the 
 export const PITY_HARD_CAP_LEGENDARY_PCT = 70;
 export const GOD_PACK_CHANCE_BPS = 5; // 0.05% (1 in 2,000 packs) chance for all 5 cards to be LEGENDARY
 
+/**
+ * Natural duplicate bias (in basis points out of 10,000) so duplicates appear
+ * realistically even in a 4,897-card catalog, extending album longevity and making
+ * duplicate recycling & P2P trades meaningful from early on.
+ */
+export const DUPLICATE_BIAS_BPS_BY_RARITY: Record<RarityCode, number> = {
+  COMMON: 3800, // 38%
+  UNCOMMON: 3500, // 35%
+  RARE: 3000, // 30%
+  EPIC: 2000, // 20%
+  LEGENDARY: 1500, // 15%
+};
+
+function pickCandidateWithDuplicateBias(
+  pool: readonly PoolCardCandidate[],
+  ownedCardIds: ReadonlySet<string> | undefined,
+  rarityCode: RarityCode,
+  randomInt: (min: number, maxExclusive: number) => number,
+): PoolCardCandidate {
+  if (ownedCardIds && ownedCardIds.size > 0) {
+    const ownedInPool = pool.filter((c) => ownedCardIds.has(c.cardId));
+    if (ownedInPool.length > 0 && ownedInPool.length < pool.length) {
+      const biasBps = DUPLICATE_BIAS_BPS_BY_RARITY[rarityCode] ?? 3000;
+      if (randomInt(0, TOTAL_RARITY_BPS) < biasBps) {
+        return pickWeightedCandidate(ownedInPool, randomInt);
+      }
+    }
+  }
+  return pickWeightedCandidate(pool, randomInt);
+}
+
 export interface PityStatusDto {
   counter: number;
   softStart: number;
@@ -271,6 +302,7 @@ export function rollPackSlots(params: {
   guaranteedMinRankOrder: number | null;
   effectiveWeights: readonly RarityWeightEntry[];
   poolCandidates: readonly PoolCardCandidate[];
+  ownedCardIds?: ReadonlySet<string>;
   pityCounter?: number;
   godPackChanceBps?: number;
   godPackRandomInt?: (min: number, maxExclusive: number) => number;
@@ -368,7 +400,7 @@ export function rollPackSlots(params: {
         slotIndex,
         candidate,
         rolledBps: TOTAL_RARITY_BPS - 1,
-        wasGuaranteedSlot: true,
+        wasGuaranteedSlot: slotIndex >= normalSlotsCount && normalizedGuaranteedWeights !== null,
       });
     }
     return {
@@ -425,7 +457,12 @@ export function rollPackSlots(params: {
     const rolledBps = randomInt(0, TOTAL_RARITY_BPS);
     const chosenRarity = selectRarityByRoll(activeWeights, rolledBps);
     const pool = candidatesByRarityId.get(chosenRarity.rarityId) ?? [];
-    const candidate = pickWeightedCandidate(pool, randomInt);
+    const candidate = pickCandidateWithDuplicateBias(
+      pool,
+      params.ownedCardIds,
+      chosenRarity.code,
+      randomInt,
+    );
 
     if (candidate.rarityCode === "LEGENDARY") {
       alreadyRolledLegendary = true;

@@ -991,13 +991,25 @@ export class DrizzlePacksRepository {
       const { effectiveWeights, guaranteedMinRankOrder, poolCandidates } =
         await resolvePackRollContextTx(tx, pack);
 
-      // 5. Load current legendary pity counter & execute server-side cryptographic RNG roll
-      const pityRows = await tx
-        .select({ pityLegendaryCounter: schema.userStats.pityLegendaryCounter })
-        .from(schema.userStats)
-        .where(eq(schema.userStats.userId, params.userId))
-        .limit(1);
+      // 5. Load current legendary pity counter & owned card IDs for natural duplicate bias
+      const [pityRows, ownedRows] = await Promise.all([
+        tx
+          .select({ pityLegendaryCounter: schema.userStats.pityLegendaryCounter })
+          .from(schema.userStats)
+          .where(eq(schema.userStats.userId, params.userId))
+          .limit(1),
+        tx
+          .select({ cardId: schema.userInventory.cardId })
+          .from(schema.userInventory)
+          .where(
+            and(
+              eq(schema.userInventory.userId, params.userId),
+              sql`${schema.userInventory.quantity} > 0`,
+            ),
+          ),
+      ]);
       const currentPityCounter = pityRows[0]?.pityLegendaryCounter ?? 0;
+      const ownedCardIds = new Set(ownedRows.map((r) => r.cardId));
 
       const { slots, weightsSnapshot, wasHardPityTriggered } = rollPackSlots({
         cardsCount: pack.cardsCount,
@@ -1005,6 +1017,7 @@ export class DrizzlePacksRepository {
         guaranteedMinRankOrder,
         effectiveWeights,
         poolCandidates,
+        ownedCardIds,
         pityCounter: currentPityCounter,
       });
 
@@ -1586,6 +1599,17 @@ export class DrizzlePacksRepository {
         wasGuaranteedSlot: boolean;
       }> = [];
 
+      const ownedBundleRows = await tx
+        .select({ cardId: schema.userInventory.cardId })
+        .from(schema.userInventory)
+        .where(
+          and(
+            eq(schema.userInventory.userId, params.userId),
+            sql`${schema.userInventory.quantity} > 0`,
+          ),
+        );
+      const ownedBundleCardIds = new Set(ownedBundleRows.map((r) => r.cardId));
+
       let globalSlotIdx = 0;
       for (let packIdx = 0; packIdx < pricing.quantity; packIdx += 1) {
         const rolled = rollPackSlots({
@@ -1594,6 +1618,7 @@ export class DrizzlePacksRepository {
           guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
           effectiveWeights,
           poolCandidates,
+          ownedCardIds: ownedBundleCardIds,
           pityCounter: runningPityCounter,
         });
         lastWeightsSnapshot = rolled.weightsSnapshot;
@@ -1603,6 +1628,7 @@ export class DrizzlePacksRepository {
         runningPityCounter = computeNextPityCounter(runningPityCounter, pulledLegendary);
 
         for (const slot of rolled.slots) {
+          ownedBundleCardIds.add(slot.candidate.cardId);
           globalSlotIdx += 1;
           allSlots.push({
             slotIndex: globalSlotIdx,
@@ -2152,6 +2178,17 @@ export class DrizzlePacksRepository {
         wasGuaranteedSlot: boolean;
       }> = [];
 
+      const ownedVoucherRows = await tx
+        .select({ cardId: schema.userInventory.cardId })
+        .from(schema.userInventory)
+        .where(
+          and(
+            eq(schema.userInventory.userId, params.userId),
+            sql`${schema.userInventory.quantity} > 0`,
+          ),
+        );
+      const ownedVoucherCardIds = new Set(ownedVoucherRows.map((r) => r.cardId));
+
       let globalSlotIdx = 0;
       for (let i = 0; i < validVouchers.length; i += 1) {
         const rolled = rollPackSlots({
@@ -2160,6 +2197,7 @@ export class DrizzlePacksRepository {
           guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
           effectiveWeights,
           poolCandidates,
+          ownedCardIds: ownedVoucherCardIds,
           pityCounter: runningPityCounter,
         });
         lastWeightsSnapshot = rolled.weightsSnapshot;
@@ -2167,6 +2205,7 @@ export class DrizzlePacksRepository {
         const pulledLegendary = rolled.slots.some((s) => s.candidate.rarityCode === "LEGENDARY");
         runningPityCounter = computeNextPityCounter(runningPityCounter, pulledLegendary);
         for (const slot of rolled.slots) {
+          ownedVoucherCardIds.add(slot.candidate.cardId);
           globalSlotIdx += 1;
           allSlots.push({
             slotIndex: globalSlotIdx,
