@@ -123,15 +123,12 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
         </div>
 
         <p className="border-t border-white/8 pt-3 text-[10px] leading-relaxed text-slate-500">
-          Software privado © 2026 @gutaardo16_. VALORANT COLLECTION isn&apos;t endorsed by Riot
-          Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
-          involved in producing or managing Riot Games properties. Riot Games and VALORANT are
-          trademarks of Riot Games, Inc. Not affiliated with Twitch Interactive, Inc.
-        </p>
-        <p className="border-t border-white/8 pt-4 text-center text-[11px] leading-relaxed text-slate-500">
-          VALORANT COLLECTION | GUTACREW was created under Riot Games&apos; &ldquo;Legal Jibber
-          Jabber&rdquo; policy using assets owned by Riot Games. Riot Games does not endorse or
-          sponsor this project. Proyecto fan comunitario 100% gratuito.
+          Software privado © 2026 @gutaardo16_ · Proyecto fan comunitario 100% gratuito. Created
+          under Riot Games&apos; &ldquo;Legal Jibber Jabber&rdquo; policy using assets owned by
+          Riot Games. Riot Games does not endorse or sponsor this project, and it does not reflect
+          the views or opinions of Riot Games or anyone officially involved in producing or managing
+          VALORANT. Riot Games and VALORANT are trademarks of Riot Games, Inc. Not affiliated with
+          Twitch Interactive, Inc.
         </p>
       </div>
     </footer>

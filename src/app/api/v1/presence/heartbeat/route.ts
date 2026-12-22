@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
+import { assertSameOrigin } from "@/lib/security/csrf";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 
@@ -21,6 +22,7 @@ export interface LivePresenceStatsDto {
 
 export async function POST(request: NextRequest) {
   try {
+    assertSameOrigin(request);
     const body = heartbeatSchema.parse(await request.json());
     heartbeatLimiter.consume(`presence:${body.visitorId}`);
 
