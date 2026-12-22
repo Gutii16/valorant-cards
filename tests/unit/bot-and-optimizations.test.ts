@@ -332,7 +332,7 @@ describe("Twitch Bot API (!pack) security, formatting, cooldown & rewards", () =
     expect(getRecyclableDuplicatesCount({ quantity: 3, lockedQuantity: 0 })).toBe(2);
     expect(getRecyclableDuplicatesCount({ quantity: 3, lockedQuantity: 2 })).toBe(0);
     expect(getRecyclableDuplicatesCount({ quantity: 4, lockedQuantity: 1 })).toBe(2);
-    expect(RECYCLE_VALUE_BY_RARITY.COMMON).toBe(10);
-    expect(RECYCLE_VALUE_BY_RARITY.LEGENDARY).toBe(300);
+    expect(RECYCLE_VALUE_BY_RARITY.COMMON).toBe(5);
+    expect(RECYCLE_VALUE_BY_RARITY.LEGENDARY).toBe(150);
   });
 });

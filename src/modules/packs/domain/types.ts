@@ -25,12 +25,12 @@ export const WALLET_TX_TYPES = [
 export type WalletTxType = (typeof WALLET_TX_TYPES)[number];
 
 const DEFAULT_SELL_BY_CODE: Record<string, number> = {
-  BASIC_PACK: 60,
-  PREMIUM_PACK: 130,
-  SPECIAL_PACK: 225,
-  EVENT_PACK: 300,
-  LEGENDARY_PACK: 450,
-  RADIANT_PACK: 900,
+  BASIC_PACK: 95,
+  PREMIUM_PACK: 155,
+  SPECIAL_PACK: 250,
+  EVENT_PACK: 345,
+  LEGENDARY_PACK: 540,
+  RADIANT_PACK: 960,
 };
 
 /**

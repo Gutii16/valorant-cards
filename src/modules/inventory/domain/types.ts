@@ -16,11 +16,11 @@ export const RECYCLE_VALUE_BY_RARITY: Record<
   CardCatalogItem["rarity"]["code"],
   number
 > = {
-  COMMON: 10,
-  UNCOMMON: 25,
-  RARE: 50,
-  EPIC: 120,
-  LEGENDARY: 300,
+  COMMON: 5,
+  UNCOMMON: 12,
+  RARE: 25,
+  EPIC: 60,
+  LEGENDARY: 150,
 };
 
 export const recycleDuplicatesSchema = z.discriminatedUnion("mode", [
