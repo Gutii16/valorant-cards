@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
+import { AppError } from "@/lib/http/errors";
 import { isTwitchChannelLive } from "@/modules/twitch/application/watch-time.service";
 
 export const MAINTENANCE_SETTING_KEY = "maintenance_mode";
@@ -214,4 +215,20 @@ export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig>
   };
   cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
   return parsed;
+}
+
+/**
+ * Prevents starting new pack openings when maintenance / scheduled close is active
+ * (ADMINs remain exempt), returning a friendly reassuring message that packs & balance are safe.
+ */
+export async function assertSiteAvailableForPackAction(isAdminUser: boolean): Promise<void> {
+  if (isAdminUser) return;
+  const maintenance = await getMaintenanceModeConfig();
+  if (maintenance.enabled) {
+    throw new AppError(
+      "La página acaba de entrar en modo mantenimiento y no está disponible ahora mismo. No te preocupes: tus packs y saldo están a salvo y podrás abrirlos más tarde cuando vuelva a estar online.",
+      "INTERNAL_ERROR",
+      503,
+    );
+  }
 }

@@ -269,3 +269,82 @@ export function playEpicRewardSound(): void {
     // Gracefully ignore if browser blocks audio playback
   }
 }
+
+/**
+ * Plays a playful "¡Te hemos pillado!" tactical alert + cheeky descending slide
+ * when the invasive "take a break" warning triggers after opening many packs.
+ */
+export function playCaughtYouWarningSound(): void {
+  if (isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+
+    const now = ctx.currentTime + 0.01;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.14, now);
+    master.connect(ctx.destination);
+
+    // 1. Two quick tactical "busted!" alert chirps (high -> low)
+    const chirps = [0.0, 0.16];
+    for (const offset of chirps) {
+      const start = now + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(920, start);
+      osc.frequency.exponentialRampToValueAtTime(620, start + 0.1);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(1800, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.32, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(master);
+      osc.start(start);
+      osc.stop(start + 0.13);
+    }
+
+    // 2. Cheeky comedic "te hemos pillado" descending brassy slide (D5 -> Bb4 -> G4)
+    const slideNotes: Array<{ freq: number; endFreq: number; offset: number; dur: number }> = [
+      { freq: 587.33, endFreq: 554.37, offset: 0.34, dur: 0.16 },
+      { freq: 466.16, endFreq: 440.0, offset: 0.52, dur: 0.16 },
+      { freq: 392.0, endFreq: 311.13, offset: 0.7, dur: 0.42 },
+    ];
+
+    for (const n of slideNotes) {
+      const start = now + n.offset;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(n.freq, start);
+      osc.frequency.exponentialRampToValueAtTime(n.endFreq, start + n.dur);
+
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(1400, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.35, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + n.dur);
+
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(master);
+      osc.start(start);
+      osc.stop(start + n.dur + 0.02);
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}

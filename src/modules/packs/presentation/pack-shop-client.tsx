@@ -25,6 +25,7 @@ import { ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
+import { playCaughtYouWarningSound } from "@/lib/audio/legendary-sound";
 import { cn } from "@/lib/utils";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
 import {
@@ -146,6 +147,10 @@ function TakeABreakOverlay({
   const [countdown, setCountdown] = React.useState(4);
 
   React.useEffect(() => {
+    playCaughtYouWarningSound();
+  }, []);
+
+  React.useEffect(() => {
     if (countdown <= 0) return;
     const t = window.setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
     return () => window.clearTimeout(t);
@@ -206,8 +211,52 @@ function TakeABreakOverlay({
   );
 }
 
+const OPENING_PHRASES_PHASE_1 = [
+  "Desprecintando el pack táctico...",
+  "Conectando con la bóveda de la GutaCrew...",
+  "Plantando la Spike en el servidor...",
+  "Escaneando tu suerte de hoy...",
+  "Consultando a Cypher en las cámaras...",
+  "Verificando permisos y saldo en servidor...",
+] as const;
+
+const OPENING_PHRASES_PHASE_2 = [
+  "Invocando RNG criptográfico (¿saldrá el 0,05% de God Pack?)...",
+  "Barajando 4.897 cartas de VALORANT...",
+  "Calibrando el brillo holográfico...",
+  "Comprobando si hoy toca Legendaria o drama...",
+  "Tirando humo de Omen antes de revelar...",
+  "Afinando la puntería del pack...",
+] as const;
+
+const OPENING_PHRASES_PHASE_3 = [
+  "Sellando tus cartas en el álbum...",
+  "Actualizando tu colección y logros...",
+  "Contando cuántas son nuevas y cuántas repetidas...",
+  "Guardando el botín en tu inventario...",
+  "Sumando XP de coleccionista...",
+] as const;
+
+const OPENING_PHRASES_PHASE_4 = [
+  "¡Casi listo! Preparando la revelación...",
+  "¡3, 2, 1... ahí vienen tus cartas!",
+  "¡Cruza los dedos, ya están saliendo!",
+  "¡Último segundo, que no falte el hype!",
+  "¡Desbloqueando las cartas ahora mismo!",
+] as const;
+
+function pickRandomPhrase(pool: readonly string[]): string {
+  return pool[Math.floor(Math.random() * pool.length)] ?? pool[0]!;
+}
+
 function OpeningProgressOverlay() {
   const [progress, setProgress] = React.useState(4);
+  const [phrases] = React.useState(() => ({
+    p1: pickRandomPhrase(OPENING_PHRASES_PHASE_1),
+    p2: pickRandomPhrase(OPENING_PHRASES_PHASE_2),
+    p3: pickRandomPhrase(OPENING_PHRASES_PHASE_3),
+    p4: pickRandomPhrase(OPENING_PHRASES_PHASE_4),
+  }));
 
   React.useEffect(() => {
     const startedAt = Date.now();
@@ -260,12 +309,12 @@ function OpeningProgressOverlay() {
         </div>
         <p className="mt-2.5 font-mono text-[11px] text-slate-400">
           {progress < 38
-            ? "Verificando permisos y saldo en servidor..."
+            ? phrases.p1
             : progress < 72
-              ? "Generando cartas con RNG criptográfico..."
+              ? phrases.p2
               : progress < 90
-                ? "Guardando cartas en tu álbum y comprobando logros..."
-                : "Preparando la revelación de tus cartas..."}
+                ? phrases.p3
+                : phrases.p4}
         </p>
       </div>
     </div>

@@ -2,7 +2,9 @@ import { type NextRequest } from "next/server";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { assertSameOrigin } from "@/lib/security/csrf";
 import { mutationRateLimiter } from "@/lib/security/rate-limit";
+import { assertSiteAvailableForPackAction } from "@/lib/site-config/maintenance";
 import { requireApiAuth } from "@/modules/auth/application/guards";
+import { isAdmin } from "@/modules/auth/domain/types";
 import { openPackService } from "@/modules/packs/application/packs.service";
 
 export async function POST(
@@ -12,6 +14,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const auth = await requireApiAuth();
+    await assertSiteAvailableForPackAction(isAdmin(auth.user));
     mutationRateLimiter.consume(`pack-open:${auth.user.id}`);
 
     const { id } = await context.params;

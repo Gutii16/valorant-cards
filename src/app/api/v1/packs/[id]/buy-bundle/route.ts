@@ -4,7 +4,9 @@ import { ValidationError } from "@/lib/http/errors";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { assertSameOrigin } from "@/lib/security/csrf";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
+import { assertSiteAvailableForPackAction } from "@/lib/site-config/maintenance";
 import { requireApiAuth } from "@/modules/auth/application/guards";
+import { isAdmin } from "@/modules/auth/domain/types";
 import { packsRepository } from "@/modules/packs/infrastructure/packs.repository";
 
 const bundleLimiter = new SlidingWindowRateLimiter(15, 60_000);
@@ -20,6 +22,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const auth = await requireApiAuth();
+    await assertSiteAvailableForPackAction(isAdmin(auth.user));
     bundleLimiter.consume(`pack-bundle:${auth.user.id}`);
 
     const idempotencyKey = request.headers.get("idempotency-key")?.trim() ?? "";
