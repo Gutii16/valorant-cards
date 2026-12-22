@@ -1027,28 +1027,24 @@ export function PackShopClient({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={canClaimFreeNow ? "uncommon" : "default"}>
-                  Gratis cada {Math.round(initialFreePack.cooldownSeconds / 60)} min
+                  Gratis cada {Math.round(baseFreePack.cooldownSeconds / 60)} min
                 </Badge>
                 <span className="text-[11px] font-medium text-slate-400">
                   Sincronizado con <code className="text-crimson-300">!pack</code> en Twitch
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Pack Táctico Básico (5 cartas) — GRATIS
+                Pack Táctico Básico (5 cartas)
               </h2>
-              <p className="mt-0.5 text-xs text-slate-300">
-                Ábrelo aquí con animación completa o escribe{" "}
-                <strong className="text-white">!pack</strong> en el directo de{" "}
-                <strong className="text-purple-300">@gutaardo16_</strong>. Comparten el mismo
-                temporizador de 10 minutos.
-              </p>
-              <p className="mt-1 font-mono text-[10px] text-slate-500">
-                Aviso: cada apertura tarda aprox. menos de 10 s en verificarse en servidor. Evita hacer spam de !pack para no saturar al bot.
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Nota: también pueden tocar <strong className="text-slate-200">cartas duplicadas</strong> (no todas serán nuevas, así el álbum dura más). Puedes{" "}
-                <Link href="/inventory" className="font-semibold text-amber-300 underline decoration-amber-400/50 hover:text-amber-200">
-                  vender tus repetidas por GutoCredits
+              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                Ábrelo aquí o en el directo de{" "}
+                <strong className="text-purple-300">@gutaardo16_</strong> (tarda &lt;10 s, evita
+                spam). Pueden tocar repetidas:{" "}
+                <Link
+                  href="/inventory"
+                  className="font-semibold text-amber-300 underline decoration-amber-400/50 hover:text-amber-200"
+                >
+                  véndelas por GutoCredits
                 </Link>{" "}
                 en tu inventario.
               </p>
