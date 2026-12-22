@@ -88,15 +88,6 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
             aria-label="Enlaces del pie de página"
             className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-400"
           >
-            <Link href="/collection" className="transition-colors hover:text-white">
-              Colecciones
-            </Link>
-            <Link href="/packs" className="transition-colors hover:text-white">
-              Packs
-            </Link>
-            <Link href="/leaderboard" className="transition-colors hover:text-white">
-              Ranking
-            </Link>
             <Link
               href="/contact"
               className="font-semibold text-slate-200 transition-colors hover:text-crimson-300"
