@@ -14,22 +14,22 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   title: {
-    default: "VALORANT COLLECTION | GUTACREW",
-    template: "%s | VALORANT COLLECTION | GUTACREW",
+    default: "GUTACREW CARDS | VALORANT FAN COLLECTION",
+    template: "%s | GUTACREW CARDS",
   },
   description:
-    "VALORANT COLLECTION | GUTACREW — Álbum digital de cartas coleccionables de VALORANT creado por @gutaardo16_ para Twitch. Abre packs gratis cada 10 min con !pack o en la web.",
+    "GUTACREW CARDS | VALORANT FAN COLLECTION — Álbum digital fan de cartas coleccionables de VALORANT creado por @gutaardo16_ para Twitch. Abre packs gratis cada 10 min con !pack o en la web.",
   openGraph: {
-    title: "VALORANT COLLECTION | GUTACREW",
+    title: "GUTACREW CARDS | VALORANT FAN COLLECTION",
     description:
       "Más de 4.890 cartas de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Pack gratis cada 10 min con !pack en Twitch.",
-    siteName: "VALORANT COLLECTION | GUTACREW",
+    siteName: "GUTACREW CARDS | VALORANT FAN COLLECTION",
     locale: "es_ES",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "VALORANT COLLECTION | GUTACREW",
+    title: "GUTACREW CARDS | VALORANT FAN COLLECTION",
     description:
       "Álbum digital de 4.897 cartas de VALORANT para la comunidad GutaCrew (@gutaardo16_) en Twitch. Usa !pack gratis cada 10 min.",
   },

@@ -8,7 +8,7 @@ import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-pa
 export const metadata: Metadata = {
   title: "Aviso Legal, Privacidad, Cookies y Condiciones de Uso",
   description:
-    "Aviso Legal (LSSI-CE), Política de Privacidad (RGPD / LOPDGDD), Política de Cookies y Condiciones de Uso de VALORANT COLLECTION | GUTACREW (valorantcards.com).",
+    "Aviso Legal (LSSI-CE), Política de Privacidad (RGPD / LOPDGDD), Política de Cookies y Condiciones de Uso de GUTACREW CARDS | VALORANT FAN COLLECTION.",
 };
 
 export default function LegalPage() {
@@ -91,7 +91,7 @@ export default function LegalPage() {
           <p className="text-xs leading-relaxed text-slate-400">
             Software privado © 2026 Diego Gutiérrez Toledo (todos los derechos reservados).{" "}
             <strong className="text-slate-300">
-              VALORANT COLLECTION | GUTACREW was created under Riot Games&apos; &ldquo;Legal Jibber
+              GUTACREW CARDS | VALORANT FAN COLLECTION was created under Riot Games&apos; &ldquo;Legal Jibber
               Jabber&rdquo; policy using assets owned by Riot Games. Riot Games does not endorse or
               sponsor this project.
             </strong>{" "}

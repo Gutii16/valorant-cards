@@ -35,7 +35,7 @@ const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
   closesAtIso: null,
   reason: null,
   message:
-    "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
+    "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
 };
 
 let cachedMaintenance: { value: MaintenanceModeConfig; expiresAt: number } | null = null;

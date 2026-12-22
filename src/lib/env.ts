@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const publicEnvSchema = z.object({
-  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("VALORANT COLLECTION"),
+  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("GUTACREW CARDS"),
   NEXT_PUBLIC_COMMUNITY_NAME: z.string().min(1).default("GutaCrew"),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
 });

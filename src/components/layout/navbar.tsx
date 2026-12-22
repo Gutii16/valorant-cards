@@ -112,10 +112,10 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
           </div>
           <div className="flex flex-col leading-none lg:hidden xl:flex">
             <span className="whitespace-nowrap font-display text-xs font-bold uppercase tracking-[0.14em] text-white">
-              {publicEnv.NEXT_PUBLIC_APP_NAME}
+              GUTACREW CARDS
             </span>
             <span className="mt-0.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.18em] text-crimson-400">
-              GUTACREW · @GUTAARDO16_
+              VALORANT FAN COLLECTION
             </span>
           </div>
         </Link>

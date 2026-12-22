@@ -54,7 +54,7 @@ export async function notifyDiscordLegendaryPull(
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(4000),
       body: JSON.stringify({
-        username: "VALORANT COLLECTION | GTD",
+        username: "GUTACREW CARDS | GTD",
         embeds: [
           {
             title: `👑 ¡CARTA LEGENDARIA! — ${payload.cardName}`,
@@ -67,7 +67,7 @@ export async function notifyDiscordLegendaryPull(
               ...(payload.collectorAvatarUrl ? { icon_url: payload.collectorAvatarUrl } : {}),
             },
             thumbnail: { url: imageUrl },
-            footer: { text: "VALORANT COLLECTION | GUTACREW · valorantcards.com" },
+            footer: { text: "GUTACREW CARDS | VALORANT FAN COLLECTION" },
             timestamp: new Date().toISOString(),
           },
         ],

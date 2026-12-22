@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       reopenedDate: body.reopenToday ? madridDate : null,
       message:
         body.message ??
-        "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
+        "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
     };
 
     const db = getDb();

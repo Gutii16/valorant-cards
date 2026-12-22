@@ -138,7 +138,7 @@ export class DrizzleAuthRepository implements AuthRepository {
               amount: options.welcomeBonusGutocoins,
               balanceAfter: nextBalance,
               txType: "WELCOME_BONUS",
-              reason: "Bono de bienvenida a VALORANT COLLECTION (GutaCrew)",
+              reason: "Bono de bienvenida a GUTACREW CARDS (Valorant Fan Collection)",
               referenceType: "USER_REGISTRATION",
               referenceId: userId,
               idempotencyKey: `welcome-bonus:${userId}`,

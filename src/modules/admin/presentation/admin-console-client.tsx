@@ -269,7 +269,7 @@ export function AdminConsoleClient({
   );
   const [maintenanceMsg] = React.useState(
     maintenanceSetting?.message ||
-      "Estamos actualizando VALORANT COLLECTION | GUTACREW con nuevas mejoras. ¡Volvemos enseguida!",
+      "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
   );
   const [effectiveClosed, setEffectiveClosed] = React.useState(
     initialMaintenance?.enabled ?? maintenanceSetting?.enabled === true,

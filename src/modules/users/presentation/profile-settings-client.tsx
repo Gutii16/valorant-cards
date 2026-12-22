@@ -432,7 +432,7 @@ export function ProfileSettingsClient({
           </h2>
           <p className="text-xs text-slate-400">
             Esta acción borra permanentemente tu perfil, álbum, inventario, GutoCredits e historial de
-            VALORANT COLLECTION. No afecta a tu cuenta de Twitch.
+            GUTACREW CARDS. No afecta a tu cuenta de Twitch.
           </p>
         </TacticalPanelHeader>
         <TacticalPanelContent>

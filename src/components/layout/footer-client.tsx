@@ -56,7 +56,7 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
-                VALORANT COLLECTION <span className="text-crimson-400">| GUTACREW</span>
+                GUTACREW CARDS <span className="text-crimson-400">| VALORANT FAN COLLECTION</span>
               </span>
               <span
                 title="Esta aplicación se encuentra actualmente en fase BETA"

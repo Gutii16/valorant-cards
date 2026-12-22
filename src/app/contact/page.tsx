@@ -28,7 +28,7 @@ export default async function ContactPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
           ¿Quieres proponer una colaboración, reportar algún fallo en{" "}
-          <strong className="text-white">VALORANT COLLECTION</strong> o necesitas ayuda con tu
+          <strong className="text-white">GUTACREW CARDS</strong> o necesitas ayuda con tu
           cuenta? Aquí tienes todos mis canales oficiales para escribirme directamente.
         </p>
       </div>

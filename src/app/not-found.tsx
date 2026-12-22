@@ -9,7 +9,7 @@ export default function NotFoundPage() {
       <EmptyState
         icon={<Compass className="h-6 w-6" />}
         title="404 — Sector no encontrado"
-        description="La ruta solicitada no existe en VALORANT COLLECTION o fue reubicada."
+        description="La ruta solicitada no existe en GUTACREW CARDS o fue reubicada."
         action={
           <Button asChild>
             <Link href="/">Volver a la base</Link>

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "VALORANT COLLECTION | GUTACREW — Álbum de 4.897 cartas";
+export const alt = "GUTACREW CARDS | VALORANT FAN COLLECTION — Álbum de 4.897 cartas";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -66,7 +66,7 @@ export default function OpenGraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div style={{ fontSize: "68px", fontWeight: 900, lineHeight: 1.05, letterSpacing: "1px" }}>
-            VALORANT COLLECTION
+            GUTACREW CARDS
           </div>
           <div style={{ fontSize: "26px", color: "#CBD5E1", maxWidth: "960px", lineHeight: 1.35 }}>
             Abre packs gratis cada 10 min en la web o con !pack en Twitch. Colecciona 4.897 cartas: agentes, skins, mapas, tarjetas, sprays, amuletos, títulos y flex.

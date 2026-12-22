@@ -113,7 +113,7 @@ export function LayoutShell({
           </div>
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-crimson-400">
-              VALORANT COLLECTION | GUTACREW · BETA
+              GUTACREW CARDS | VALORANT FAN COLLECTION · BETA
             </p>
             <h1 className="mt-2 font-display text-3xl font-black uppercase tracking-wide text-white">
               {isStreamOffline

@@ -147,7 +147,7 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="crimson">
                 <Sparkles className="h-3 w-3" />
-                VALORANT COLLECTION · GUTACREW
+                GUTACREW CARDS · VALORANT FAN COLLECTION
               </Badge>
               <Badge variant="default">Creado por @gutaardo16_</Badge>
               {isSignedIn && auth ? (
@@ -382,7 +382,7 @@ export default async function HomePage() {
             Guía Rápida
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
-            Cómo funciona VALORANT COLLECTION
+            Cómo funciona GUTACREW CARDS
           </h2>
         </div>
 

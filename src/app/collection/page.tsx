@@ -61,7 +61,7 @@ export default async function CollectionsPage() {
               </Badge>
             </p>
             <p className="mt-0.5 text-xs text-slate-300">
-              Completa todas las cartas históricas de VALORANT COLLECTION para optar a un premio
+              Completa todas las cartas históricas de GUTACREW CARDS para optar a un premio
               exclusivo de <strong>@gutaardo16_</strong> que se anunciará próximamente en directo.
             </p>
           </div>
