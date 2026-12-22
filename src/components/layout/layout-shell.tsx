@@ -177,7 +177,7 @@ export function LayoutShell({
           <span className="inline-flex flex-wrap items-center justify-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-crimson-400/50 bg-crimson-500/20 px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-crimson-200">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-crimson-400" />
-              TIEMPO LIMITADO
+              CIERRA HOY
             </span>
             <span className="text-slate-200">
               ¡Aprovecha para abrir tus packs y completar tu álbum antes de las{" "}
