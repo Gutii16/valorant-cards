@@ -179,13 +179,14 @@ function TakeABreakOverlay({
           Racha actual: {packsOpened} packs en esta sesión
         </div>
 
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+        <div className="mt-6 flex flex-col gap-2.5">
           <Button
             type="button"
             size="md"
             variant="primary"
             disabled={countdown > 0}
             onClick={onDismiss}
+            className="h-auto min-h-10 w-full whitespace-normal px-4 py-2.5 text-center leading-snug"
           >
             {countdown > 0 ? `Respira hondo... (${countdown}s)` : variant.primaryBtn}
           </Button>
@@ -195,6 +196,7 @@ function TakeABreakOverlay({
             variant="secondary"
             disabled={countdown > 0}
             onClick={onDismiss}
+            className="h-auto min-h-10 w-full whitespace-normal px-4 py-2.5 text-center leading-snug"
           >
             {variant.secondaryBtn}
           </Button>
