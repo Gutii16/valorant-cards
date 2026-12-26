@@ -157,14 +157,14 @@ interface ActiveGiveawayState {
   quantity: number;
   participants: Map<string, GiveawayParticipant>;
   endsAt: number;
-  reminderTimer: ReturnType<typeof setTimeout> | null;
+  statusInterval: ReturnType<typeof setInterval> | null;
   endTimer: ReturnType<typeof setTimeout> | null;
 }
 
 let activeGiveaway: ActiveGiveawayState | null = null;
 
 function clearActiveGiveawayTimers(g: ActiveGiveawayState) {
-  if (g.reminderTimer) clearTimeout(g.reminderTimer);
+  if (g.statusInterval) clearInterval(g.statusInterval);
   if (g.endTimer) clearTimeout(g.endTimer);
 }
 
@@ -476,20 +476,19 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       quantity: parsed.quantity,
       participants: new Map(),
       endsAt: Date.now() + durationMs,
-      reminderTimer: null,
+      statusInterval: null,
       endTimer: null,
     };
 
-    if (parsed.durationSeconds >= 30) {
-      giveaway.reminderTimer = setTimeout(() => {
-        if (activeGiveaway === giveaway) {
-          sendChat(
-            giveaway.channel,
-            `⏳ ¡Últimos 15 segundos para el sorteo (${giveaway.participants.size} apuntados)! Escribe !entrar ahora.`,
-          );
-        }
-      }, durationMs - 15_000);
-    }
+    giveaway.statusInterval = setInterval(() => {
+      if (activeGiveaway !== giveaway) return;
+      const remSec = Math.max(0, Math.ceil((giveaway.endsAt - Date.now()) / 1000));
+      if (remSec <= 1) return;
+      sendChat(
+        giveaway.channel,
+        `🎲 Sorteo activo (${giveaway.quantity}x ${giveaway.packLabel}): ${giveaway.participants.size} participantes · quedan ${remSec}s · Escribe !entrar para participar.`,
+      );
+    }, 10_000);
 
     giveaway.endTimer = setTimeout(() => {
       if (activeGiveaway === giveaway) {
