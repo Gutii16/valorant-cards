@@ -250,6 +250,117 @@ export function AdminConsoleClient({
     );
   }
 
+  function triggerObsTestEvent(kind: "pack_opening" | "card_pull" | "twitch_reward") {
+    const nowIso = new Date().toISOString();
+    const testId = `test-${kind}-${Date.now()}`;
+    const event =
+      kind === "pack_opening"
+        ? {
+            kind: "pack_opening",
+            id: testId,
+            openedAt: nowIso,
+            collectorDisplayName: "gutaardo16_",
+            collectorUsername: "gutaardo16_",
+            collectorAvatarUrl: null,
+            packCode: "RADIANT_PACK",
+            packName: "Pack Top 1 Radiante",
+            packImageUrl: null,
+            source: "ADMIN_TEST",
+            cards: [
+              {
+                itemId: `${testId}-1`,
+                slotIndex: 0,
+                wasNewDiscovery: true,
+                code: "VAL-AGT-013",
+                name: "Jett",
+                categoryCode: "AGENT",
+                categoryName: "Agentes",
+                rarityCode: "LEGENDARY",
+                rarityName: "Legendaria",
+                rarityColorHex: "#F59E0B",
+                frontImageUrl:
+                  "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+              },
+              {
+                itemId: `${testId}-2`,
+                slotIndex: 1,
+                wasNewDiscovery: true,
+                code: "VAL-SKN-084",
+                name: "Kuronami no Yaiba",
+                categoryCode: "SKIN",
+                categoryName: "Skins",
+                rarityCode: "EPIC",
+                rarityName: "Épica",
+                rarityColorHex: "#A855F7",
+                frontImageUrl:
+                  "https://media.valorant-api.com/weaponskinchromas/31a9b6a5-4c0b-f7bc-f2a6-a8b5eeffb898/fullrender.png",
+              },
+              {
+                itemId: `${testId}-3`,
+                slotIndex: 2,
+                wasNewDiscovery: false,
+                code: "VAL-SPR-011",
+                name: "¡Revíveme, Jett!",
+                categoryCode: "SPRAY",
+                categoryName: "Grafitis",
+                rarityCode: "RARE",
+                rarityName: "Rara",
+                rarityColorHex: "#38BDF8",
+                frontImageUrl:
+                  "https://media.valorant-api.com/sprays/0acc3505-4e1a-7d1f-2340-90b199ab81f4/fulltransparenticon.png",
+              },
+            ],
+          }
+        : kind === "card_pull"
+          ? {
+              kind: "card_pull",
+              id: testId,
+              openedAt: nowIso,
+              collectorDisplayName: "gutaardo16_",
+              collectorUsername: "gutaardo16_",
+              packName: "Pack Top 1 Radiante",
+              source: "ADMIN_TEST",
+              wasNewDiscovery: true,
+              card: {
+                code: "VAL-AGT-013",
+                name: "Jett",
+                categoryCode: "AGENT",
+                categoryName: "Agentes",
+                rarityCode: "LEGENDARY",
+                rarityName: "Legendaria",
+                rarityColorHex: "#F59E0B",
+                frontImageUrl:
+                  "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+              },
+            }
+          : {
+              kind: "twitch_reward",
+              id: testId,
+              createdAt: nowIso,
+              collectorDisplayName: "gutaardo16_",
+              collectorUsername: "gutaardo16_",
+              source: "TWITCH_SUB",
+              packsCount: 2,
+              label: "5 Subs regaladas · 2 Packs Élite",
+              isElite: true,
+            };
+
+    void runAdminRequest(
+      "/api/v1/admin/settings",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "obs_overlay_test_event",
+          value: { createdAt: nowIso, event },
+          description: "Último evento de prueba disparado desde el panel Admin para OBS.",
+          reason: `Prueba de overlay OBS (${kind})`,
+        }),
+      },
+      "Evento de prueba enviado a OBS (aparecerá en 1-2 segundos).",
+    );
+  }
+
   const obsPacksOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay/packs?token=${obsOverlayToken}`
     : "";
@@ -2408,6 +2519,15 @@ export function AdminConsoleClient({
                       <Button
                         type="button"
                         size="sm"
+                        variant="outline"
+                        disabled={busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled}
+                        onClick={() => triggerObsTestEvent("pack_opening")}
+                      >
+                        Probar en OBS
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
                         variant="primary"
                         disabled={!obsPacksOverlayUrl}
                         onClick={async () => {
@@ -2503,6 +2623,15 @@ export function AdminConsoleClient({
                         }
                         className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
                       />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.pullsEnabled}
+                        onClick={() => triggerObsTestEvent("card_pull")}
+                      >
+                        Probar en OBS
+                      </Button>
                       <Button
                         type="button"
                         size="sm"
@@ -2722,6 +2851,15 @@ export function AdminConsoleClient({
                         value={obsOverlayUrl || "Sin token configurado — pulsa Rotar Token"}
                         className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-300"
                       />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy || !obsOverlaysConfig.enabled}
+                        onClick={() => triggerObsTestEvent("twitch_reward")}
+                      >
+                        Probar Sub/Bits
+                      </Button>
                       <Button
                         type="button"
                         size="sm"

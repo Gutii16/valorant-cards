@@ -187,6 +187,42 @@ export async function getOverlaySettings(): Promise<{ token: string; config: Obs
  * Uses a generous 45-second server-clock lookback window (deduplicated client-side by event ID)
  * so pack-opening transactions that take 5–10s to commit are never missed by clock skew.
  */
+async function getActiveTestOverlayEvent(
+  channel: OverlayChannel,
+  lookbackSince: Date,
+): Promise<ObsOverlayEvent | null> {
+  try {
+    const db = getDb();
+    const rows = await db
+      .select({ value: schema.systemSettings.value })
+      .from(schema.systemSettings)
+      .where(eq(schema.systemSettings.key, "obs_overlay_test_event"))
+      .limit(1);
+
+    const raw = rows[0]?.value;
+    if (!raw || typeof raw !== "object") return null;
+    const obj = raw as { createdAt?: string; event?: ObsOverlayEvent };
+    if (!obj.createdAt || !obj.event) return null;
+
+    const ts = Date.parse(obj.createdAt);
+    if (Number.isNaN(ts)) return null;
+    if (ts <= lookbackSince.getTime() || Date.now() - ts > 60_000) return null;
+
+    if (channel === "packs" && obj.event.kind === "pack_opening") {
+      return obj.event;
+    }
+    if (channel === "pulls" && obj.event.kind === "card_pull") {
+      return obj.event;
+    }
+    if (channel === "all" && (obj.event.kind === "card_pull" || obj.event.kind === "twitch_reward")) {
+      return obj.event;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const providedToken = request.nextUrl.searchParams.get("token")?.trim() ?? "";
@@ -306,6 +342,11 @@ export async function GET(request: NextRequest) {
           source: row.source,
           cards,
         });
+      }
+
+      const testEvent = await getActiveTestOverlayEvent("packs", lookbackSince);
+      if (testEvent && testEvent.kind === "pack_opening") {
+        packEvents.push(testEvent);
       }
 
       return apiOk(
@@ -431,7 +472,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const events: ObsOverlayEvent[] = [...rewardGroups.values(), ...pullEvents];
+    const testEvent = await getActiveTestOverlayEvent(channel, lookbackSince);
+    const events: ObsOverlayEvent[] = [
+      ...rewardGroups.values(),
+      ...pullEvents,
+      ...(testEvent ? [testEvent] : []),
+    ];
 
     return apiOk(
       {
