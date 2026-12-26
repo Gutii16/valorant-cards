@@ -414,6 +414,47 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       return;
     }
 
+    if (parsed.action === "global_drop") {
+      const candidates = Array.from(presentViewers)
+        .filter(
+          (u) => u !== config.channel && u !== config.botUsername && !IGNORED_CHAT_BOTS.has(u),
+        )
+        .slice(0, 30);
+      if (candidates.length === 0) {
+        sendChat(
+          event.channel,
+          `@${event.displayName} No hay espectadores activos registrados aún en el chat para el drop global.`,
+        );
+        return;
+      }
+      let grantedCount = 0;
+      for (const viewerUsername of candidates) {
+        const chosenPack =
+          parsed.packAlias === "aleatorio"
+            ? rollRandomGiveawayPack()
+            : { alias: parsed.packAlias, label: parsed.packLabel };
+        const res = await callPlatformApi<{ granted?: boolean }>("/api/v1/bot/packs/grant", {
+          method: "POST",
+          body: {
+            targetUsername: viewerUsername,
+            quantity: parsed.quantity,
+            packAlias: chosenPack.alias,
+            giftedBy: event.displayName,
+            reasonLabel: "Drop Global en directo",
+          },
+        });
+        if (res.data?.granted !== false && !res.error) {
+          grantedCount += 1;
+        }
+      }
+      const qtyText = parsed.quantity === 1 ? "1x" : `${parsed.quantity}x`;
+      sendChat(
+        event.channel,
+        `🌍 ¡DROP GLOBAL DE PACKS! @${event.displayName} ha repartido ${qtyText} ${parsed.packLabel} a ${grantedCount} espectadores activos del chat → Canjéalo en ${cleanHost}/packs`,
+      );
+      return;
+    }
+
     if (parsed.action === "instant") {
       const candidates = Array.from(presentViewers).filter(
         (u) => u !== config.channel && u !== config.botUsername && !IGNORED_CHAT_BOTS.has(u),

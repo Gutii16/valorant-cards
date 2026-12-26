@@ -139,6 +139,8 @@ const COMMAND_ALIASES: Record<
   "!gift": "regalar",
   "!darsobre": "regalar",
   "!sorteo": "sorteo",
+  "!sorteopack": "sorteo",
+  "!sorteopacks": "sorteo",
   "!giveaway": "sorteo",
   "!entrar": "entrar",
   "!participar": "entrar",

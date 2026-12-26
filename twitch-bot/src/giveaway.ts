@@ -46,6 +46,7 @@ export type ParsedSorteoCommand =
   | { action: "cancel" }
   | { action: "status" }
   | { action: "instant"; packAlias: string | "aleatorio"; packLabel: string; quantity: number }
+  | { action: "global_drop"; packAlias: string | "aleatorio"; packLabel: string; quantity: number }
   | {
       action: "start";
       packAlias: string | "aleatorio";
@@ -76,6 +77,19 @@ export function parseSorteoArgs(args: string[]): ParsedSorteoCommand {
   }
   if (first === "estado" || first === "status" || first === "info") {
     return { action: "status" };
+  }
+
+  if (first === "global" || first === "todos" || first === "all") {
+    const packArg = (args[1] ?? "").trim().toLowerCase();
+    const qtyArg = Number.parseInt(args[2] ?? "1", 10);
+    const matched = EXPLICIT_PACK_LABELS[packArg];
+    const quantity = Number.isFinite(qtyArg) ? Math.max(1, Math.min(3, qtyArg)) : 1;
+    return {
+      action: "global_drop",
+      packAlias: matched ? matched.alias : "aleatorio",
+      packLabel: matched ? matched.label : "Pack Aleatorio (Ruleta)",
+      quantity,
+    };
   }
 
   if (first === "ya" || first === "drop" || first === "rapido" || first === "rápido") {

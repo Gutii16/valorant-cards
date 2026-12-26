@@ -32,6 +32,10 @@ export function CollectibleCard({
     slotNumber !== undefined ? `#${String(slotNumber).padStart(3, "0")}` : card.code;
 
   if (locked) {
+    const hasLockedArtwork =
+      card.category.code === "TITLES" ||
+      (Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg");
+
     return (
       <motion.button
         type="button"
@@ -43,7 +47,7 @@ export function CollectibleCard({
           "hover:border-white/30",
         )}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] tracking-[0.18em] text-slate-500">
             {formattedSlot}
           </span>
@@ -52,16 +56,32 @@ export function CollectibleCard({
           </span>
         </div>
 
-        <div className="my-auto flex flex-col items-center justify-center gap-2.5 py-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-obsidian/90 text-slate-600 transition-colors group-hover:border-crimson-500/40 group-hover:text-crimson-400">
-            <Lock className="h-6 w-6" />
+        {/* Blurred silhouette preview of the locked card + Lock badge */}
+        <div className="relative my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/85">
+          {hasLockedArtwork ? (
+            <div className="pointer-events-none absolute inset-0 scale-110 blur-[8px] brightness-[0.42] saturate-50 transition-all duration-300 group-hover:blur-[6px] group-hover:brightness-50">
+              <CardArtwork
+                src={card.frontImageUrl}
+                alt="Carta bloqueada"
+                categoryCode={card.category.code}
+                rarityColorHex={card.rarity.colorHex}
+                sizes="(max-width: 640px) 45vw, (max-width: 1024px) 28vw, 22vw"
+                variant="card"
+              />
+            </div>
+          ) : null}
+          <div className="pointer-events-none absolute inset-0 bg-obsidian/35" />
+          <div className="relative z-10 flex flex-col items-center justify-center gap-2">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-obsidian/80 text-slate-300 shadow-lg backdrop-blur-sm transition-colors group-hover:border-crimson-500/50 group-hover:text-crimson-300">
+              <Lock className="h-5 w-5" />
+            </div>
+            <span className="rounded-full border border-white/10 bg-obsidian/80 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-300 backdrop-blur-sm">
+              Bloqueada
+            </span>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-            Bloqueada
-          </span>
         </div>
 
-        <div className="border-t border-white/8 pt-2.5">
+        <div className="relative z-10 border-t border-white/8 pt-2.5">
           <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             {card.category.name}
           </p>
