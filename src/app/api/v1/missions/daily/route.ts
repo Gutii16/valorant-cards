@@ -42,8 +42,8 @@ const MISSION_DEFS: Array<{
   },
   {
     code: "RECYCLE_5_DUPS",
-    title: "Recicla o fusiona 5 repetidas",
-    description: "Usa el reciclaje o la fusión en /inventory.",
+    title: "Recicla 5 repetidas",
+    description: "Usa el reciclaje de duplicados en /inventory.",
     target: 5,
     rewardLabel: "+50 GC",
     rewardGutocoins: 50,
