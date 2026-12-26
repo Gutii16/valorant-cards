@@ -907,7 +907,7 @@ export function AdminConsoleClient({
                       <option value="SPECIAL_PACK">Pack Élite Diamante (5 cartas · 1 Rara+)</option>
                       <option value="EVENT_PACK">Pack Ascenso GutaCrew (5 cartas · 1 Rara+)</option>
                       <option value="LEGENDARY_PACK">Pack Sangre Inmortal (4 cartas · 1 Épica+)</option>
-                      <option value="RADIANT_PACK">Pack Top 1 Radiante (4 cartas · 18% Leg.)</option>
+                      <option value="RADIANT_PACK">Pack Top 1 Radiante (3 cartas · 18% Leg.)</option>
                     </select>
                   </div>
                   <div className="md:col-span-2">

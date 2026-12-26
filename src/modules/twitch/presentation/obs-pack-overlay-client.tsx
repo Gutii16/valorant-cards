@@ -236,6 +236,21 @@ function getSourceLabel(source: string): string {
   }
 }
 
+function getOverlayLayoutClasses(cardCount: number): { containerMaxW: string; gridCols: string } {
+  switch (cardCount) {
+    case 1:
+      return { containerMaxW: "max-w-[340px]", gridCols: "grid-cols-1" };
+    case 2:
+      return { containerMaxW: "max-w-[520px]", gridCols: "grid-cols-2" };
+    case 3:
+      return { containerMaxW: "max-w-[700px]", gridCols: "grid-cols-3" };
+    case 4:
+      return { containerMaxW: "max-w-[880px]", gridCols: "grid-cols-4" };
+    default:
+      return { containerMaxW: "max-w-[1040px]", gridCols: "grid-cols-5" };
+  }
+}
+
 function selectVisibleCards(cards: ObsOverlayPackCard[]): {
   visible: ObsOverlayPackCard[];
   hiddenCount: number;
@@ -403,6 +418,7 @@ export function ObsPackOverlayClient({
   const { visible: visibleCards, hiddenCount } = active
     ? selectVisibleCards(active.cards)
     : { visible: [], hiddenCount: 0 };
+  const overlayLayout = getOverlayLayoutClasses(visibleCards.length);
 
   const legendaryCount = active
     ? active.cards.filter((c) => c.rarityCode === "LEGENDARY").length
@@ -481,7 +497,8 @@ export function ObsPackOverlayClient({
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex w-full max-w-[1040px] flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
+              "relative flex w-full flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
+              overlayLayout.containerMaxW,
               isGodPack
                 ? "border-amber-400 shadow-[0_0_115px_rgba(251,191,36,0.75)]"
                 : legendaryCount > 0
@@ -557,7 +574,7 @@ export function ObsPackOverlayClient({
             </div>
 
             {/* Cards Row */}
-            <div className="grid grid-cols-5 gap-3">
+            <div className={cn("grid gap-3", overlayLayout.gridCols)}>
               {visibleCards.map((card, idx) => (
                 <motion.div
                   key={card.itemId}
