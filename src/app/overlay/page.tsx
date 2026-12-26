@@ -7,7 +7,13 @@ export const dynamic = "force-dynamic";
 export default async function OverlayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; mute?: string; test?: string; vol?: string }>;
+  searchParams: Promise<{
+    token?: string;
+    mute?: string;
+    test?: string;
+    loop?: string;
+    vol?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const provided = sp.token?.trim() ?? "";
@@ -27,12 +33,15 @@ export default async function OverlayPage({
   }
 
   const testMode =
-    sp.test === "legendary"
-      ? "legendary"
-      : sp.test === "reward"
-        ? "reward"
-        : null;
+    sp.test === "epic"
+      ? "epic"
+      : sp.test === "legendary"
+        ? "legendary"
+        : sp.test === "reward"
+          ? "reward"
+          : null;
 
+  const loop = sp.loop === "1" || sp.loop === "true";
   const parsedVol = sp.vol ? Number.parseFloat(sp.vol) : Number.NaN;
   const volume = Number.isFinite(parsedVol) ? Math.max(0.1, Math.min(1, parsedVol)) : 0.72;
 
@@ -41,6 +50,8 @@ export default async function OverlayPage({
       token={provided}
       muted={sp.mute === "1" || sp.mute === "true"}
       testMode={testMode}
+      channel="all"
+      loop={loop}
       volume={volume}
     />
   );

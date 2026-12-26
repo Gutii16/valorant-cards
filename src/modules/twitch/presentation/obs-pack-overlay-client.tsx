@@ -1,0 +1,480 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
+import { Crown, PackageOpen, Sparkles } from "lucide-react";
+import type {
+  ObsOverlayPackCard,
+  ObsOverlayPackEvent,
+} from "@/app/api/v1/overlay/events/route";
+import { CardArtwork } from "@/components/cards/card-artwork";
+import { playPackOpenSound } from "@/lib/audio/legendary-sound";
+import { cn } from "@/lib/utils";
+
+const PACK_ARTWORK_BY_CODE: Record<string, string> = {
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  RADIANT_PACK: "/packs/radiant-pack.svg",
+  EVENT_PACK: "/packs/event-pack.jpg",
+};
+
+const RARITY_ORDER: Record<string, number> = {
+  LEGENDARY: 5,
+  EPIC: 4,
+  RARE: 3,
+  UNCOMMON: 2,
+  COMMON: 1,
+};
+
+const TEST_PACK_EVENT: ObsOverlayPackEvent = {
+  kind: "pack_opening",
+  id: "test-pack-opening",
+  openedAt: new Date().toISOString(),
+  collectorDisplayName: "gutaardo16_",
+  collectorUsername: "gutaardo16_",
+  collectorAvatarUrl: null,
+  packCode: "PREMIUM_PACK",
+  packName: "Pack Táctico Premium",
+  packImageUrl: "/packs/premium-pack.jpg",
+  source: "TWITCH_COMMAND",
+  cards: [
+    {
+      itemId: "test-card-1",
+      slotIndex: 0,
+      wasNewDiscovery: false,
+      code: "VAL-AGT-001",
+      name: "Brimstone",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "COMMON",
+      rarityName: "Común",
+      rarityColorHex: "#94A3B8",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57c6b417/fullportrait.png",
+    },
+    {
+      itemId: "test-card-2",
+      slotIndex: 1,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-002",
+      name: "Phoenix",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "UNCOMMON",
+      rarityName: "Poco Común",
+      rarityColorHex: "#10B981",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+    },
+    {
+      itemId: "test-card-3",
+      slotIndex: 2,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-003",
+      name: "Sage",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "RARE",
+      rarityName: "Rara",
+      rarityColorHex: "#38BDF8",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/fullportrait.png",
+    },
+    {
+      itemId: "test-card-4",
+      slotIndex: 3,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-010",
+      name: "Reyna",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "EPIC",
+      rarityName: "Épica",
+      rarityColorHex: "#A855F7",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/fullportrait.png",
+    },
+    {
+      itemId: "test-card-5",
+      slotIndex: 4,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-013",
+      name: "Jett",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+    },
+  ],
+};
+
+function getCardFrameClasses(rarityCode: string): string {
+  switch (rarityCode) {
+    case "LEGENDARY":
+      return "border-amber-400 shadow-[0_0_32px_rgba(255,46,76,0.65)] ring-1 ring-crimson-500/80";
+    case "EPIC":
+      return "border-purple-400 shadow-[0_0_28px_rgba(168,85,247,0.58)] ring-1 ring-fuchsia-400/70";
+    case "RARE":
+      return "border-sky-400/85 shadow-[0_0_20px_rgba(56,189,248,0.35)]";
+    case "UNCOMMON":
+      return "border-emerald-400/75 shadow-[0_0_16px_rgba(16,185,129,0.28)]";
+    default:
+      return "border-slate-500/60 shadow-lg";
+  }
+}
+
+function getSourceLabel(source: string): string {
+  switch (source) {
+    case "TWITCH_COMMAND":
+      return "Twitch !pack";
+    case "FREE_COOLDOWN":
+      return "Pack Gratis";
+    case "VOUCHER":
+    case "TWITCH_SUB":
+    case "TWITCH_BITS":
+      return "Recompensa";
+    default:
+      return "Tienda Web";
+  }
+}
+
+function selectVisibleCards(cards: ObsOverlayPackCard[]): {
+  visible: ObsOverlayPackCard[];
+  hiddenCount: number;
+} {
+  if (cards.length <= 5) {
+    return { visible: cards, hiddenCount: 0 };
+  }
+  const sorted = [...cards].sort((a, b) => {
+    const diff = (RARITY_ORDER[b.rarityCode] ?? 0) - (RARITY_ORDER[a.rarityCode] ?? 0);
+    if (diff !== 0) return diff;
+    if (a.wasNewDiscovery !== b.wasNewDiscovery) return a.wasNewDiscovery ? -1 : 1;
+    return a.slotIndex - b.slotIndex;
+  });
+  return {
+    visible: sorted.slice(0, 5),
+    hiddenCount: cards.length - 5,
+  };
+}
+
+export function ObsPackOverlayClient({
+  token,
+  muted,
+  testMode,
+  loop = false,
+  volume = 0.65,
+}: {
+  token: string;
+  muted: boolean;
+  testMode: boolean;
+  loop?: boolean;
+  volume?: number;
+}) {
+  const [queue, setQueue] = React.useState<ObsOverlayPackEvent[]>(() =>
+    testMode ? [TEST_PACK_EVENT] : [],
+  );
+  const [active, setActive] = React.useState<ObsOverlayPackEvent | null>(null);
+  const [phase, setPhase] = React.useState<"intro" | "reveal">("intro");
+  const seenIdsRef = React.useRef<Set<string>>(new Set());
+  const initializedRef = React.useRef(false);
+  const testRunRef = React.useRef(1);
+
+  // Poll /api/v1/overlay/events?channel=packs every 2.5s
+  React.useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    async function poll() {
+      try {
+        const url = `/api/v1/overlay/events?token=${encodeURIComponent(token)}&channel=packs`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+
+        const json = (await res.json()) as {
+          data?: { serverTime: string; events: ObsOverlayPackEvent[] };
+        };
+        if (!json.data || cancelled) return;
+
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          for (const ev of json.data.events) {
+            seenIdsRef.current.add(ev.id);
+          }
+          return;
+        }
+
+        const fresh: ObsOverlayPackEvent[] = [];
+        for (const ev of json.data.events) {
+          if (ev.kind === "pack_opening" && !seenIdsRef.current.has(ev.id)) {
+            seenIdsRef.current.add(ev.id);
+            fresh.push(ev);
+          }
+        }
+
+        if (seenIdsRef.current.size > 500) {
+          seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-250));
+        }
+
+        if (fresh.length > 0) {
+          setQueue((prev) => [...prev, ...fresh]);
+        }
+      } catch {
+        // Ignore transient network hiccups in OBS
+      }
+    }
+
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [token]);
+
+  // Dequeue pack openings one by one
+  React.useEffect(() => {
+    if (active || queue.length === 0) return;
+
+    const nextItem = queue[0]!;
+    const startTimer = window.setTimeout(() => {
+      setPhase("intro");
+      setActive(nextItem);
+      setQueue((prev) => prev.slice(1));
+      if (!muted) {
+        playPackOpenSound({ volume, ignoreMutePreference: true });
+      }
+    }, 100);
+
+    return () => window.clearTimeout(startTimer);
+  }, [active, queue, muted, volume]);
+
+  // Manage intro -> reveal -> hide lifecycle
+  React.useEffect(() => {
+    if (!active) return;
+
+    const revealTimer = window.setTimeout(() => {
+      setPhase("reveal");
+    }, 1150);
+
+    const hideTimer = window.setTimeout(() => {
+      setActive(null);
+      if (testMode && loop) {
+        testRunRef.current += 1;
+        setQueue((prev) =>
+          prev.length === 0
+            ? [{ ...TEST_PACK_EVENT, id: `test-pack-opening-${testRunRef.current}` }]
+            : prev,
+        );
+      }
+    }, 7800);
+
+    return () => {
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [active, testMode, loop]);
+
+  const packArtwork = active
+    ? PACK_ARTWORK_BY_CODE[active.packCode] || active.packImageUrl || "/packs/basic-pack.jpg"
+    : "/packs/basic-pack.jpg";
+
+  const { visible: visibleCards, hiddenCount } = active
+    ? selectVisibleCards(active.cards)
+    : { visible: [], hiddenCount: 0 };
+
+  const legendaryCount = active
+    ? active.cards.filter((c) => c.rarityCode === "LEGENDARY").length
+    : 0;
+  const epicCount = active ? active.cards.filter((c) => c.rarityCode === "EPIC").length : 0;
+  const newCount = active ? active.cards.filter((c) => c.wasNewDiscovery).length : 0;
+
+  return (
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
+      <AnimatePresence mode="wait">
+        {active && phase === "intro" ? (
+          <motion.div
+            key={`${active.id}-intro`}
+            initial={{ opacity: 0, scale: 0.72, y: 36 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 1.12, y: -12 }}
+            transition={{ type: "spring", stiffness: 270, damping: 20 }}
+            className="relative flex w-[420px] flex-col items-center gap-4 rounded-2xl border-2 border-crimson-500/80 bg-obsidian/92 p-6 text-center shadow-[0_0_80px_rgba(255,46,76,0.5)] backdrop-blur-xl"
+          >
+            <div className="flex items-center gap-2 rounded-full border border-crimson-400/60 bg-crimson-500/20 px-4 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-crimson-200">
+              <PackageOpen className="h-3.5 w-3.5 text-crimson-300" />
+              ABRIENDO SOBRE · {getSourceLabel(active.source)}
+            </div>
+
+            <motion.div
+              animate={{ rotate: [-2.5, 2.5, -2.5], scale: [1, 1.04, 1] }}
+              transition={{ duration: 0.45, repeat: Infinity, ease: "easeInOut" }}
+              className="relative h-56 w-40 overflow-hidden rounded-xl border-2 border-amber-400/80 bg-graphite-950 shadow-[0_0_45px_rgba(255,46,76,0.45)]"
+            >
+              <Image
+                src={packArtwork}
+                alt={active.packName}
+                fill
+                unoptimized={packArtwork.endsWith(".svg")}
+                sizes="160px"
+                className="object-cover"
+              />
+            </motion.div>
+
+            <div>
+              <p className="font-display text-xl font-black uppercase tracking-wider text-white">
+                <span className="text-crimson-400">@{active.collectorDisplayName}</span>
+              </p>
+              <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-200">
+                {active.packName}
+              </p>
+            </div>
+          </motion.div>
+        ) : active && phase === "reveal" ? (
+          <motion.div
+            key={`${active.id}-reveal`}
+            initial={{ opacity: 0, scale: 0.92, y: 24 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: -24 }}
+            transition={{ type: "spring", stiffness: 250, damping: 24 }}
+            className={cn(
+              "relative flex w-full max-w-[1040px] flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
+              legendaryCount > 0
+                ? "border-crimson-500 shadow-[0_0_90px_rgba(255,46,76,0.55)]"
+                : epicCount > 0
+                  ? "border-purple-400 shadow-[0_0_80px_rgba(168,85,247,0.45)]"
+                  : "border-white/20 shadow-[0_0_60px_rgba(15,23,42,0.75)]",
+            )}
+          >
+            {/* Header Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-md border border-white/20 bg-graphite-900">
+                  <Image
+                    src={packArtwork}
+                    alt={active.packName}
+                    fill
+                    unoptimized={packArtwork.endsWith(".svg")}
+                    sizes="36px"
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-crimson-500/25 px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.18em] text-crimson-200">
+                      {getSourceLabel(active.source)}
+                    </span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                      {active.packName}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 font-display text-lg font-black uppercase tracking-wide text-white">
+                    <span className="text-crimson-400">@{active.collectorDisplayName}</span> ha
+                    abierto {active.cards.length}{" "}
+                    {active.cards.length === 1 ? "carta" : "cartas"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {legendaryCount > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-crimson-600/35 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-amber-200">
+                    <Crown className="h-3.5 w-3.5 text-amber-300" />
+                    {legendaryCount} {legendaryCount === 1 ? "Legendaria" : "Legendarias"}
+                  </span>
+                ) : null}
+                {epicCount > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-purple-400/70 bg-purple-600/30 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-purple-200">
+                    <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
+                    {epicCount} {epicCount === 1 ? "Épica" : "Épicas"}
+                  </span>
+                ) : null}
+                {newCount > 0 ? (
+                  <span className="rounded-full border border-emerald-400/60 bg-emerald-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-200">
+                    +{newCount} {newCount === 1 ? "Nueva" : "Nuevas"}
+                  </span>
+                ) : null}
+                {hiddenCount > 0 ? (
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-slate-200">
+                    +{hiddenCount} más
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Cards Row */}
+            <div className="grid grid-cols-5 gap-3">
+              {visibleCards.map((card, idx) => (
+                <motion.div
+                  key={card.itemId}
+                  initial={{ opacity: 0, y: 26, scale: 0.84, rotateY: 70 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 240,
+                    damping: 20,
+                    delay: idx * 0.16,
+                  }}
+                  className={cn(
+                    "relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
+                    getCardFrameClasses(card.rarityCode),
+                  )}
+                >
+                  <div className="relative h-48 w-full overflow-hidden bg-graphite-950">
+                    <div
+                      className="pointer-events-none absolute inset-0 opacity-35"
+                      style={{
+                        background: `radial-gradient(circle at 50% 45%, ${card.rarityColorHex}, transparent 72%)`,
+                      }}
+                    />
+                    <CardArtwork
+                      src={card.frontImageUrl}
+                      alt={card.name}
+                      categoryCode={card.categoryCode}
+                      rarityColorHex={card.rarityColorHex}
+                      sizes="185px"
+                      variant="overlay"
+                    />
+                    {card.wasNewDiscovery ? (
+                      <span className="absolute top-2 right-2 rounded bg-emerald-500/95 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-obsidian shadow">
+                        ¡NUEVA!
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-1 border-t border-white/10 bg-obsidian/95 px-2.5 py-2 text-center">
+                    <p
+                      className="text-[10px] font-black uppercase tracking-[0.16em]"
+                      style={{ color: card.rarityColorHex }}
+                    >
+                      {card.rarityName}
+                    </p>
+                    <p className="line-clamp-2 font-display text-xs font-extrabold uppercase leading-tight text-white">
+                      {card.name}
+                    </p>
+                    <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                      {card.categoryName}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>Usa !pack en el chat para abrir tu sobre gratis</span>
+              <span>gutacrew.valorantcards.com · @gutaardo16_</span>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

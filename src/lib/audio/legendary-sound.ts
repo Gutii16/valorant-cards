@@ -227,56 +227,162 @@ export function playLegendaryRewardSound(options?: {
 }
 
 /**
- * Plays a crisp, bright chime at moderate volume whenever a user reveals an EPIC card.
- * Respects the same mute preference as the Legendary fanfare.
+ * Plays a crisp, bright chime whenever a user reveals an EPIC card.
+ * Respects the mute preference on the web unless `ignoreMutePreference` is set (e.g. OBS overlays).
  */
-export function playEpicRewardSound(): void {
-  if (isLegendarySoundMuted()) return;
+export function playEpicRewardSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
 
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
+
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.05, Math.min(1, options.volume))
+        : 0.11;
+
+    const scheduleChime = () => {
+      const now = ctx.currentTime + 0.015;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(ctx.destination);
+
+      // Rising purple-tier shimmer arpeggio: A4 -> C#5 -> E5 -> A5 -> C#6
+      const notes: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 440.0, offset: 0.0, dur: 0.28 },
+        { freq: 554.37, offset: 0.075, dur: 0.3 },
+        { freq: 659.25, offset: 0.15, dur: 0.35 },
+        { freq: 880.0, offset: 0.225, dur: 0.65 },
+        { freq: 1108.73, offset: 0.31, dur: 0.72 },
+      ];
+
+      for (const note of notes) {
+        const start = now + note.offset;
+        const osc = ctx.createOscillator();
+        const shimmer = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(note.freq, start);
+
+        shimmer.type = "sine";
+        shimmer.frequency.setValueAtTime(note.freq * 2, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.45, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + note.dur);
+
+        osc.connect(gain);
+        shimmer.connect(gain);
+        gain.connect(master);
+
+        osc.start(start);
+        shimmer.start(start);
+        osc.stop(start + note.dur + 0.02);
+        shimmer.stop(start + note.dur + 0.02);
+      }
+    };
+
     if (ctx.state === "suspended") {
-      void ctx.resume();
+      void ctx.resume().then(scheduleChime).catch(() => undefined);
+    } else {
+      scheduleChime();
     }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}
 
-    const now = ctx.currentTime + 0.01;
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.11, now);
-    master.connect(ctx.destination);
+/**
+ * Plays a sleek tactical pack-rip swoosh + card-fan chime for the OBS Pack Opening overlay.
+ */
+export function playPackOpenSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
 
-    // Rising purple-tier shimmer arpeggio: A4 -> C#5 -> E5 -> A5
-    const notes: Array<{ freq: number; offset: number; dur: number }> = [
-      { freq: 440.0, offset: 0.0, dur: 0.28 },
-      { freq: 554.37, offset: 0.075, dur: 0.3 },
-      { freq: 659.25, offset: 0.15, dur: 0.35 },
-      { freq: 880.0, offset: 0.225, dur: 0.65 },
-    ];
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
 
-    for (const note of notes) {
-      const start = now + note.offset;
-      const osc = ctx.createOscillator();
-      const shimmer = ctx.createOscillator();
-      const gain = ctx.createGain();
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.05, Math.min(1, options.volume))
+        : 0.45;
 
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(note.freq, start);
+    const scheduleOpen = () => {
+      const now = ctx.currentTime + 0.02;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(ctx.destination);
 
-      shimmer.type = "sine";
-      shimmer.frequency.setValueAtTime(note.freq * 2, start);
+      // 1. Filtered noise whoosh (foil pack rip)
+      const whooshDur = 0.28;
+      const bufferSize = Math.floor(ctx.sampleRate * whooshDur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i += 1) {
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
 
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.45, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, start + note.dur);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(900, now);
+      bp.frequency.exponentialRampToValueAtTime(3600, now + whooshDur);
+      bp.Q.setValueAtTime(1.4, now);
 
-      osc.connect(gain);
-      shimmer.connect(gain);
-      gain.connect(master);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(0.32, now + 0.09);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + whooshDur);
 
-      osc.start(start);
-      shimmer.start(start);
-      osc.stop(start + note.dur + 0.02);
-      shimmer.stop(start + note.dur + 0.02);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(master);
+      noise.start(now);
+
+      // 2. Soft low thump + crisp rising 3-note reveal chime
+      const thump = ctx.createOscillator();
+      const tGain = ctx.createGain();
+      thump.type = "sine";
+      thump.frequency.setValueAtTime(150, now + 0.12);
+      thump.frequency.exponentialRampToValueAtTime(52, now + 0.34);
+      tGain.gain.setValueAtTime(0.4, now + 0.12);
+      tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      thump.connect(tGain);
+      tGain.connect(master);
+      thump.start(now + 0.12);
+      thump.stop(now + 0.38);
+
+      const notes = [392.0, 523.25, 659.25];
+      notes.forEach((freq, idx) => {
+        const start = now + 0.18 + idx * 0.07;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.28, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.34);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    };
+
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(scheduleOpen).catch(() => undefined);
+    } else {
+      scheduleOpen();
     }
   } catch {
     // Gracefully ignore if browser blocks audio playback

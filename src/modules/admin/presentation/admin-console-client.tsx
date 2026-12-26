@@ -174,13 +174,19 @@ export function AdminConsoleClient({
   const [tiktokUrl, setTiktokUrl] = React.useState(initialCreatorLinks.tiktokUrl);
   const [twitterUrl, setTwitterUrl] = React.useState(initialCreatorLinks.twitterUrl);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = React.useState<string | null>(null);
-  const [copiedObsUrl, setCopiedObsUrl] = React.useState(false);
+  const [copiedObsKey, setCopiedObsKey] = React.useState<"packs" | "pulls" | "all" | null>(null);
 
   const obsOverlayToken = React.useMemo(() => {
     const row = snapshot.settings.find((s) => s.key === "obs_overlay_token");
     return typeof row?.value === "string" ? row.value : "";
   }, [snapshot.settings]);
 
+  const obsPacksOverlayUrl = obsOverlayToken
+    ? `https://gutacrew.valorantcards.com/overlay/packs?token=${obsOverlayToken}`
+    : "";
+  const obsPullsOverlayUrl = obsOverlayToken
+    ? `https://gutacrew.valorantcards.com/overlay/pulls?token=${obsOverlayToken}`
+    : "";
   const obsOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay?token=${obsOverlayToken}`
     : "";
@@ -2103,84 +2109,198 @@ export function AdminConsoleClient({
               <TacticalPanel className="border-purple-500/35">
                 <TacticalPanelHeader>
                   <h2 className="font-display text-lg font-bold uppercase text-white">
-                    Overlay para OBS (Solo Legendarias y Recompensas)
+                    Overlays para OBS y Stream (Sobres · Épicas y Legendarias)
                   </h2>
                 </TacticalPanelHeader>
-                <TacticalPanelContent className="flex flex-col gap-3">
+                <TacticalPanelContent className="flex flex-col gap-4">
                   <p className="text-xs leading-relaxed text-slate-300">
-                    Añade una fuente <strong>Navegador (Browser Source)</strong> en OBS Studio
-                    (820×600, fondo transparente automático) con tu URL privada. Solo saltará la
-                    alerta con sonido cuando alguien saque una carta <strong>Legendaria</strong>{" "}
-                    (en la web o con <code className="text-crimson-300">!pack</code>) o una
-                    recompensa de Subs/Bits.{" "}
-                    <strong className="text-amber-300">Para escucharlo TÚ:</strong> marca{" "}
-                    <em>«Controlar audio mediante OBS»</em> y en{" "}
-                    <em>Propiedades de audio avanzadas</em> elige{" "}
+                    Añade cada URL como una fuente <strong>Navegador (Browser Source)</strong> en
+                    OBS Studio (fondo transparente automático) para que se vea tanto en tu vista de{" "}
+                    <strong>OBS</strong> como en el <strong>directo de Twitch</strong>.{" "}
+                    <strong className="text-amber-300">Para escucharlo TÚ y el stream:</strong>{" "}
+                    marca <em>«Controlar audio mediante OBS»</em> en la fuente y en{" "}
+                    <em>Propiedades de audio avanzadas</em> selecciona{" "}
                     <strong>«Monitorización y salida»</strong>. Puedes ajustar el volumen añadiendo{" "}
-                    <code className="text-slate-200">&amp;vol=0.9</code>.
+                    <code className="text-slate-200">&amp;vol=0.8</code> o silenciar con{" "}
+                    <code className="text-slate-200">&amp;mute=1</code>.
                   </p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="text"
-                      readOnly
-                      value={obsOverlayUrl || "Sin token configurado — pulsa Generar / Rotar Token"}
-                      className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      disabled={!obsOverlayUrl}
-                      onClick={async () => {
-                        if (!obsOverlayUrl) return;
-                        await navigator.clipboard.writeText(obsOverlayUrl);
-                        setCopiedObsUrl(true);
-                        window.setTimeout(() => setCopiedObsUrl(false), 2000);
-                      }}
-                    >
-                      {copiedObsUrl ? "¡Copiada!" : "Copiar URL OBS"}
-                    </Button>
-                    {obsOverlayUrl ? (
-                      <Button asChild size="sm" variant="secondary">
-                        <a
-                          href={`${obsOverlayUrl}&test=legendary`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Probar Alerta
-                        </a>
+
+                  {/* Overlay 1: Pack Openings */}
+                  <div className="flex flex-col gap-2 rounded-lg border border-crimson-500/30 bg-graphite-950/70 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold uppercase tracking-wide text-crimson-300">
+                        1. Overlay de Apertura de Sobres
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        OBS recomendado: 1280×620
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Muestra en directo cada sobre abierto (desde la web o con{" "}
+                      <code className="text-crimson-300">!pack</code>) con animación del sobre y sus
+                      cartas.
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        readOnly
+                        value={
+                          obsPacksOverlayUrl ||
+                          "Sin token configurado — pulsa Generar / Rotar Token"
+                        }
+                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={!obsPacksOverlayUrl}
+                        onClick={async () => {
+                          if (!obsPacksOverlayUrl) return;
+                          await navigator.clipboard.writeText(obsPacksOverlayUrl);
+                          setCopiedObsKey("packs");
+                          window.setTimeout(() => setCopiedObsKey(null), 2000);
+                        }}
+                      >
+                        {copiedObsKey === "packs" ? "¡Copiada!" : "Copiar URL Sobres"}
                       </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => {
-                        const bytes = new Uint8Array(24);
-                        crypto.getRandomValues(bytes);
-                        const nextToken = Array.from(bytes, (b) =>
-                          b.toString(16).padStart(2, "0"),
-                        ).join("");
-                        void runAdminRequest(
-                          "/api/v1/admin/settings",
-                          {
-                            method: "PUT",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              key: "obs_overlay_token",
-                              value: nextToken,
-                              description:
-                                "Token secreto para autenticar el Browser Source del Overlay de OBS.",
-                              reason: "Rotación de token secreto del Overlay OBS",
-                            }),
-                          },
-                          "Token del Overlay OBS regenerado. Actualiza tu URL en OBS Studio.",
-                        );
-                      }}
-                    >
-                      Rotar Token
-                    </Button>
+                      {obsPacksOverlayUrl ? (
+                        <Button asChild size="sm" variant="secondary">
+                          <a
+                            href={`${obsPacksOverlayUrl}&test=pack`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Probar Sobre
+                          </a>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Overlay 2: Epic & Legendary Pulls */}
+                  <div className="flex flex-col gap-2 rounded-lg border border-purple-400/35 bg-graphite-950/70 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold uppercase tracking-wide text-purple-300">
+                        2. Overlay de Cartas Épicas y Legendarias
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        OBS recomendado: 820×620
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Alerta exclusiva con sonido y efectos cuando sale una carta{" "}
+                      <strong className="text-purple-300">Épica</strong> o{" "}
+                      <strong className="text-amber-300">Legendaria</strong>.
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        readOnly
+                        value={
+                          obsPullsOverlayUrl ||
+                          "Sin token configurado — pulsa Generar / Rotar Token"
+                        }
+                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={!obsPullsOverlayUrl}
+                        onClick={async () => {
+                          if (!obsPullsOverlayUrl) return;
+                          await navigator.clipboard.writeText(obsPullsOverlayUrl);
+                          setCopiedObsKey("pulls");
+                          window.setTimeout(() => setCopiedObsKey(null), 2000);
+                        }}
+                      >
+                        {copiedObsKey === "pulls" ? "¡Copiada!" : "Copiar URL Alertas"}
+                      </Button>
+                      {obsPullsOverlayUrl ? (
+                        <>
+                          <Button asChild size="sm" variant="secondary">
+                            <a
+                              href={`${obsPullsOverlayUrl}&test=epic`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Probar Épica
+                            </a>
+                          </Button>
+                          <Button asChild size="sm" variant="secondary">
+                            <a
+                              href={`${obsPullsOverlayUrl}&test=legendary`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Probar Legendaria
+                            </a>
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Legacy combined URL + Rotate Token */}
+                  <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-obsidian/50 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                        Overlay Combinado (Épicas, Legendarias y Recompensas Subs/Bits)
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          const bytes = new Uint8Array(24);
+                          crypto.getRandomValues(bytes);
+                          const nextToken = Array.from(bytes, (b) =>
+                            b.toString(16).padStart(2, "0"),
+                          ).join("");
+                          void runAdminRequest(
+                            "/api/v1/admin/settings",
+                            {
+                              method: "PUT",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                key: "obs_overlay_token",
+                                value: nextToken,
+                                description:
+                                  "Token secreto para autenticar el Browser Source del Overlay de OBS.",
+                                reason: "Rotación de token secreto del Overlay OBS",
+                              }),
+                            },
+                            "Token del Overlay OBS regenerado. Actualiza tus URLs en OBS Studio.",
+                          );
+                        }}
+                      >
+                        Rotar Token
+                      </Button>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        readOnly
+                        value={obsOverlayUrl || "Sin token configurado — pulsa Rotar Token"}
+                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-300"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={!obsOverlayUrl}
+                        onClick={async () => {
+                          if (!obsOverlayUrl) return;
+                          await navigator.clipboard.writeText(obsOverlayUrl);
+                          setCopiedObsKey("all");
+                          window.setTimeout(() => setCopiedObsKey(null), 2000);
+                        }}
+                      >
+                        {copiedObsKey === "all" ? "¡Copiada!" : "Copiar URL"}
+                      </Button>
+                    </div>
                   </div>
                 </TacticalPanelContent>
               </TacticalPanel>

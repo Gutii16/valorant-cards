@@ -2,14 +2,17 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Gift } from "lucide-react";
+import { Crown, Gift, Sparkles } from "lucide-react";
 import type {
   ObsOverlayEvent,
   ObsOverlayPullEvent,
   ObsOverlayRewardEvent,
 } from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
-import { playLegendaryRewardSound } from "@/lib/audio/legendary-sound";
+import {
+  playEpicRewardSound,
+  playLegendaryRewardSound,
+} from "@/lib/audio/legendary-sound";
 import { cn } from "@/lib/utils";
 
 const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
@@ -31,6 +34,28 @@ const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
     rarityColorHex: "#FF2E4C",
     frontImageUrl:
       "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+  },
+};
+
+const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
+  kind: "card_pull",
+  id: "test-epic",
+  openedAt: new Date().toISOString(),
+  collectorDisplayName: "gutaardo16_",
+  collectorUsername: "gutaardo16_",
+  packName: "Pack Táctico Premium",
+  source: "TWITCH_COMMAND",
+  wasNewDiscovery: true,
+  card: {
+    code: "VAL-AGT-010",
+    name: "Reyna",
+    categoryCode: "AGENTS",
+    categoryName: "Agentes",
+    rarityCode: "EPIC",
+    rarityName: "Épica",
+    rarityColorHex: "#A855F7",
+    frontImageUrl:
+      "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/fullportrait.png",
   },
 };
 
@@ -97,34 +122,55 @@ function playRewardChime(volume: number) {
 
 function playAlertSound(event: ObsOverlayEvent, volume: number) {
   if (event.kind === "card_pull") {
+    if (event.card.rarityCode === "EPIC") {
+      playEpicRewardSound({ volume: Math.min(0.85, volume * 0.85), ignoreMutePreference: true });
+      return;
+    }
     // Always play loud, broadcast-ready fanfare in OBS, ignoring web-only mute preference
     playLegendaryRewardSound({ volume, ignoreMutePreference: true });
     return;
   }
-  playRewardChime(volume);
+  if (event.kind === "twitch_reward") {
+    playRewardChime(volume);
+  }
+}
+
+function getTestEvent(testMode: "epic" | "legendary" | "reward" | null, runIndex = 1) {
+  if (testMode === "legendary") {
+    return { ...TEST_LEGENDARY_EVENT, id: `test-legendary-${runIndex}` };
+  }
+  if (testMode === "epic") {
+    return { ...TEST_EPIC_EVENT, id: `test-epic-${runIndex}` };
+  }
+  if (testMode === "reward") {
+    return { ...TEST_REWARD_EVENT, id: `test-reward-${runIndex}` };
+  }
+  return null;
 }
 
 export function ObsOverlayClient({
   token,
   muted,
   testMode,
+  channel = "all",
+  loop = false,
   volume = 0.72,
 }: {
   token: string;
   muted: boolean;
-  testMode: "legendary" | "reward" | null;
+  testMode: "epic" | "legendary" | "reward" | null;
+  channel?: "all" | "pulls";
+  loop?: boolean;
   volume?: number;
 }) {
-  const [queue, setQueue] = React.useState<ObsOverlayEvent[]>(() =>
-    testMode === "legendary"
-      ? [TEST_LEGENDARY_EVENT]
-      : testMode === "reward"
-        ? [TEST_REWARD_EVENT]
-        : [],
-  );
+  const [queue, setQueue] = React.useState<ObsOverlayEvent[]>(() => {
+    const initial = getTestEvent(testMode, 1);
+    return initial ? [initial] : [];
+  });
   const [active, setActive] = React.useState<ObsOverlayEvent | null>(null);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
+  const testRunRef = React.useRef(1);
 
   // Poll /api/v1/overlay/events every 2.5 seconds using server lookback + client ID deduplication
   React.useEffect(() => {
@@ -133,7 +179,8 @@ export function ObsOverlayClient({
 
     async function poll() {
       try {
-        const url = `/api/v1/overlay/events?token=${encodeURIComponent(token)}`;
+        const channelQuery = channel === "pulls" ? "&channel=pulls" : "";
+        const url = `/api/v1/overlay/events?token=${encodeURIComponent(token)}${channelQuery}`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok || cancelled) return;
 
@@ -153,6 +200,7 @@ export function ObsOverlayClient({
 
         const fresh: ObsOverlayEvent[] = [];
         for (const ev of json.data.events) {
+          if (ev.kind === "pack_opening") continue;
           if (!seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
             fresh.push(ev);
@@ -180,7 +228,7 @@ export function ObsOverlayClient({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [token]);
+  }, [token, channel]);
 
   // Dequeue alerts one at a time
   React.useEffect(() => {
@@ -200,11 +248,20 @@ export function ObsOverlayClient({
 
   React.useEffect(() => {
     if (!active) return;
+    const durationMs =
+      active.kind === "card_pull" && active.card.rarityCode === "EPIC" ? 6000 : 6800;
     const hideTimer = window.setTimeout(() => {
       setActive(null);
-    }, 6500);
+      if (testMode && loop) {
+        testRunRef.current += 1;
+        const repeated = getTestEvent(testMode, testRunRef.current);
+        if (repeated) {
+          setQueue((prev) => (prev.length === 0 ? [repeated] : prev));
+        }
+      }
+    }, durationMs);
     return () => window.clearTimeout(hideTimer);
-  }, [active]);
+  }, [active, testMode, loop]);
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
@@ -216,21 +273,56 @@ export function ObsOverlayClient({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            className="relative flex w-[460px] flex-col items-center gap-4 rounded-2xl border-2 border-crimson-500 bg-obsidian/92 p-6 text-center shadow-[0_0_90px_rgba(255,46,76,0.65)] backdrop-blur-xl"
+            className={cn(
+              "relative flex w-[460px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-6 text-center backdrop-blur-xl",
+              active.card.rarityCode === "EPIC"
+                ? "border-purple-400 shadow-[0_0_85px_rgba(168,85,247,0.65)]"
+                : "border-crimson-500 shadow-[0_0_95px_rgba(255,46,76,0.7)]",
+            )}
           >
             {/* Top Banner */}
-            <div className="flex items-center gap-2 rounded-full border border-amber-400/70 bg-crimson-600/30 px-4 py-1 text-xs font-black uppercase tracking-[0.22em] text-amber-200">
-              <Crown className="h-4 w-4 text-amber-300" />
-              ¡CARTA LEGENDARIA!
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-full border px-4 py-1 text-xs font-black uppercase tracking-[0.22em]",
+                active.card.rarityCode === "EPIC"
+                  ? "border-fuchsia-400/75 bg-purple-600/35 text-purple-100"
+                  : "border-amber-400/75 bg-crimson-600/35 text-amber-200",
+              )}
+            >
+              {active.card.rarityCode === "EPIC" ? (
+                <>
+                  <Sparkles className="h-4 w-4 text-fuchsia-300" />
+                  ¡CARTA ÉPICA!
+                </>
+              ) : (
+                <>
+                  <Crown className="h-4 w-4 text-amber-300" />
+                  ¡CARTA LEGENDARIA!
+                </>
+              )}
             </div>
 
             {/* Collector Header */}
             <p className="font-display text-lg font-bold uppercase tracking-wider text-white">
-              <span className="text-crimson-400">@{active.collectorDisplayName}</span> ha sacado
+              <span
+                className={
+                  active.card.rarityCode === "EPIC" ? "text-purple-300" : "text-crimson-400"
+                }
+              >
+                @{active.collectorDisplayName}
+              </span>{" "}
+              ha sacado
             </p>
 
             {/* Card HD Artwork Stage */}
-            <div className="relative flex h-64 w-48 items-center justify-center overflow-hidden rounded-xl border-2 border-amber-400/80 bg-graphite-950 shadow-2xl">
+            <div
+              className={cn(
+                "relative flex h-64 w-48 items-center justify-center overflow-hidden rounded-xl border-2 bg-graphite-950 shadow-2xl",
+                active.card.rarityCode === "EPIC"
+                  ? "border-purple-400/85 shadow-[0_0_35px_rgba(168,85,247,0.4)]"
+                  : "border-amber-400/85 shadow-[0_0_35px_rgba(255,46,76,0.4)]",
+              )}
+            >
               <div
                 className="pointer-events-none absolute inset-0 opacity-35"
                 style={{

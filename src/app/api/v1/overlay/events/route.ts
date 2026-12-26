@@ -19,11 +19,39 @@ export interface ObsOverlayPullEvent {
     name: string;
     categoryCode: string;
     categoryName: string;
-    rarityCode: "LEGENDARY";
+    rarityCode: "EPIC" | "LEGENDARY";
     rarityName: string;
     rarityColorHex: string;
     frontImageUrl: string;
   };
+}
+
+export interface ObsOverlayPackCard {
+  itemId: string;
+  slotIndex: number;
+  wasNewDiscovery: boolean;
+  code: string;
+  name: string;
+  categoryCode: string;
+  categoryName: string;
+  rarityCode: string;
+  rarityName: string;
+  rarityColorHex: string;
+  frontImageUrl: string;
+}
+
+export interface ObsOverlayPackEvent {
+  kind: "pack_opening";
+  id: string;
+  openedAt: string;
+  collectorDisplayName: string;
+  collectorUsername: string;
+  collectorAvatarUrl: string | null;
+  packCode: string;
+  packName: string;
+  packImageUrl: string | null;
+  source: string;
+  cards: ObsOverlayPackCard[];
 }
 
 export interface ObsOverlayRewardEvent {
@@ -38,7 +66,18 @@ export interface ObsOverlayRewardEvent {
   isElite: boolean;
 }
 
-export type ObsOverlayEvent = ObsOverlayPullEvent | ObsOverlayRewardEvent;
+export type ObsOverlayEvent =
+  | ObsOverlayPullEvent
+  | ObsOverlayPackEvent
+  | ObsOverlayRewardEvent;
+
+export type OverlayChannel = "all" | "packs" | "pulls";
+
+export function parseOverlayChannel(raw: string | null): OverlayChannel {
+  if (raw === "packs") return "packs";
+  if (raw === "pulls") return "pulls";
+  return "all";
+}
 
 export async function getConfiguredOverlayToken(): Promise<string> {
   const db = getDb();
@@ -53,12 +92,13 @@ export async function getConfiguredOverlayToken(): Promise<string> {
 }
 
 /**
- * Lightweight polling endpoint for the OBS Browser Source (/overlay?token=...).
+ * Lightweight polling endpoint for OBS Browser Sources:
+ *  - `/overlay/packs?token=...`  -> `?channel=packs` (full pack openings with all cards)
+ *  - `/overlay/pulls?token=...`  -> `?channel=pulls` (EPIC & LEGENDARY card pulls only)
+ *  - `/overlay?token=...`        -> `?channel=all`   (EPIC & LEGENDARY pulls + Twitch Sub/Bits rewards)
+ *
  * Uses a generous 45-second server-clock lookback window (deduplicated client-side by event ID)
- * so pack-opening transactions that take 5–10s to commit are NEVER missed by clock skew.
- * Returns ONLY:
- *  - LEGENDARY card pulls (from both Web and Twitch !pack — never the full pack or Epics)
- *  - Twitch Sub / 5-Subs / 500-Bits reward alerts
+ * so pack-opening transactions that take 5–10s to commit are never missed by clock skew.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -73,67 +113,172 @@ export async function GET(request: NextRequest) {
       throw new UnauthorizedError("Token de overlay OBS inválido.");
     }
 
+    const channel = parseOverlayChannel(request.nextUrl.searchParams.get("channel"));
     const lookbackSince = new Date(Date.now() - 45_000);
-
     const db = getDb();
-    const [pullRows, voucherRows] = await Promise.all([
-      db
+
+    if (channel === "packs") {
+      const openingRows = await db
         .select({
-          itemId: schema.packOpeningItems.id,
+          openingId: schema.packOpenings.id,
           openedAt: schema.packOpenings.openedAt,
           source: schema.packOpenings.source,
-          wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
           collectorDisplayName: schema.users.displayName,
           collectorUsername: schema.users.username,
+          collectorAvatarUrl: schema.users.avatarUrl,
+          packCode: schema.packs.code,
           packName: schema.packs.name,
-          cardCode: schema.cards.code,
-          cardName: schema.cards.name,
-          frontImageUrl: schema.cards.frontImageUrl,
-          categoryCode: schema.cardCategories.code,
-          categoryName: schema.cardCategories.name,
-          rarityName: schema.rarities.name,
-          rarityColorHex: schema.rarities.colorHex,
+          packImageUrl: schema.packs.imageUrl,
         })
-        .from(schema.packOpeningItems)
-        .innerJoin(
-          schema.packOpenings,
-          eq(schema.packOpeningItems.packOpeningId, schema.packOpenings.id),
-        )
+        .from(schema.packOpenings)
         .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
         .innerJoin(schema.packs, eq(schema.packOpenings.packId, schema.packs.id))
-        .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
-        .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
-        .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
-        .where(
-          and(
-            gt(schema.packOpenings.openedAt, lookbackSince),
-            eq(schema.rarities.code, "LEGENDARY"),
-          ),
-        )
+        .where(gt(schema.packOpenings.openedAt, lookbackSince))
         .orderBy(asc(schema.packOpenings.openedAt))
-        .limit(15),
-      db
-        .select({
-          id: schema.userPackVouchers.id,
-          createdAt: schema.userPackVouchers.createdAt,
-          source: schema.userPackVouchers.source,
-          label: schema.userPackVouchers.label,
-          idempotencyKey: schema.userPackVouchers.idempotencyKey,
-          allowedPackCodes: schema.userPackVouchers.allowedPackCodes,
-          collectorDisplayName: schema.users.displayName,
-          collectorUsername: schema.users.username,
-        })
-        .from(schema.userPackVouchers)
-        .innerJoin(schema.users, eq(schema.userPackVouchers.userId, schema.users.id))
-        .where(
-          and(
-            gt(schema.userPackVouchers.createdAt, lookbackSince),
-            inArray(schema.userPackVouchers.source, ["TWITCH_SUB", "TWITCH_BITS"]),
-          ),
-        )
-        .orderBy(asc(schema.userPackVouchers.createdAt))
-        .limit(40),
-    ]);
+        .limit(12);
+
+      const openingIds = openingRows.map((row) => row.openingId);
+      const itemRows =
+        openingIds.length > 0
+          ? await db
+              .select({
+                itemId: schema.packOpeningItems.id,
+                packOpeningId: schema.packOpeningItems.packOpeningId,
+                slotIndex: schema.packOpeningItems.slotIndex,
+                wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
+                cardCode: schema.cards.code,
+                cardName: schema.cards.name,
+                frontImageUrl: schema.cards.frontImageUrl,
+                categoryCode: schema.cardCategories.code,
+                categoryName: schema.cardCategories.name,
+                rarityCode: schema.rarities.code,
+                rarityName: schema.rarities.name,
+                rarityColorHex: schema.rarities.colorHex,
+              })
+              .from(schema.packOpeningItems)
+              .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
+              .innerJoin(
+                schema.cardCategories,
+                eq(schema.cards.categoryId, schema.cardCategories.id),
+              )
+              .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
+              .where(inArray(schema.packOpeningItems.packOpeningId, openingIds))
+              .orderBy(asc(schema.packOpeningItems.slotIndex))
+          : [];
+
+      const itemsByOpening = new Map<string, ObsOverlayPackCard[]>();
+      for (const item of itemRows) {
+        const list = itemsByOpening.get(item.packOpeningId) ?? [];
+        list.push({
+          itemId: item.itemId,
+          slotIndex: item.slotIndex,
+          wasNewDiscovery: item.wasNewDiscovery,
+          code: item.cardCode,
+          name: item.cardName,
+          categoryCode: item.categoryCode,
+          categoryName: item.categoryName,
+          rarityCode: item.rarityCode,
+          rarityName: item.rarityName,
+          rarityColorHex: item.rarityColorHex,
+          frontImageUrl: item.frontImageUrl,
+        });
+        itemsByOpening.set(item.packOpeningId, list);
+      }
+
+      const packEvents: ObsOverlayPackEvent[] = [];
+      for (const row of openingRows) {
+        const cards = itemsByOpening.get(row.openingId) ?? [];
+        if (cards.length === 0) continue;
+        packEvents.push({
+          kind: "pack_opening",
+          id: `pack:${row.openingId}`,
+          openedAt: row.openedAt.toISOString(),
+          collectorDisplayName: row.collectorDisplayName,
+          collectorUsername: row.collectorUsername,
+          collectorAvatarUrl: row.collectorAvatarUrl,
+          packCode: row.packCode,
+          packName: row.packName,
+          packImageUrl: row.packImageUrl,
+          source: row.source,
+          cards,
+        });
+      }
+
+      return apiOk(
+        {
+          serverTime: new Date().toISOString(),
+          events: packEvents,
+        },
+        {
+          requestId: getRequestId(request),
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        },
+      );
+    }
+
+    const pullRowsPromise = db
+      .select({
+        itemId: schema.packOpeningItems.id,
+        openedAt: schema.packOpenings.openedAt,
+        source: schema.packOpenings.source,
+        wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
+        collectorDisplayName: schema.users.displayName,
+        collectorUsername: schema.users.username,
+        packName: schema.packs.name,
+        cardCode: schema.cards.code,
+        cardName: schema.cards.name,
+        frontImageUrl: schema.cards.frontImageUrl,
+        categoryCode: schema.cardCategories.code,
+        categoryName: schema.cardCategories.name,
+        rarityCode: schema.rarities.code,
+        rarityName: schema.rarities.name,
+        rarityColorHex: schema.rarities.colorHex,
+      })
+      .from(schema.packOpeningItems)
+      .innerJoin(
+        schema.packOpenings,
+        eq(schema.packOpeningItems.packOpeningId, schema.packOpenings.id),
+      )
+      .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
+      .innerJoin(schema.packs, eq(schema.packOpenings.packId, schema.packs.id))
+      .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
+      .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
+      .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
+      .where(
+        and(
+          gt(schema.packOpenings.openedAt, lookbackSince),
+          inArray(schema.rarities.code, ["EPIC", "LEGENDARY"]),
+        ),
+      )
+      .orderBy(asc(schema.packOpenings.openedAt), asc(schema.packOpeningItems.slotIndex))
+      .limit(20);
+
+    const voucherRowsPromise =
+      channel === "all"
+        ? db
+            .select({
+              id: schema.userPackVouchers.id,
+              createdAt: schema.userPackVouchers.createdAt,
+              source: schema.userPackVouchers.source,
+              label: schema.userPackVouchers.label,
+              idempotencyKey: schema.userPackVouchers.idempotencyKey,
+              allowedPackCodes: schema.userPackVouchers.allowedPackCodes,
+              collectorDisplayName: schema.users.displayName,
+              collectorUsername: schema.users.username,
+            })
+            .from(schema.userPackVouchers)
+            .innerJoin(schema.users, eq(schema.userPackVouchers.userId, schema.users.id))
+            .where(
+              and(
+                gt(schema.userPackVouchers.createdAt, lookbackSince),
+                inArray(schema.userPackVouchers.source, ["TWITCH_SUB", "TWITCH_BITS"]),
+              ),
+            )
+            .orderBy(asc(schema.userPackVouchers.createdAt))
+            .limit(40)
+        : Promise.resolve([]);
+
+    const [pullRows, voucherRows] = await Promise.all([pullRowsPromise, voucherRowsPromise]);
 
     const pullEvents: ObsOverlayPullEvent[] = pullRows.map((r) => ({
       kind: "card_pull",
@@ -149,7 +294,7 @@ export async function GET(request: NextRequest) {
         name: r.cardName,
         categoryCode: r.categoryCode,
         categoryName: r.categoryName,
-        rarityCode: "LEGENDARY",
+        rarityCode: r.rarityCode === "EPIC" ? "EPIC" : "LEGENDARY",
         rarityName: r.rarityName,
         rarityColorHex: r.rarityColorHex,
         frontImageUrl: r.frontImageUrl,
