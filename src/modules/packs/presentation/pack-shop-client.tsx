@@ -67,12 +67,12 @@ const PACK_TIER_LABELS: Record<string, string> = {
 };
 
 const PACK_ARTWORK_FALLBACK: Record<string, string> = {
-  BASIC_PACK: "/packs/basic-pack.jpg",
-  PREMIUM_PACK: "/packs/premium-pack.jpg",
-  SPECIAL_PACK: "/packs/special-pack.jpg",
-  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  BASIC_PACK: "/packs/basic-pack.svg",
+  PREMIUM_PACK: "/packs/premium-pack.svg",
+  SPECIAL_PACK: "/packs/special-pack.svg",
+  LEGENDARY_PACK: "/packs/legendary-pack.svg",
   RADIANT_PACK: "/packs/radiant-pack.svg",
-  EVENT_PACK: "/packs/event-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.svg",
 };
 
 function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "imageUrl">): string | null {
@@ -1065,9 +1065,10 @@ export function PackShopClient({
               )}
             >
               <Image
-                src="/packs/basic-pack.jpg"
-                alt="Pack Táctico Básico"
+                src="/packs/basic-pack.svg"
+                alt="Pack Recluta de Plata"
                 fill
+                unoptimized
                 sizes="80px"
                 className="object-cover object-center"
               />
@@ -1092,7 +1093,7 @@ export function PackShopClient({
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Pack Táctico Básico (5 cartas)
+                Pack Recluta de Plata (5 cartas)
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-300">
                 Ábrelo aquí o en el directo de{" "}

@@ -31,12 +31,12 @@ const PACK_DISPLAY_NAMES: Record<string, string> = {
   ANY: "Pack a elegir (cualquier calidad)",
   STANDARD_3: "Pack a elegir (Básico, Premium o Especial)",
   ELITE_3: "Pack Élite a elegir (GutaCrew, Legendario o Supremo)",
-  BASIC_PACK: "Pack Táctico Básico",
-  PREMIUM_PACK: "Pack Operativo Premium",
-  SPECIAL_PACK: "Pack Protocolo Especial",
-  EVENT_PACK: "Pack de Evento GutaCrew",
-  LEGENDARY_PACK: "Pack Carmesí Legendario",
-  RADIANT_PACK: "Pack Radiante Supremo",
+  BASIC_PACK: "Pack Recluta de Plata",
+  PREMIUM_PACK: "Pack División Oro",
+  SPECIAL_PACK: "Pack Élite Diamante",
+  EVENT_PACK: "Pack Ascenso GutaCrew",
+  LEGENDARY_PACK: "Pack Sangre Inmortal",
+  RADIANT_PACK: "Pack Top 1 Radiante",
 };
 
 export async function POST(request: NextRequest) {

@@ -21,7 +21,7 @@ const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
   collectorUsername: "gutaardo16_",
-  packName: "Pack Táctico Básico",
+  packName: "Pack Recluta de Plata",
   source: "FREE_COOLDOWN",
   wasNewDiscovery: true,
   card: {
@@ -43,7 +43,7 @@ const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
   collectorUsername: "gutaardo16_",
-  packName: "Pack Táctico Premium",
+  packName: "Pack División Oro",
   source: "TWITCH_COMMAND",
   wasNewDiscovery: true,
   card: {

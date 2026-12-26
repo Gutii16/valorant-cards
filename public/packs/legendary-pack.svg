@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="studioBg" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#4c0819" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#1c0911" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#07080c"/>
+    </radialGradient>
+    <radialGradient id="immortalAura" cx="50%" cy="47%" r="36%">
+      <stop offset="0%" stop-color="#ffe4e6" stop-opacity="0.82"/>
+      <stop offset="30%" stop-color="#ff2e4c" stop-opacity="0.56"/>
+      <stop offset="68%" stop-color="#9f1239" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#07080c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="packBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#301019"/>
+      <stop offset="40%" stop-color="#14090e"/>
+      <stop offset="75%" stop-color="#240c15"/>
+      <stop offset="100%" stop-color="#0c070a"/>
+    </linearGradient>
+    <linearGradient id="foilCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe4e6"/>
+      <stop offset="28%" stop-color="#ff2e4c"/>
+      <stop offset="55%" stop-color="#fda4af"/>
+      <stop offset="82%" stop-color="#be123c"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="crimsonCore" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#fda4af"/>
+      <stop offset="72%" stop-color="#ff2e4c"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="crimpGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#881337"/>
+      <stop offset="25%" stop-color="#fecdd3"/>
+      <stop offset="50%" stop-color="#ff2e4c"/>
+      <stop offset="75%" stop-color="#ffe4e6"/>
+      <stop offset="100%" stop-color="#4c0519"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#studioBg)"/>
+  <ellipse cx="400" cy="285" rx="285" ry="215" fill="url(#immortalAura)"/>
+  <ellipse cx="400" cy="540" rx="166" ry="20" fill="#000000" fill-opacity="0.75"/>
+  <ellipse cx="400" cy="542" rx="114" ry="10" fill="#ff2e4c" fill-opacity="0.25"/>
+
+  <g fill="#fda4af" opacity="0.78">
+    <circle cx="192" cy="176" r="2.3"/>
+    <circle cx="612" cy="154" r="2.6"/>
+    <circle cx="640" cy="312" r="2"/>
+    <circle cx="165" cy="360" r="2"/>
+    <circle cx="585" cy="426" r="2.3"/>
+    <circle cx="242" cy="118" r="1.8"/>
+  </g>
+
+  <g transform="translate(260, 62)">
+    <rect x="0" y="0" width="280" height="466" rx="10" fill="url(#packBody)" stroke="url(#foilCrimson)" stroke-width="3.5"/>
+    <rect x="2" y="2" width="276" height="30" rx="6" fill="url(#crimpGrad)" opacity="0.94"/>
+    <rect x="2" y="434" width="276" height="30" rx="6" fill="url(#crimpGrad)" opacity="0.94"/>
+    <g stroke="#090a0f" stroke-opacity="0.34" stroke-width="2">
+      <line x1="20" y1="2" x2="20" y2="32"/><line x1="40" y1="2" x2="40" y2="32"/><line x1="60" y1="2" x2="60" y2="32"/>
+      <line x1="80" y1="2" x2="80" y2="32"/><line x1="100" y1="2" x2="100" y2="32"/><line x1="120" y1="2" x2="120" y2="32"/>
+      <line x1="140" y1="2" x2="140" y2="32"/><line x1="160" y1="2" x2="160" y2="32"/><line x1="180" y1="2" x2="180" y2="32"/>
+      <line x1="200" y1="2" x2="200" y2="32"/><line x1="220" y1="2" x2="220" y2="32"/><line x1="240" y1="2" x2="240" y2="32"/><line x1="260" y1="2" x2="260" y2="32"/>
+      <line x1="20" y1="434" x2="20" y2="464"/><line x1="40" y1="434" x2="40" y2="464"/><line x1="60" y1="434" x2="60" y2="464"/>
+      <line x1="80" y1="434" x2="80" y2="464"/><line x1="100" y1="434" x2="100" y2="464"/><line x1="120" y1="434" x2="120" y2="464"/>
+      <line x1="140" y1="434" x2="140" y2="464"/><line x1="160" y1="434" x2="160" y2="464"/><line x1="180" y1="434" x2="180" y2="464"/>
+      <line x1="200" y1="434" x2="200" y2="464"/><line x1="220" y1="434" x2="220" y2="464"/><line x1="240" y1="434" x2="240" y2="464"/><line x1="260" y1="434" x2="260" y2="464"/>
+    </g>
+
+    <polygon points="22,48 258,48 266,68 266,398 258,418 22,418 14,398 14,68" fill="#11070b" stroke="url(#foilCrimson)" stroke-width="2" stroke-opacity="0.82"/>
+    <polygon points="14,52 74,52 14,118" fill="#ff2e4c" opacity="0.28"/>
+    <polygon points="266,414 206,414 266,348" fill="#be123c" opacity="0.28"/>
+    <polygon points="18,162 262,68 262,110 18,204" fill="#ffe4e6" opacity="0.07"/>
+
+    <circle cx="140" cy="232" r="95" fill="none" stroke="url(#foilCrimson)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
+    <circle cx="140" cy="232" r="74" fill="none" stroke="#fda4af" stroke-width="1.8" opacity="0.45"/>
+
+    <!-- Original Crimson Razor Blade Crest -->
+    <g filter="url(#glow)">
+      <polygon points="140,224 44,166 78,224 40,262 96,262 66,304 140,266" fill="url(#foilCrimson)" opacity="0.9"/>
+      <polygon points="140,224 236,166 202,224 240,262 184,262 214,304 140,266" fill="url(#foilCrimson)" opacity="0.9"/>
+      <polygon points="140,112 172,210 140,352 108,210" fill="url(#crimsonCore)"/>
+      <polygon points="140,164 162,226 140,288 118,226" fill="#4c0519"/>
+      <polygon points="140,188 153,226 140,264 127,226" fill="#fff1f2"/>
+    </g>
+
+    <polygon points="58,134 70,122 66,144" fill="#fb7185" opacity="0.92"/>
+    <polygon points="222,134 210,122 214,144" fill="#fb7185" opacity="0.92"/>
+    <polygon points="62,340 74,332 68,354" fill="#ff2e4c" opacity="0.9"/>
+    <polygon points="218,340 206,332 212,354" fill="#ff2e4c" opacity="0.9"/>
+  </g>
+</svg>

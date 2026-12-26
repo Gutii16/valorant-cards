@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="studioBg" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#33174d" stop-opacity="0.65"/>
+      <stop offset="48%" stop-color="#150d22" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#07080c"/>
+    </radialGradient>
+    <radialGradient id="diamondAura" cx="50%" cy="47%" r="36%">
+      <stop offset="0%" stop-color="#fae8ff" stop-opacity="0.85"/>
+      <stop offset="32%" stop-color="#c084fc" stop-opacity="0.5"/>
+      <stop offset="68%" stop-color="#7e22ce" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#07080c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="packBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#251836"/>
+      <stop offset="40%" stop-color="#110c1a"/>
+      <stop offset="75%" stop-color="#1e132d"/>
+      <stop offset="100%" stop-color="#0b0912"/>
+    </linearGradient>
+    <linearGradient id="foilDiamond" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fae8ff"/>
+      <stop offset="28%" stop-color="#c084fc"/>
+      <stop offset="55%" stop-color="#f0abfc"/>
+      <stop offset="82%" stop-color="#9333ea"/>
+      <stop offset="100%" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="diamondCore" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="40%" stop-color="#f0abfc"/>
+      <stop offset="78%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="crimpGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#581c87"/>
+      <stop offset="25%" stop-color="#f5d0fe"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="75%" stop-color="#fae8ff"/>
+      <stop offset="100%" stop-color="#6b21a8"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#studioBg)"/>
+  <ellipse cx="400" cy="285" rx="280" ry="215" fill="url(#diamondAura)"/>
+  <ellipse cx="400" cy="540" rx="164" ry="19" fill="#000000" fill-opacity="0.72"/>
+  <ellipse cx="400" cy="542" rx="112" ry="10" fill="#c084fc" fill-opacity="0.22"/>
+
+  <g fill="#f5d0fe" opacity="0.78">
+    <circle cx="190" cy="175" r="2.2"/>
+    <circle cx="612" cy="152" r="2.6"/>
+    <circle cx="640" cy="310" r="1.9"/>
+    <circle cx="165" cy="360" r="2.1"/>
+    <circle cx="585" cy="425" r="2.2"/>
+    <circle cx="240" cy="118" r="1.7"/>
+  </g>
+
+  <g transform="translate(260, 62)">
+    <rect x="0" y="0" width="280" height="466" rx="10" fill="url(#packBody)" stroke="url(#foilDiamond)" stroke-width="3.5"/>
+    <rect x="2" y="2" width="276" height="30" rx="6" fill="url(#crimpGrad)" opacity="0.94"/>
+    <rect x="2" y="434" width="276" height="30" rx="6" fill="url(#crimpGrad)" opacity="0.94"/>
+    <g stroke="#090a0f" stroke-opacity="0.34" stroke-width="2">
+      <line x1="20" y1="2" x2="20" y2="32"/><line x1="40" y1="2" x2="40" y2="32"/><line x1="60" y1="2" x2="60" y2="32"/>
+      <line x1="80" y1="2" x2="80" y2="32"/><line x1="100" y1="2" x2="100" y2="32"/><line x1="120" y1="2" x2="120" y2="32"/>
+      <line x1="140" y1="2" x2="140" y2="32"/><line x1="160" y1="2" x2="160" y2="32"/><line x1="180" y1="2" x2="180" y2="32"/>
+      <line x1="200" y1="2" x2="200" y2="32"/><line x1="220" y1="2" x2="220" y2="32"/><line x1="240" y1="2" x2="240" y2="32"/><line x1="260" y1="2" x2="260" y2="32"/>
+      <line x1="20" y1="434" x2="20" y2="464"/><line x1="40" y1="434" x2="40" y2="464"/><line x1="60" y1="434" x2="60" y2="464"/>
+      <line x1="80" y1="434" x2="80" y2="464"/><line x1="100" y1="434" x2="100" y2="464"/><line x1="120" y1="434" x2="120" y2="464"/>
+      <line x1="140" y1="434" x2="140" y2="464"/><line x1="160" y1="434" x2="160" y2="464"/><line x1="180" y1="434" x2="180" y2="464"/>
+      <line x1="200" y1="434" x2="200" y2="464"/><line x1="220" y1="434" x2="220" y2="464"/><line x1="240" y1="434" x2="240" y2="464"/><line x1="260" y1="434" x2="260" y2="464"/>
+    </g>
+
+    <polygon points="22,48 258,48 266,68 266,398 258,418 22,418 14,398 14,68" fill="#0d0a16" stroke="url(#foilDiamond)" stroke-width="2" stroke-opacity="0.8"/>
+    <polygon points="14,52 74,52 14,116" fill="#c084fc" opacity="0.25"/>
+    <polygon points="266,414 206,414 266,350" fill="#e879f9" opacity="0.25"/>
+    <polygon points="18,162 262,68 262,110 18,204" fill="#fae8ff" opacity="0.07"/>
+
+    <circle cx="140" cy="232" r="94" fill="none" stroke="url(#foilDiamond)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
+    <circle cx="140" cy="232" r="74" fill="none" stroke="#f5d0fe" stroke-width="1.8" opacity="0.42"/>
+
+    <!-- Original Faceted Violet Crystal Prism -->
+    <g filter="url(#glow)">
+      <polygon points="140,114 218,232 140,350 62,232" fill="url(#diamondCore)"/>
+      <polygon points="140,114 178,232 140,350 102,232" fill="#fae8ff" opacity="0.55"/>
+      <polygon points="140,152 192,232 140,312 88,232" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"/>
+      <polygon points="140,188 164,232 140,276 116,232" fill="#581c87"/>
+      <polygon points="140,204 154,232 140,260 126,232" fill="#ffffff"/>
+    </g>
+
+    <polygon points="58,136 70,124 66,146" fill="#f0abfc" opacity="0.9"/>
+    <polygon points="222,136 210,124 214,146" fill="#f0abfc" opacity="0.9"/>
+    <polygon points="64,340 76,332 70,354" fill="#c084fc" opacity="0.85"/>
+    <polygon points="216,340 204,332 210,354" fill="#c084fc" opacity="0.85"/>
+  </g>
+</svg>

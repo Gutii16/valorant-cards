@@ -16,12 +16,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const PACK_ARTWORK_BY_CODE: Record<string, string> = {
-  BASIC_PACK: "/packs/basic-pack.jpg",
-  PREMIUM_PACK: "/packs/premium-pack.jpg",
-  SPECIAL_PACK: "/packs/special-pack.jpg",
-  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  BASIC_PACK: "/packs/basic-pack.svg",
+  PREMIUM_PACK: "/packs/premium-pack.svg",
+  SPECIAL_PACK: "/packs/special-pack.svg",
+  LEGENDARY_PACK: "/packs/legendary-pack.svg",
   RADIANT_PACK: "/packs/radiant-pack.svg",
-  EVENT_PACK: "/packs/event-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.svg",
 };
 
 const RARITY_ORDER: Record<string, number> = {
@@ -40,8 +40,8 @@ const TEST_PACK_EVENT: ObsOverlayPackEvent = {
   collectorUsername: "gutaardo16_",
   collectorAvatarUrl: null,
   packCode: "PREMIUM_PACK",
-  packName: "Pack Táctico Premium",
-  packImageUrl: "/packs/premium-pack.jpg",
+  packName: "Pack División Oro",
+  packImageUrl: "/packs/premium-pack.svg",
   source: "TWITCH_COMMAND",
   cards: [
     {
@@ -125,8 +125,8 @@ const TEST_GOD_PACK_EVENT: ObsOverlayPackEvent = {
   collectorUsername: "gutaardo16_",
   collectorAvatarUrl: null,
   packCode: "LEGENDARY_PACK",
-  packName: "Pack Legendario",
-  packImageUrl: "/packs/legendary-pack.jpg",
+  packName: "Pack Sangre Inmortal",
+  packImageUrl: "/packs/legendary-pack.svg",
   source: "TWITCH_COMMAND",
   cards: [
     {
@@ -397,8 +397,8 @@ export function ObsPackOverlayClient({
   }, [active, testMode, loop]);
 
   const packArtwork = active
-    ? PACK_ARTWORK_BY_CODE[active.packCode] || active.packImageUrl || "/packs/basic-pack.jpg"
-    : "/packs/basic-pack.jpg";
+    ? PACK_ARTWORK_BY_CODE[active.packCode] || active.packImageUrl || "/packs/basic-pack.svg"
+    : "/packs/basic-pack.svg";
 
   const { visible: visibleCards, hiddenCount } = active
     ? selectVisibleCards(active.cards)
