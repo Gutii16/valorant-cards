@@ -174,7 +174,7 @@ export function AdminConsoleClient({
   const [tiktokUrl, setTiktokUrl] = React.useState(initialCreatorLinks.tiktokUrl);
   const [twitterUrl, setTwitterUrl] = React.useState(initialCreatorLinks.twitterUrl);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = React.useState<string | null>(null);
-  const [copiedObsKey, setCopiedObsKey] = React.useState<"packs" | "pulls" | "all" | null>(null);
+  const [copiedObsKey, setCopiedObsKey] = React.useState<"packs" | "pulls" | "goal" | "all" | null>(null);
 
   const obsOverlayToken = React.useMemo(() => {
     const row = snapshot.settings.find((s) => s.key === "obs_overlay_token");
@@ -191,11 +191,12 @@ export function AdminConsoleClient({
       enabled: typeof raw?.enabled === "boolean" ? raw.enabled : true,
       packsEnabled: typeof raw?.packsEnabled === "boolean" ? raw.packsEnabled : true,
       pullsEnabled: typeof raw?.pullsEnabled === "boolean" ? raw.pullsEnabled : true,
+      goalEnabled: typeof raw?.goalEnabled === "boolean" ? raw.goalEnabled : true,
     };
   }, [snapshot.settings]);
 
   function updateObsOverlaysConfig(
-    patch: Partial<{ enabled: boolean; packsEnabled: boolean; pullsEnabled: boolean }>,
+    patch: Partial<{ enabled: boolean; packsEnabled: boolean; pullsEnabled: boolean; goalEnabled: boolean }>,
     reason: string,
     successMessage: string,
   ) {
@@ -2392,12 +2393,46 @@ export function AdminConsoleClient({
                   {/* Overlay 3: Community Goal Bar */}
                   <div className="flex flex-col gap-2 rounded-lg border border-amber-400/35 bg-graphite-950/70 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold uppercase tracking-wide text-amber-300">
-                        3. Barra de Meta Comunitaria (Hora Dorada)
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-400">
-                        OBS recomendado: 640×120
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-bold uppercase tracking-wide text-amber-300">
+                          3. Barra de Meta Comunitaria (Hora Dorada)
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            obsOverlaysConfig.enabled && obsOverlaysConfig.goalEnabled
+                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                          }`}
+                        >
+                          {obsOverlaysConfig.enabled && obsOverlaysConfig.goalEnabled
+                            ? "Activo"
+                            : "Desactivado"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] text-slate-400">
+                          OBS recomendado: 640×120
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={obsOverlaysConfig.goalEnabled ? "outline" : "primary"}
+                          disabled={busy || !obsOverlaysConfig.enabled}
+                          onClick={() =>
+                            updateObsOverlaysConfig(
+                              { goalEnabled: !obsOverlaysConfig.goalEnabled },
+                              obsOverlaysConfig.goalEnabled
+                                ? "Desactivación de barra de meta comunitaria OBS"
+                                : "Activación de barra de meta comunitaria OBS",
+                              obsOverlaysConfig.goalEnabled
+                                ? "Barra de Meta Comunitaria desactivada."
+                                : "Barra de Meta Comunitaria activada.",
+                            )
+                          }
+                        >
+                          {obsOverlaysConfig.goalEnabled ? "Desactivar" : "Activar"}
+                        </Button>
+                      </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
                       Cuenta en directo los packs abiertos hoy por toda la comunidad (puedes cambiar{" "}
@@ -2410,6 +2445,20 @@ export function AdminConsoleClient({
                         value={obsGoalOverlayUrl || "Sin token configurado"}
                         className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
                       />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={!obsGoalOverlayUrl}
+                        onClick={async () => {
+                          if (!obsGoalOverlayUrl) return;
+                          await navigator.clipboard.writeText(obsGoalOverlayUrl);
+                          setCopiedObsKey("goal");
+                          window.setTimeout(() => setCopiedObsKey(null), 2000);
+                        }}
+                      >
+                        {copiedObsKey === "goal" ? "¡Copiada!" : "Copiar URL Barra"}
+                      </Button>
                       {obsGoalOverlayUrl ? (
                         <Button asChild size="sm" variant="secondary">
                           <a href={obsGoalOverlayUrl} target="_blank" rel="noopener noreferrer">

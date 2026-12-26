@@ -77,12 +77,14 @@ export interface ObsOverlaysConfig {
   enabled: boolean;
   packsEnabled: boolean;
   pullsEnabled: boolean;
+  goalEnabled: boolean;
 }
 
 export const DEFAULT_OBS_OVERLAYS_CONFIG: ObsOverlaysConfig = {
   enabled: true,
   packsEnabled: true,
   pullsEnabled: true,
+  goalEnabled: true,
 };
 
 export function parseObsOverlaysConfig(raw: unknown): ObsOverlaysConfig {
@@ -94,6 +96,7 @@ export function parseObsOverlaysConfig(raw: unknown): ObsOverlaysConfig {
     enabled: typeof obj.enabled === "boolean" ? obj.enabled : true,
     packsEnabled: typeof obj.packsEnabled === "boolean" ? obj.packsEnabled : true,
     pullsEnabled: typeof obj.pullsEnabled === "boolean" ? obj.pullsEnabled : true,
+    goalEnabled: typeof obj.goalEnabled === "boolean" ? obj.goalEnabled : true,
   };
 }
 
@@ -125,7 +128,7 @@ export async function getConfiguredOverlayToken(): Promise<string> {
   return typeof val === "string" ? val.trim() : "";
 }
 
-async function getOverlaySettings(): Promise<{ token: string; config: ObsOverlaysConfig }> {
+export async function getOverlaySettings(): Promise<{ token: string; config: ObsOverlaysConfig }> {
   const db = getDb();
   const rows = await db
     .select({

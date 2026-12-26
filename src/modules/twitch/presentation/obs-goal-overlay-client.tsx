@@ -5,6 +5,7 @@ import { Crown, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface GoalSnapshot {
+  enabled?: boolean;
   current: number;
   target: number;
   completed: boolean;
@@ -58,6 +59,8 @@ export function ObsGoalOverlayClient({
       window.clearInterval(id);
     };
   }, [token, target, rewardLabel]);
+
+  if (goal.enabled === false) return null;
 
   const pct = Math.min(100, Math.round((goal.current / Math.max(1, goal.target)) * 100));
 
