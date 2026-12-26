@@ -8,7 +8,7 @@ import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-pa
 export const metadata: Metadata = {
   title: "Aviso Legal, Privacidad, Cookies y Condiciones de Uso",
   description:
-    "Aviso Legal (LSSI-CE), Política de Privacidad (RGPD / LOPDGDD), Política de Cookies y Condiciones de Uso de GUTACREW CARDS | VALORANT FAN COLLECTION.",
+    "Aviso Legal (LSSI-CE), Política de Privacidad (RGPD / LOPDGDD), Política de Cookies y Condiciones de Uso de GUTACREW CARDS | TACTICAL FAN COLLECTION.",
 };
 
 export default function LegalPage() {

@@ -194,7 +194,7 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="crimson">
                 <Sparkles className="h-3 w-3" />
-                GUTACREW CARDS · VALORANT FAN COLLECTION
+                GUTACREW CARDS · TACTICAL FAN COLLECTION
               </Badge>
               <Badge variant="default">Creado por @gutaardo16_</Badge>
               {isSignedIn && auth ? (
@@ -209,9 +209,9 @@ export default async function HomePage() {
             <h1 className="font-display text-4xl font-black uppercase tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.05]">
               Álbum Digital de{" "}
               <span className="bg-gradient-to-r from-crimson-500 via-crimson-400 to-amber-300 bg-clip-text text-transparent">
-                VALORANT
+                GutaCrew
               </span>{" "}
-              para GutaCrew
+              Cards
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
@@ -475,7 +475,7 @@ export default async function HomePage() {
                 <strong className="text-white">
                   {community.activeCardsCount.toLocaleString("es-ES")} cartas
                 </strong>{" "}
-                de VALORANT? Quienes completen el álbum al{" "}
+                de la colección? Quienes completen el álbum al{" "}
                 <strong className="text-amber-300">100%</strong> optarán a un{" "}
                 <strong className="text-white">premio especial exclusivo de @gutaardo16_</strong>{" "}
                 que se anunciará muy pronto en directo.
@@ -582,7 +582,7 @@ export default async function HomePage() {
               Catálogo Oficial · 10 Colecciones
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold uppercase tracking-wide text-white">
-              Cartas Destacadas de VALORANT
+              Cartas Destacadas de la Colección
             </h2>
           </div>
           <Button asChild variant="ghost" size="sm">

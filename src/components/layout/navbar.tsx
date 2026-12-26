@@ -115,7 +115,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
               GUTACREW CARDS
             </span>
             <span className="mt-0.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.18em] text-crimson-400">
-              VALORANT FAN COLLECTION
+              TACTICAL FAN COLLECTION
             </span>
           </div>
         </Link>

@@ -14,24 +14,24 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   title: {
-    default: "GUTACREW CARDS | VALORANT FAN COLLECTION",
+    default: "GUTACREW CARDS | TACTICAL FAN COLLECTION",
     template: "%s | GUTACREW CARDS",
   },
   description:
-    "GUTACREW CARDS | VALORANT FAN COLLECTION — Álbum digital fan de cartas coleccionables de VALORANT creado por @gutaardo16_ para Twitch. Abre packs gratis cada 10 min con !pack o en la web.",
+    "GUTACREW CARDS | TACTICAL FAN COLLECTION — Álbum digital fan de cartas coleccionables creado por @gutaardo16_ para Twitch. Abre packs gratis cada 10 min con !pack o en la web.",
   openGraph: {
-    title: "GUTACREW CARDS | VALORANT FAN COLLECTION",
+    title: "GUTACREW CARDS | TACTICAL FAN COLLECTION",
     description:
-      "Miles de cartas coleccionables de VALORANT (agentes, skins con VP, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Pack gratis cada 10 min con !pack en Twitch.",
-    siteName: "GUTACREW CARDS | VALORANT FAN COLLECTION",
+      "Miles de cartas coleccionables tácticas (agentes, skins, mapas, tarjetas, sprays, amuletos, títulos, flex y rangos). Pack gratis cada 10 min con !pack en Twitch.",
+    siteName: "GUTACREW CARDS | TACTICAL FAN COLLECTION",
     locale: "es_ES",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "GUTACREW CARDS | VALORANT FAN COLLECTION",
+    title: "GUTACREW CARDS | TACTICAL FAN COLLECTION",
     description:
-      "Álbum digital de cartas coleccionables de VALORANT para la comunidad GutaCrew (@gutaardo16_) en Twitch. Usa !pack gratis cada 10 min.",
+      "Álbum digital de cartas coleccionables para la comunidad GutaCrew (@gutaardo16_) en Twitch. Usa !pack gratis cada 10 min.",
   },
 };
 

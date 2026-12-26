@@ -44,7 +44,7 @@ export function ContactChannelsGrid() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm" variant="primary">
-              <a href="mailto:gutiigames2020@gmail.com?subject=Contacto%20VALORANT%20COLLECTION%20%7C%20GutaCrew">
+              <a href="mailto:gutiigames2020@gmail.com?subject=Contacto%20GUTACREW%20CARDS">
                 <Mail className="h-3.5 w-3.5" />
                 Enviar correo
               </a>

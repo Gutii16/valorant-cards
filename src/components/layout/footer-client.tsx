@@ -56,7 +56,7 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-display text-xs font-black uppercase tracking-[0.18em] text-white">
-                GUTACREW CARDS <span className="text-crimson-400">| VALORANT FAN COLLECTION</span>
+                GUTACREW CARDS <span className="text-crimson-400">| TACTICAL FAN COLLECTION</span>
               </span>
               <span
                 title="Esta aplicación se encuentra actualmente en fase BETA"
@@ -123,12 +123,9 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
         </div>
 
         <p className="border-t border-white/8 pt-3 text-[10px] leading-relaxed text-slate-500">
-          Software privado © 2026 @gutaardo16_ · Proyecto fan comunitario 100% gratuito. Created
-          under Riot Games&apos; &ldquo;Legal Jibber Jabber&rdquo; policy using assets owned by
-          Riot Games. Riot Games does not endorse or sponsor this project, and it does not reflect
-          the views or opinions of Riot Games or anyone officially involved in producing or managing
-          VALORANT. Riot Games and VALORANT are trademarks of Riot Games, Inc. Not affiliated with
-          Twitch Interactive, Inc.
+          Software privado © 2026 @gutaardo16_ · Proyecto fan comunitario 100% gratuito, sin ánimo
+          de lucro y no afiliado oficialmente con ningún estudio de videojuegos ni con Twitch
+          Interactive, Inc.
         </p>
       </div>
     </footer>

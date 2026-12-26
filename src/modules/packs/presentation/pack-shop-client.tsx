@@ -222,7 +222,7 @@ const OPENING_PHRASES_PHASE_1 = [
 
 const OPENING_PHRASES_PHASE_2 = [
   "Invocando RNG criptográfico (¿saldrá el 0,05% de God Pack?)...",
-  "Barajando 4.897 cartas de VALORANT...",
+  "Barajando miles de cartas de la colección...",
   "Calibrando el brillo holográfico...",
   "Comprobando si hoy toca Legendaria o drama...",
   "Tirando humo de Omen antes de revelar...",

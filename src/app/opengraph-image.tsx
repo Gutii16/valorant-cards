@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "GUTACREW CARDS | VALORANT FAN COLLECTION — Álbum de 4.897 cartas";
+export const alt = "GUTACREW CARDS | TACTICAL FAN COLLECTION — Álbum digital de cartas";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
