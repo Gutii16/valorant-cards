@@ -363,19 +363,19 @@ export function ObsPackOverlayClient({
           playPackOpenSound({ volume, ignoreMutePreference: true });
         }
       }
-    }, 100);
+    }, 450);
 
     return () => window.clearTimeout(startTimer);
   }, [active, queue, muted, volume]);
 
-  // Manage intro -> reveal -> hide lifecycle
+  // Manage intro -> reveal -> hide lifecycle (slower, suspenseful pacing for OBS + stream)
   React.useEffect(() => {
     if (!active) return;
     const godPack = isGodPackEvent(active);
 
     const revealTimer = window.setTimeout(() => {
       setPhase("reveal");
-    }, godPack ? 1450 : 1150);
+    }, godPack ? 2800 : 2400);
 
     const hideTimer = window.setTimeout(() => {
       setActive(null);
@@ -388,7 +388,7 @@ export function ObsPackOverlayClient({
             : prev,
         );
       }
-    }, godPack ? 10200 : 7800);
+    }, godPack ? 15500 : 12500);
 
     return () => {
       window.clearTimeout(revealTimer);
@@ -419,8 +419,8 @@ export function ObsPackOverlayClient({
             key={`${active.id}-intro`}
             initial={{ opacity: 0, scale: 0.72, y: 36 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 1.12, y: -12 }}
-            transition={{ type: "spring", stiffness: 270, damping: 20 }}
+            exit={{ opacity: 0, scale: 1.08, y: -12 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               "relative flex w-[420px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-6 text-center backdrop-blur-xl",
               isGodPack
@@ -451,7 +451,7 @@ export function ObsPackOverlayClient({
 
             <motion.div
               animate={{ rotate: [-2.5, 2.5, -2.5], scale: [1, 1.04, 1] }}
-              transition={{ duration: 0.45, repeat: Infinity, ease: "easeInOut" }}
+              transition={{ duration: 0.85, repeat: Infinity, ease: "easeInOut" }}
               className="relative h-56 w-40 overflow-hidden rounded-xl border-2 border-amber-400/80 bg-graphite-950 shadow-[0_0_45px_rgba(255,46,76,0.45)]"
             >
               <Image
@@ -476,10 +476,10 @@ export function ObsPackOverlayClient({
         ) : active && phase === "reveal" ? (
           <motion.div
             key={`${active.id}-reveal`}
-            initial={{ opacity: 0, scale: 0.92, y: 24 }}
+            initial={{ opacity: 0, scale: 0.94, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: -24 }}
-            transition={{ type: "spring", stiffness: 250, damping: 24 }}
+            exit={{ opacity: 0, scale: 0.95, y: -20 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               "relative flex w-full max-w-[1040px] flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
               isGodPack
@@ -561,13 +561,12 @@ export function ObsPackOverlayClient({
               {visibleCards.map((card, idx) => (
                 <motion.div
                   key={card.itemId}
-                  initial={{ opacity: 0, y: 26, scale: 0.84, rotateY: 70 }}
+                  initial={{ opacity: 0, y: 32, scale: 0.84, rotateY: 75 }}
                   animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
                   transition={{
-                    type: "spring",
-                    stiffness: 240,
-                    damping: 20,
-                    delay: idx * 0.16,
+                    duration: 0.7,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: 0.35 + idx * 0.65,
                   }}
                   className={cn(
                     "relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
