@@ -171,7 +171,12 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
   }
 
   const matchedUsers = await db
-    .select({ id: schema.users.id, username: schema.users.username })
+    .select({
+      id: schema.users.id,
+      username: schema.users.username,
+      streamStreakDays: schema.users.streamStreakDays,
+      lastStreamDay: schema.users.lastStreamDay,
+    })
     .from(schema.users)
     .where(
       and(
@@ -190,6 +195,43 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
           updatedAt: new Date(),
         })
         .where(inArray(schema.users.id, userIds));
+
+      // Update daily stream watch streak (3d -> Basic, 5d -> Gold, 7d -> Diamond)
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      const yesterdayKey = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+
+      for (const u of matchedUsers) {
+        if (u.lastStreamDay === todayKey) continue;
+        const nextStreak = u.lastStreamDay === yesterdayKey ? u.streamStreakDays + 1 : 1;
+        await db
+          .update(schema.users)
+          .set({ streamStreakDays: nextStreak, lastStreamDay: todayKey, updatedAt: now })
+          .where(eq(schema.users.id, u.id));
+
+        const milestonePack =
+          nextStreak === 3
+            ? { code: "BASIC_PACK", label: "Racha de 3 directos · Pack Táctico Básico" }
+            : nextStreak === 5
+              ? { code: "PREMIUM_PACK", label: "Racha de 5 directos · Pack División Oro" }
+              : nextStreak > 0 && nextStreak % 7 === 0
+                ? { code: "SPECIAL_PACK", label: `Racha de ${nextStreak} directos · Pack Élite Diamante` }
+                : null;
+
+        if (milestonePack) {
+          await db
+            .insert(schema.userPackVouchers)
+            .values({
+              userId: u.id,
+              voucherType: "EVENT_REWARD",
+              label: milestonePack.label,
+              allowedPackCodes: [milestonePack.code],
+              source: "EVENT",
+              idempotencyKey: `streak:${u.id}:${todayKey}:${nextStreak}`,
+            })
+            .onConflictDoNothing();
+        }
+      }
     }
 
     return {

@@ -549,6 +549,41 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Top 3 Monthly Podium */}
+      {community.topCollectors.length >= 3 ? (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-300">
+                Podio de Temporada
+              </p>
+              <h2 className="mt-0.5 font-display text-xl font-bold uppercase tracking-wide text-white">
+                Top 3 Coleccionistas del Mes
+              </h2>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {community.topCollectors.slice(0, 3).map((entry) => (
+              <Link
+                key={`podium-${entry.userId}`}
+                href={`/profile/${entry.username}`}
+                className="flex flex-col items-center gap-2 rounded-2xl border border-amber-400/35 bg-graphite-900/85 p-5 text-center transition-transform hover:-translate-y-1 hover:border-amber-300"
+              >
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-0.5 font-mono text-xs font-black text-amber-300">
+                  #{entry.rank} {entry.rank === 1 ? "👑 LÍDER" : "PODIO"}
+                </span>
+                <p className="font-display text-lg font-black uppercase text-white">
+                  {entry.displayName}
+                </p>
+                <p className="font-mono text-xs text-slate-300">
+                  {entry.uniqueCardsCount} cartas únicas · {entry.albumCompletionPct}% álbum
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Top 5 Collectors Leaderboard */}
       {community.topCollectors.length > 0 ? (
         <section className="flex flex-col gap-4">

@@ -1,5 +1,6 @@
 import { Database } from "lucide-react";
 import { EmptyState } from "@/components/feedback/states";
+import { DailyMissionsPanel } from "@/components/shared/daily-missions-panel";
 import { LiveSyncOnFocus } from "@/components/shared/live-sync";
 import { requirePageAuth } from "@/modules/auth/application/guards";
 import { getWalletSnapshotService } from "@/modules/economy/application/economy.service";
@@ -68,6 +69,7 @@ export default async function PacksPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <LiveSyncOnFocus />
+      <DailyMissionsPanel />
       <PackShopClient
         packs={result.packs}
         initialWallet={result.wallet}

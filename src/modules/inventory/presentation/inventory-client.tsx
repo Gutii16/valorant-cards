@@ -4,7 +4,7 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Coins, Copy, History, Lock, PackageOpen, Recycle, Search, Shield } from "lucide-react";
+import { Coins, Copy, History, Lock, PackageOpen, Recycle, Search, Shield, Sparkles } from "lucide-react";
 import { CATEGORY_VISUALS } from "@/components/cards/card-visuals";
 import { CollectibleCard } from "@/components/cards/collectible-card";
 
@@ -49,6 +49,8 @@ const MOVEMENT_LABELS: Record<string, string> = {
   TRADE_IN: "Intercambio Recibido",
   TRADE_OUT: "Intercambio Entregado",
   EVENT_REWARD: "Recompensa de Evento",
+  CRAFT_CONSUME: "Fusión de Repetidas (-)",
+  CRAFT_REWARD: "Carta Forjada (+)",
   ADMIN_GRANT: "Entrega Administrativa",
   ADMIN_REVOKE: "Retirada Administrativa",
 };
@@ -88,6 +90,55 @@ export function InventoryClient({
   const [selected, setSelected] = React.useState<CollectionSlotItem | null>(null);
   const [recyclingKey, setRecyclingKey] = React.useState<string | null>(null);
   const [confirmAllAll, setConfirmAllAll] = React.useState(false);
+  const [craftingRarity, setCraftingRarity] = React.useState<string | null>(null);
+
+  const craftCountsByRarity = React.useMemo(() => {
+    const counts: Record<"COMMON" | "UNCOMMON" | "RARE" | "EPIC", number> = {
+      COMMON: 0,
+      UNCOMMON: 0,
+      RARE: 0,
+      EPIC: 0,
+    };
+    for (const entry of entries) {
+      const code = entry.card.rarity.code;
+      if (code === "COMMON" || code === "UNCOMMON" || code === "RARE" || code === "EPIC") {
+        counts[code] += getRecyclableDuplicatesCount(entry);
+      }
+    }
+    return counts;
+  }, [entries]);
+
+  async function runCraft(sourceRarity: "COMMON" | "UNCOMMON" | "RARE" | "EPIC") {
+    setCraftingRarity(sourceRarity);
+    setRecycleError(null);
+    setRecycleNotice(null);
+    try {
+      const res = await fetch("/api/v1/inventory/craft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceRarity }),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          forgedCard: { name: string; rarityName: string; categoryName: string };
+          wasNewDiscovery: boolean;
+        };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message ?? "No se pudo completar la fusión.");
+      }
+      const newTag = json.data.wasNewDiscovery ? " · ¡NUEVA EN TU ÁLBUM!" : "";
+      setRecycleNotice(
+        `⚡ ¡Fusión completada! Has forjado ${json.data.forgedCard.name} (${json.data.forgedCard.rarityName} · ${json.data.forgedCard.categoryName})${newTag}`,
+      );
+      router.refresh();
+    } catch (err) {
+      setRecycleError(err instanceof Error ? err.message : "Error inesperado al fusionar.");
+    } finally {
+      setCraftingRarity(null);
+    }
+  }
   const [recycleNotice, setRecycleNotice] = React.useState<string | null>(null);
   const [recycleError, setRecycleError] = React.useState<string | null>(null);
 
@@ -253,6 +304,57 @@ export function InventoryClient({
           {recycleNotice}
         </div>
       ) : null}
+
+      {/* Duplicate Craft / Fusion Bar */}
+      <TacticalPanel className="border-purple-500/35 bg-graphite-900/80">
+        <TacticalPanelContent className="flex flex-col gap-4 p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-purple-400/40 bg-purple-500/15 text-purple-300">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-display text-sm font-bold uppercase tracking-wider text-white">
+                Fusión / Crafteo de Repetidas (5 → 1 Superior)
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Sacrifica 5 copias repetidas libres del mismo rango para forjar 1 carta aleatoria de
+                la siguiente rareza (nunca pierdes tu copia del álbum).
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                { src: "COMMON", label: "5 Comunes → 1 Poco Común", accent: "text-emerald-300" },
+                { src: "UNCOMMON", label: "5 Poco Común → 1 Rara", accent: "text-sky-300" },
+                { src: "RARE", label: "5 Raras → 1 Épica", accent: "text-purple-300" },
+                { src: "EPIC", label: "5 Épicas → 1 Legendaria", accent: "text-amber-300" },
+              ] as const
+            ).map((recipe) => {
+              const available = craftCountsByRarity[recipe.src];
+              const ready = available >= 5;
+              return (
+                <Button
+                  key={recipe.src}
+                  type="button"
+                  size="sm"
+                  variant={ready ? "primary" : "secondary"}
+                  disabled={!ready || craftingRarity !== null}
+                  onClick={() => void runCraft(recipe.src)}
+                  className="justify-between"
+                >
+                  <span className="truncate text-[11px]">
+                    {craftingRarity === recipe.src ? "Forjando..." : recipe.label}
+                  </span>
+                  <span className={cn("ml-2 font-mono text-[10px]", ready ? "text-white" : recipe.accent)}>
+                    {available}/5
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+        </TacticalPanelContent>
+      </TacticalPanel>
 
       {/* Duplicate Recycle Bar */}
       <TacticalPanel className="border-amber-500/30 bg-graphite-900/80">

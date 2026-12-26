@@ -222,6 +222,9 @@ export function AdminConsoleClient({
   const obsPullsOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay/pulls?token=${obsOverlayToken}`
     : "";
+  const obsGoalOverlayUrl = obsOverlayToken
+    ? `https://gutacrew.valorantcards.com/overlay/goal?token=${obsOverlayToken}&target=50`
+    : "";
   const obsOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay?token=${obsOverlayToken}`
     : "";
@@ -2382,6 +2385,37 @@ export function AdminConsoleClient({
                             </a>
                           </Button>
                         </>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Overlay 3: Community Goal Bar */}
+                  <div className="flex flex-col gap-2 rounded-lg border border-amber-400/35 bg-graphite-950/70 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold uppercase tracking-wide text-amber-300">
+                        3. Barra de Meta Comunitaria (Hora Dorada)
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        OBS recomendado: 640×120
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Cuenta en directo los packs abiertos hoy por toda la comunidad (puedes cambiar{" "}
+                      <code className="text-amber-300">&amp;target=50</code> por tu meta diaria).
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        readOnly
+                        value={obsGoalOverlayUrl || "Sin token configurado"}
+                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
+                      />
+                      {obsGoalOverlayUrl ? (
+                        <Button asChild size="sm" variant="secondary">
+                          <a href={obsGoalOverlayUrl} target="_blank" rel="noopener noreferrer">
+                            Abrir Barra
+                          </a>
+                        </Button>
                       ) : null}
                     </div>
                   </div>

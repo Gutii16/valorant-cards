@@ -29,6 +29,9 @@ export const users = pgTable("users", {
   level: integer("level").notNull().default(1),
   xp: bigint("xp", { mode: "number" }).notNull().default(0),
   watchTimeMinutes: integer("watch_time_minutes").notNull().default(0),
+  streamStreakDays: integer("stream_streak_days").notNull().default(0),
+  lastStreamDay: text("last_stream_day"),
+  showcaseCardIds: uuid("showcase_card_ids").array().notNull().default([]),
   isBanned: boolean("is_banned").notNull().default(false),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -443,6 +446,18 @@ export const eventClaims = pgTable("event_claims", {
     .notNull()
     .references(() => users.id, { onDelete: "restrict" }),
   idempotencyKey: text("idempotency_key").notNull(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userDailyMissionClaims = pgTable("user_daily_mission_claims", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  missionDate: text("mission_date").notNull(),
+  missionCode: text("mission_code").notNull(),
+  rewardGutocoins: integer("reward_gutocoins").notNull().default(0),
+  rewardPackCode: text("reward_pack_code"),
   claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -117,6 +117,16 @@ export default async function PublicProfilePage({
 
   const { profile, achievements, ownedCards } = result;
   const unlockedAchievements = achievements.filter((a) => a.unlockedAt !== null);
+  const rarityWeight: Record<string, number> = {
+    LEGENDARY: 5,
+    EPIC: 4,
+    RARE: 3,
+    UNCOMMON: 2,
+    COMMON: 1,
+  };
+  const showcaseCards = [...ownedCards]
+    .sort((a, b) => (rarityWeight[b.card.rarity.code] ?? 0) - (rarityWeight[a.card.rarity.code] ?? 0))
+    .slice(0, 3);
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
@@ -182,6 +192,37 @@ export default async function PublicProfilePage({
           )}
         </TacticalPanelContent>
       </TacticalPanel>
+
+      {/* Top 3 Showcase Cards */}
+      {showcaseCards.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-amber-300">
+              ★ Vitrina de Cartas Destacadas ({showcaseCards.length}/3)
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {showcaseCards.map((entry) => (
+              <div
+                key={entry.card.id}
+                className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-graphite-900/90 p-3 shadow-lg"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-obsidian font-mono text-xs font-black text-amber-300">
+                  {entry.card.rarity.code.slice(0, 3)}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-black uppercase text-white">
+                    {entry.card.name}
+                  </p>
+                  <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    {entry.card.category.name} · {entry.card.rarity.name}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[

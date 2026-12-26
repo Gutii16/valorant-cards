@@ -1,0 +1,141 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Flame, Gift } from "lucide-react";
+import type { DailyMissionDto } from "@/app/api/v1/missions/daily/route";
+import { Button } from "@/components/ui/button";
+import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
+import { cn } from "@/lib/utils";
+
+export function DailyMissionsPanel() {
+  const router = useRouter();
+  const [missions, setMissions] = React.useState<DailyMissionDto[] | null>(null);
+  const [claiming, setClaiming] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/v1/missions/daily", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { missions: DailyMissionDto[] } } | null) => {
+        if (active && json?.data?.missions) {
+          setMissions(json.data.missions);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function claimMission(code: DailyMissionDto["code"]) {
+    setClaiming(code);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/missions/daily", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ missionCode: code }),
+      });
+      const json = (await res.json()) as {
+        data?: { missions: DailyMissionDto[]; rewardLabel: string };
+      };
+      if (res.ok && json.data) {
+        setMissions(json.data.missions);
+        setNotice(`¡Recompensa reclamada: ${json.data.rewardLabel}!`);
+        router.refresh();
+      }
+    } finally {
+      setClaiming(null);
+    }
+  }
+
+  if (!missions) return null;
+
+  return (
+    <TacticalPanel className="mb-6 border-emerald-500/30 bg-graphite-900/80">
+      <TacticalPanelContent className="flex flex-col gap-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Flame className="h-4 w-4 text-amber-400" />
+            <h2 className="font-display text-sm font-black uppercase tracking-wider text-white">
+              Misiones Diarias de Directo
+            </h2>
+          </div>
+          {notice ? (
+            <span className="text-xs font-semibold text-emerald-300">{notice}</span>
+          ) : (
+            <span className="font-mono text-[11px] text-slate-400">Se reinician cada día</span>
+          )}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          {missions.map((m) => {
+            const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+            return (
+              <div
+                key={m.code}
+                className={cn(
+                  "flex flex-col justify-between gap-2.5 rounded-xl border p-3.5",
+                  m.claimed
+                    ? "border-emerald-500/35 bg-emerald-500/5"
+                    : m.completed
+                      ? "border-amber-400/60 bg-amber-500/10"
+                      : "border-white/10 bg-obsidian/70",
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-display text-xs font-bold uppercase tracking-wide text-white">
+                      {m.title}
+                    </p>
+                    <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                      {m.rewardLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">{m.description}</p>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex-1">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          m.claimed || m.completed ? "bg-emerald-400" : "bg-crimson-500",
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 font-mono text-[10px] text-slate-400">
+                      {m.progress}/{m.target}
+                    </p>
+                  </div>
+
+                  {m.claimed ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Reclamada
+                    </span>
+                  ) : m.completed ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      disabled={claiming !== null}
+                      onClick={() => void claimMission(m.code)}
+                    >
+                      <Gift className="h-3.5 w-3.5" />
+                      {claiming === m.code ? "..." : "Reclamar"}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </TacticalPanelContent>
+    </TacticalPanel>
+  );
+}
