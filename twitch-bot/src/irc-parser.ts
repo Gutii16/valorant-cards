@@ -119,32 +119,31 @@ function extractLoginFromPrefix(prefix: string | null): string {
   return (bang === -1 ? prefix : prefix.slice(0, bang)).toLowerCase();
 }
 
-const COMMAND_ALIASES: Record<
+const VC_SUBCOMMAND_ALIASES: Record<
   string,
   "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar"
 > = {
-  "!pack": "pack",
-  "!sobre": "pack",
-  "!album": "album",
-  "!álbum": "album",
-  "!cartas": "album",
-  "!saldo": "album",
-  "!top": "top",
-  "!ranking": "top",
-  "!valorant": "ayuda",
-  "!ayuda": "ayuda",
-  "!comandos": "ayuda",
-  "!vc": "ayuda",
-  "!regalar": "regalar",
-  "!gift": "regalar",
-  "!darsobre": "regalar",
-  "!sorteo": "sorteo",
-  "!sorteopack": "sorteo",
-  "!sorteopacks": "sorteo",
-  "!giveaway": "sorteo",
-  "!entrar": "entrar",
-  "!participar": "entrar",
-  "!yo": "entrar",
+  pack: "pack",
+  sobre: "pack",
+  album: "album",
+  "álbum": "album",
+  cartas: "album",
+  saldo: "album",
+  top: "top",
+  ranking: "top",
+  ayuda: "ayuda",
+  help: "ayuda",
+  comandos: "ayuda",
+  regalar: "regalar",
+  gift: "regalar",
+  darsobre: "regalar",
+  sorteo: "sorteo",
+  sorteopack: "sorteo",
+  sorteopacks: "sorteo",
+  giveaway: "sorteo",
+  entrar: "entrar",
+  participar: "entrar",
+  yo: "entrar",
 };
 
 function parseCommunityBadgeFromTags(badgesTag: string | undefined): {
@@ -211,11 +210,30 @@ export function extractBotEvents(
       });
     }
 
-    // Check chat commands (!pack, !album, !top, !ayuda)
+    // Check chat commands: unified !vc <subcommand> + standalone !pack
     if (text.startsWith("!")) {
       const parts = text.split(/\s+/);
       const rawCmd = (parts[0] ?? "").toLowerCase();
-      const canonical = COMMAND_ALIASES[rawCmd];
+      let canonical:
+        | "pack"
+        | "album"
+        | "top"
+        | "ayuda"
+        | "regalar"
+        | "sorteo"
+        | "entrar"
+        | undefined;
+      let commandArgs: string[] = [];
+
+      if (rawCmd === "!pack") {
+        canonical = "pack";
+        commandArgs = parts.slice(1);
+      } else if (rawCmd === "!vc") {
+        const sub = (parts[1] ?? "").toLowerCase();
+        canonical = sub ? (VC_SUBCOMMAND_ALIASES[sub] ?? "ayuda") : "ayuda";
+        commandArgs = sub && VC_SUBCOMMAND_ALIASES[sub] ? parts.slice(2) : [];
+      }
+
       if (canonical && twitchId) {
         const { communityBadge, isModOrBroadcaster } = parseCommunityBadgeFromTags(
           parsed.tags["badges"],
@@ -223,7 +241,7 @@ export function extractBotEvents(
         events.push({
           kind: "command",
           command: canonical,
-          args: parts.slice(1),
+          args: commandArgs,
           channel,
           messageId: messageId || `msg-${twitchId}-${Date.now()}`,
           twitchId,

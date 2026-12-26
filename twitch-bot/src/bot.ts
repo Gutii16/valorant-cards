@@ -175,7 +175,7 @@ async function resolveGiveawayWinner(g: ActiveGiveawayState) {
   const entries = Array.from(g.participants.values());
   const winner = pickRandomParticipant(entries);
   if (!winner) {
-    sendChat(g.channel, `🎲 Sorteo finalizado sin participantes. ¡La próxima vez escribe !entrar!`);
+    sendChat(g.channel, `🎲 Sorteo finalizado sin participantes. ¡La próxima vez escribe !vc entrar!`);
     return;
   }
 
@@ -346,7 +346,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (5 cartas gratis c/10m) · !album (progreso y saldo) · !top (ranking) · !entrar (sorteos activos) · !ayuda | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs o 500 Bits = 2 packs élite → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (5 cartas gratis c/10m) · !vc album · !vc top · !vc entrar (sorteos) · !vc ayuda | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs o 500 Bits = 2 packs élite → ${cleanHost}`,
     );
     return;
   }
@@ -371,7 +371,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     if (!event.isModOrBroadcaster) {
       sendChat(
         event.channel,
-        `@${event.displayName} Solo @${config.channel} y moderadores pueden gestionar !sorteo.`,
+        `@${event.displayName} Solo @${config.channel} y moderadores pueden gestionar !vc sorteo.`,
       );
       return;
     }
@@ -382,7 +382,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       if (!activeGiveaway) {
         sendChat(
           event.channel,
-          `@${event.displayName} No hay ningún sorteo activo. Usa !sorteo [segundos|pack] para iniciar uno.`,
+          `@${event.displayName} No hay ningún sorteo activo. Usa !vc sorteo [segundos|pack] para iniciar uno.`,
         );
         return;
       }
@@ -543,14 +543,14 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     const qtyText = parsed.quantity === 1 ? "1x" : `${parsed.quantity}x`;
     sendChat(
       event.channel,
-      `🎲 ¡SORTEO ABIERTO (${parsed.durationSeconds}s)! Premio: ${qtyText} ${parsed.packLabel} · Escribe !entrar en el chat para participar (gratis) 🎁`,
+      `🎲 ¡SORTEO ABIERTO (${parsed.durationSeconds}s)! Premio: ${qtyText} ${parsed.packLabel} · Escribe !vc entrar en el chat para participar (gratis) 🎁`,
     );
     return;
   }
 
   if (event.command === "regalar") {
     if (!event.isModOrBroadcaster) {
-      sendChat(event.channel, `@${event.displayName} Solo @${config.channel} y moderadores pueden usar !regalar.`);
+      sendChat(event.channel, `@${event.displayName} Solo @${config.channel} y moderadores pueden usar !vc regalar.`);
       return;
     }
     const targetRaw = event.args[0]?.trim() ?? "";
@@ -559,7 +559,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     if (!targetRaw) {
       sendChat(
         event.channel,
-        `@${event.displayName} Uso: !regalar @usuario <cantidad> [basico|premium|especial|evento|legendario|radiante|elegir]`,
+        `@${event.displayName} Uso: !vc regalar @usuario <cantidad> [basico|oro|diamante|ascenso|inmortal|radiante|elegir]`,
       );
       return;
     }

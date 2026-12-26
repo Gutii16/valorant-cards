@@ -298,6 +298,68 @@ export function playEpicRewardSound(options?: {
 }
 
 /**
+ * Plays a crisp, subtle blue-tier chime whenever a user reveals a RARE card.
+ * Respects the mute preference on the web unless `ignoreMutePreference` is set.
+ */
+export function playRareRewardSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.04, Math.min(1, options.volume))
+        : 0.08;
+
+    const scheduleChime = () => {
+      const now = ctx.currentTime + 0.015;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(ctx.destination);
+
+      // Clean blue-tier 3-note chime: E5 -> G#5 -> B5
+      const notes: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 659.25, offset: 0.0, dur: 0.22 },
+        { freq: 830.61, offset: 0.07, dur: 0.25 },
+        { freq: 987.77, offset: 0.14, dur: 0.42 },
+      ];
+
+      for (const note of notes) {
+        const start = now + note.offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(note.freq, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.45, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + note.dur);
+
+        osc.connect(gain);
+        gain.connect(master);
+
+        osc.start(start);
+        osc.stop(start + note.dur + 0.02);
+      }
+    };
+
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(scheduleChime).catch(() => undefined);
+    } else {
+      scheduleChime();
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}
+
+/**
  * Plays a sleek tactical pack-rip swoosh + card-fan chime for the OBS Pack Opening overlay.
  */
 export function playPackOpenSound(options?: {

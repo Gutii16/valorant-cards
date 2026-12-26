@@ -4,11 +4,13 @@ Bot autónomo y **sin dependencias externas** (Node.js 22+) para que una cuenta 
 
 ## Qué gestiona automáticamente
 
-- **`!pack`** (y `!sobre`, `!pack premium`, `!pack especial`, `!pack evento`, `!pack legendario`, `!pack supremo`): abre el pack gratis de **5 cartas cada 10 minutos** (sincronizado en tiempo real con la web) o un pack con GutoCredits y muestra las cartas con indicadores de rareza y progreso del álbum.
-- **`!album`** (y `!álbum`, `!cartas`, `!saldo`): muestra cartas únicas, porcentaje de álbum, legendarias, saldo de GutoCredits y contador de Pity (`X/15`).
-- **`!top`** (y `!ranking`): muestra el Top 5 de coleccionistas del canal.
-- **`!ayuda`** (y `!valorant`, `!comandos`, `!vc`): explica rápidamente los comandos y recompensas del canal.
-- **`!regalar @usuario <cantidad> [tipo]`** *(solo streamer y mods)*: regala packs directamente a un viewer.
+- **`!pack`** (o **`!vc pack`**): abre el pack gratis de **5 cartas cada 10 minutos** (sincronizado en tiempo real con la web) o un pack con GutoCredits (`!pack oro`, `!pack diamante`, `!pack ascenso`, `!pack inmortal`, `!pack radiante`).
+- **`!vc album`** (alias: `cartas`, `saldo`): muestra cartas únicas, porcentaje de álbum, legendarias, saldo de GutoCredits y contador de Pity (`X/15`).
+- **`!vc top`** (alias: `ranking`): muestra el Top 5 de coleccionistas del canal.
+- **`!vc entrar`** (alias: `participar`, `yo`): participa en un sorteo activo en el chat.
+- **`!vc`** (o **`!vc ayuda`**): explica rápidamente los comandos y recompensas del canal.
+- **`!vc regalar @usuario <cantidad> [tipo]`** *(solo streamer y mods)*: regala packs directamente a un viewer.
+- **`!vc sorteo [segundos|pack]`** *(solo streamer y mods)*: inicia o gestiona sorteos de packs en el chat.
 - **Suscripciones / Resubs**: otorga automáticamente **1 pack gratis a elegir** (Básico, Premium o Especial) en `gutacrew.valorantcards.com` y lo anuncia en el chat.
 - **Cada 5 Subs regaladas o cada 500 Bits**: otorga automáticamente **2 packs Élite a elegir** (GutaCrew, Legendario o Supremo — escalable con la cantidad) y lo anuncia en el chat.
 

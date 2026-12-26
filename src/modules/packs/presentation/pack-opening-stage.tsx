@@ -20,6 +20,7 @@ import {
   playEpicRewardSound,
   playGodPackCelebrationSound,
   playLegendaryRewardSound,
+  playRareRewardSound,
   setLegendarySoundMuted,
 } from "@/lib/audio/legendary-sound";
 import { CardArtwork } from "@/components/cards/card-artwork";
@@ -137,6 +138,8 @@ export function PackOpeningStage({
       }, 2400);
     } else if (item.card.rarityCode === "EPIC") {
       playEpicRewardSound();
+    } else if (item.card.rarityCode === "RARE") {
+      playRareRewardSound();
     }
   }
 
@@ -147,6 +150,9 @@ export function PackOpeningStage({
     const unrevealedEpic = opening.items.find(
       (i) => i.card.rarityCode === "EPIC" && !revealedIndices.has(i.slotIndex),
     );
+    const unrevealedRare = opening.items.find(
+      (i) => i.card.rarityCode === "RARE" && !revealedIndices.has(i.slotIndex),
+    );
     const all = new Set(opening.items.map((i) => i.slotIndex));
     setRevealedIndices(all);
     if (unrevealedLeg) {
@@ -155,6 +161,8 @@ export function PackOpeningStage({
       window.setTimeout(() => setLegendaryFlash(null), 2400);
     } else if (unrevealedEpic) {
       playEpicRewardSound();
+    } else if (unrevealedRare) {
+      playRareRewardSound();
     }
   }
 
