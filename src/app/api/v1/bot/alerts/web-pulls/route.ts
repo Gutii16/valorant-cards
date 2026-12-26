@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
         openedAt: schema.packOpenings.openedAt,
         collectorDisplayName: schema.users.displayName,
         packName: schema.packs.name,
+        packCardsCount: schema.packs.cardsCount,
       })
       .from(schema.packOpenings)
       .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
@@ -107,7 +108,8 @@ export async function GET(request: NextRequest) {
     const alerts: BotWebPullAlert[] = [];
     for (const opening of openingRows) {
       const items = itemsByOpening.get(opening.openingId) ?? [];
-      if (items.length === 0) continue;
+      // Only announce single 1-unit pack openings in Twitch chat (exclude x5/x10 bundles & bulk opens)
+      if (items.length === 0 || items.length > opening.packCardsCount) continue;
 
       const hasLegendary = items.some((i) => i.rarityCode === "LEGENDARY");
       const hasEpic = items.some((i) => i.rarityCode === "EPIC");

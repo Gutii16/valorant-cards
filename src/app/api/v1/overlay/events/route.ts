@@ -204,6 +204,7 @@ export async function GET(request: NextRequest) {
           packCode: schema.packs.code,
           packName: schema.packs.name,
           packImageUrl: schema.packs.imageUrl,
+          packCardsCount: schema.packs.cardsCount,
         })
         .from(schema.packOpenings)
         .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
@@ -263,7 +264,8 @@ export async function GET(request: NextRequest) {
       const packEvents: ObsOverlayPackEvent[] = [];
       for (const row of openingRows) {
         const cards = itemsByOpening.get(row.openingId) ?? [];
-        if (cards.length === 0) continue;
+        // Only show single 1-unit pack openings on screen (exclude x5/x10 bundles & bulk voucher opens)
+        if (cards.length === 0 || cards.length > row.packCardsCount) continue;
         packEvents.push({
           kind: "pack_opening",
           id: `pack:${row.openingId}`,
