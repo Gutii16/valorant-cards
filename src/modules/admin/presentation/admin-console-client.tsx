@@ -122,11 +122,13 @@ export function AdminConsoleClient({
   const [grantQty, setGrantQty] = React.useState("1");
   const [grantReason, setGrantReason] = React.useState("");
 
-  // Grant packs to selected users state
+  // Grant packs / GutoCredits to selected users state
   const [userSearch, setUserSearch] = React.useState("");
   const [selectedGiftUserIds, setSelectedGiftUserIds] = React.useState<Set<string>>(() => new Set());
+  const [giftMode, setGiftMode] = React.useState<"packs" | "credits">("packs");
   const [giftPackCode, setGiftPackCode] = React.useState<string>("BASIC_PACK");
   const [giftPackQty, setGiftPackQty] = React.useState("1");
+  const [giftCreditsAmount, setGiftCreditsAmount] = React.useState("500");
   const [giftPackReason, setGiftPackReason] = React.useState("Regalo de @gutaardo16_");
 
   const filteredUsers = React.useMemo(() => {
@@ -913,94 +915,213 @@ export function AdminConsoleClient({
           {/* 2. USERS */}
           {section === "users" ? (
             <div className="flex flex-col gap-5">
-              {/* Gift Packs to Selected Users */}
+              {/* Gift Packs or GutoCredits to Selected Users */}
               <TacticalPanel className="border-amber-400/30 bg-gradient-to-br from-amber-500/[0.06] via-graphite-900 to-graphite-900">
                 <TacticalPanelHeader>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-white">
                       <Gift className="h-4 w-4 text-amber-300" />
-                      Regalar Packs a Usuarios ({selectedGiftUserIds.size} seleccionados)
+                      Regalar {giftMode === "packs" ? "Packs" : "GutoCredits"} a Usuarios ({selectedGiftUserIds.size} seleccionados)
                     </h2>
-                    <Badge variant="legendary">Aparecen al instante en /packs</Badge>
+                    <div className="flex items-center gap-2">
+                      <div className="flex rounded-md border border-white/15 bg-obsidian/80 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setGiftMode("packs")}
+                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${
+                            giftMode === "packs"
+                              ? "bg-amber-400 text-obsidian"
+                              : "text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          Packs
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGiftMode("credits")}
+                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${
+                            giftMode === "credits"
+                              ? "bg-amber-400 text-obsidian"
+                              : "text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          GutoCredits
+                        </button>
+                      </div>
+                      <Badge variant="legendary">
+                        {giftMode === "packs" ? "Aparecen al instante en /packs" : "Saldo instantáneo"}
+                      </Badge>
+                    </div>
                   </div>
                 </TacticalPanelHeader>
-                <TacticalPanelContent className="grid gap-3 p-5 md:grid-cols-12">
-                  <div className="md:col-span-4">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Tipo de pack
-                    </label>
-                    <select
-                      value={giftPackCode}
-                      onChange={(e) => setGiftPackCode(e.target.value)}
-                      className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
-                    >
-                      <option value="STANDARD_3">A elegir entre los 3 primeros (Básico · Premium · Especial)</option>
-                      <option value="ELITE_3">A elegir entre los 3 Élite (GutaCrew · Legendario · Supremo)</option>
-                      <option value="ANY">A elegir por el usuario (cualquiera)</option>
-                      <option value="BASIC_PACK">Pack Táctico Básico (5 cartas)</option>
-                      <option value="PREMIUM_PACK">Pack División Oro (5 cartas)</option>
-                      <option value="SPECIAL_PACK">Pack Élite Diamante (5 cartas · 1 Rara+)</option>
-                      <option value="EVENT_PACK">Pack Ascenso GutaCrew (6 cartas · 1 Rara+)</option>
-                      <option value="LEGENDARY_PACK">Pack Sangre Inmortal (4 cartas · 1 Épica+)</option>
-                      <option value="RADIANT_PACK">Pack Top 1 Radiante (3 cartas · 18% Leg.)</option>
-                    </select>
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Cantidad
-                    </label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={giftPackQty}
-                      onChange={(e) => setGiftPackQty(e.target.value)}
-                    />
-                  </div>
-                  <div className="md:col-span-4">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Motivo / Etiqueta
-                    </label>
-                    <Input
-                      value={giftPackReason}
-                      onChange={(e) => setGiftPackReason(e.target.value)}
-                      placeholder="Ej: Ganador sorteo directo"
-                    />
-                  </div>
-                  <div className="flex items-end md:col-span-2">
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled={busy || selectedGiftUserIds.size === 0}
-                      onClick={async () => {
-                        const qty = Math.max(1, Math.min(50, Number(giftPackQty) || 1));
-                        const ok = await runAdminRequest(
-                          "/api/v1/admin/packs/grant",
-                          {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              userIds: Array.from(selectedGiftUserIds),
-                              packCode: giftPackCode,
-                              quantity: qty,
-                              reason: giftPackReason.trim() || "Regalo de administrador",
-                            }),
-                          },
-                          `Entregados ${qty} pack(s) a ${selectedGiftUserIds.size} usuario(s).`,
-                        );
-                        if (ok) {
-                          setSelectedGiftUserIds(new Set());
+                {giftMode === "packs" ? (
+                  <TacticalPanelContent className="grid gap-3 p-5 md:grid-cols-12">
+                    <div className="md:col-span-4">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Tipo de pack
+                      </label>
+                      <select
+                        value={giftPackCode}
+                        onChange={(e) => setGiftPackCode(e.target.value)}
+                        className="h-10 w-full rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white"
+                      >
+                        <option value="STANDARD_3">A elegir entre los 3 primeros (Básico · Oro · Diamante)</option>
+                        <option value="ELITE_3">A elegir entre los 3 Élite (Ascenso · Inmortal · Radiante)</option>
+                        <option value="ANY">A elegir por el usuario (cualquiera)</option>
+                        <option value="BASIC_PACK">Pack Táctico Básico (5 cartas)</option>
+                        <option value="PREMIUM_PACK">Pack División Oro (5 cartas)</option>
+                        <option value="SPECIAL_PACK">Pack Élite Diamante (5 cartas · 1 Rara+)</option>
+                        <option value="EVENT_PACK">Pack Ascenso GutaCrew (6 cartas · 1 Rara+)</option>
+                        <option value="LEGENDARY_PACK">Pack Sangre Inmortal (4 cartas · 1 Épica+)</option>
+                        <option value="RADIANT_PACK">Pack Top 1 Radiante (3 cartas · 50% Leg.)</option>
+                      </select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Cantidad
+                      </label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={giftPackQty}
+                        onChange={(e) => setGiftPackQty(e.target.value)}
+                      />
+                    </div>
+                    <div className="md:col-span-4">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Motivo / Etiqueta
+                      </label>
+                      <Input
+                        value={giftPackReason}
+                        onChange={(e) => setGiftPackReason(e.target.value)}
+                        placeholder="Ej: Ganador sorteo directo"
+                      />
+                    </div>
+                    <div className="flex items-end md:col-span-2">
+                      <Button
+                        type="button"
+                        className="w-full"
+                        disabled={busy || selectedGiftUserIds.size === 0}
+                        onClick={async () => {
+                          const qty = Math.max(1, Math.min(50, Number(giftPackQty) || 1));
+                          const ok = await runAdminRequest(
+                            "/api/v1/admin/packs/grant",
+                            {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                userIds: Array.from(selectedGiftUserIds),
+                                packCode: giftPackCode,
+                                quantity: qty,
+                                reason: giftPackReason.trim() || "Regalo de administrador",
+                              }),
+                            },
+                            `Entregados ${qty} pack(s) a ${selectedGiftUserIds.size} usuario(s).`,
+                          );
+                          if (ok) {
+                            setSelectedGiftUserIds(new Set());
+                          }
+                        }}
+                      >
+                        <Gift className="h-4 w-4" />
+                        Entregar
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-slate-400 md:col-span-12">
+                      Marca uno o varios usuarios en la tabla de abajo (o pulsa &quot;Seleccionar visibles&quot;) y pulsa <strong>Entregar</strong>. Recibirán sus vales gratis inmediatamente en <code>/packs</code> y quedará registrado en Auditoría.
+                    </p>
+                  </TacticalPanelContent>
+                ) : (
+                  <TacticalPanelContent className="grid gap-3 p-5 md:grid-cols-12">
+                    <div className="md:col-span-4">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Cantidad de GutoCredits (GC)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min={-1000000}
+                          max={1000000}
+                          value={giftCreditsAmount}
+                          onChange={(e) => setGiftCreditsAmount(e.target.value)}
+                          placeholder="500"
+                        />
+                        <div className="flex shrink-0 gap-1">
+                          {[100, 500, 1000].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setGiftCreditsAmount(String(preset))}
+                              className="rounded border border-white/15 bg-obsidian/80 px-2 py-1.5 font-mono text-[11px] font-bold text-amber-300 hover:border-amber-400/60"
+                            >
+                              +{preset}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="md:col-span-6">
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Motivo / Etiqueta
+                      </label>
+                      <Input
+                        value={giftPackReason}
+                        onChange={(e) => setGiftPackReason(e.target.value)}
+                        placeholder="Ej: Premio sorteo directo"
+                      />
+                    </div>
+                    <div className="flex items-end md:col-span-2">
+                      <Button
+                        type="button"
+                        className="w-full"
+                        disabled={
+                          busy ||
+                          selectedGiftUserIds.size === 0 ||
+                          !Number.isInteger(Number(giftCreditsAmount)) ||
+                          Number(giftCreditsAmount) === 0
                         }
-                      }}
-                    >
-                      <Gift className="h-4 w-4" />
-                      Entregar
-                    </Button>
-                  </div>
-                  <p className="text-[11px] text-slate-400 md:col-span-12">
-                    Marca uno o varios usuarios en la tabla de abajo (o pulsa &quot;Seleccionar visibles&quot;) y pulsa <strong>Entregar</strong>. Recibirán sus vales gratis inmediatamente en <code>/packs</code> y quedará registrado en Auditoría.
-                  </p>
-                </TacticalPanelContent>
+                        onClick={async () => {
+                          const amount = Math.trunc(Number(giftCreditsAmount) || 0);
+                          if (amount === 0) return;
+                          const reason =
+                            giftPackReason.trim().length >= 5
+                              ? giftPackReason.trim()
+                              : "Regalo de administrador";
+                          const selectedUsers = snapshot.users.filter((u) =>
+                            selectedGiftUserIds.has(u.id),
+                          );
+                          let okCount = 0;
+                          for (const u of selectedUsers) {
+                            const ok = await runAdminRequest(
+                              "/api/v1/admin/economy/adjust",
+                              {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  targetUsername: u.username,
+                                  amount,
+                                  reason,
+                                }),
+                              },
+                              `Entregados ${amount > 0 ? `+${amount}` : amount} GC a ${selectedUsers.length} usuario(s).`,
+                            );
+                            if (ok) okCount += 1;
+                          }
+                          if (okCount > 0) {
+                            setSelectedGiftUserIds(new Set());
+                          }
+                        }}
+                      >
+                        <Coins className="h-4 w-4" />
+                        Entregar GC
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-slate-400 md:col-span-12">
+                      Marca uno o varios usuarios en la tabla de abajo y pulsa <strong>Entregar GC</strong>. Se acreditará el saldo al instante en su cuenta y quedará registrado en el ledger y Auditoría.
+                    </p>
+                  </TacticalPanelContent>
+                )}
               </TacticalPanel>
 
               <TacticalPanel>
