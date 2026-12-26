@@ -185,9 +185,18 @@ export function ObsOverlayClient({
         if (!res.ok || cancelled) return;
 
         const json = (await res.json()) as {
-          data?: { serverTime: string; events: ObsOverlayEvent[] };
+          data?: { serverTime: string; enabled?: boolean; events: ObsOverlayEvent[] };
         };
         if (!json.data || cancelled) return;
+
+        if (json.data.enabled === false) {
+          initializedRef.current = false;
+          if (!testMode) {
+            setQueue([]);
+            setActive(null);
+          }
+          return;
+        }
 
         // First poll seeds seenIds without replaying old events from before OBS opened
         if (!initializedRef.current) {
@@ -228,7 +237,7 @@ export function ObsOverlayClient({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [token, channel]);
+  }, [token, channel, testMode]);
 
   // Dequeue alerts one at a time
   React.useEffect(() => {

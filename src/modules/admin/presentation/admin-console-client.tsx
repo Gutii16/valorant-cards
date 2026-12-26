@@ -181,6 +181,41 @@ export function AdminConsoleClient({
     return typeof row?.value === "string" ? row.value : "";
   }, [snapshot.settings]);
 
+  const obsOverlaysConfig = React.useMemo(() => {
+    const row = snapshot.settings.find((s) => s.key === "obs_overlays_config");
+    const raw =
+      row?.value && typeof row.value === "object"
+        ? (row.value as Record<string, unknown>)
+        : null;
+    return {
+      enabled: typeof raw?.enabled === "boolean" ? raw.enabled : true,
+      packsEnabled: typeof raw?.packsEnabled === "boolean" ? raw.packsEnabled : true,
+      pullsEnabled: typeof raw?.pullsEnabled === "boolean" ? raw.pullsEnabled : true,
+    };
+  }, [snapshot.settings]);
+
+  function updateObsOverlaysConfig(
+    patch: Partial<{ enabled: boolean; packsEnabled: boolean; pullsEnabled: boolean }>,
+    reason: string,
+    successMessage: string,
+  ) {
+    const nextConfig = { ...obsOverlaysConfig, ...patch };
+    void runAdminRequest(
+      "/api/v1/admin/settings",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "obs_overlays_config",
+          value: nextConfig,
+          description: "Estado activo/desactivado de los overlays OBS (global, sobres y alertas).",
+          reason,
+        }),
+      },
+      successMessage,
+    );
+  }
+
   const obsPacksOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay/packs?token=${obsOverlayToken}`
     : "";
@@ -2107,10 +2142,40 @@ export function AdminConsoleClient({
           {section === "settings" ? (
             <div className="flex flex-col gap-6">
               <TacticalPanel className="border-purple-500/35">
-                <TacticalPanelHeader>
-                  <h2 className="font-display text-lg font-bold uppercase text-white">
-                    Overlays para OBS y Stream (Sobres · Épicas y Legendarias)
-                  </h2>
+                <TacticalPanelHeader className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="font-display text-lg font-bold uppercase text-white">
+                      Overlays para OBS y Stream (Sobres · Épicas y Legendarias)
+                    </h2>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider ${
+                        obsOverlaysConfig.enabled
+                          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                          : "border-crimson-400/60 bg-crimson-500/20 text-crimson-200"
+                      }`}
+                    >
+                      {obsOverlaysConfig.enabled ? "ACTIVOS" : "DESACTIVADOS"}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={obsOverlaysConfig.enabled ? "outline" : "primary"}
+                    disabled={busy}
+                    onClick={() =>
+                      updateObsOverlaysConfig(
+                        { enabled: !obsOverlaysConfig.enabled },
+                        obsOverlaysConfig.enabled
+                          ? "Desactivación global de overlays OBS"
+                          : "Activación global de overlays OBS",
+                        obsOverlaysConfig.enabled
+                          ? "Overlays OBS desactivados. No saltarán alertas en directo."
+                          : "Overlays OBS activados de nuevo.",
+                      )
+                    }
+                  >
+                    {obsOverlaysConfig.enabled ? "Desactivar Overlays" : "Activar Overlays"}
+                  </Button>
                 </TacticalPanelHeader>
                 <TacticalPanelContent className="flex flex-col gap-4">
                   <p className="text-xs leading-relaxed text-slate-300">
@@ -2128,12 +2193,46 @@ export function AdminConsoleClient({
                   {/* Overlay 1: Pack Openings */}
                   <div className="flex flex-col gap-2 rounded-lg border border-crimson-500/30 bg-graphite-950/70 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold uppercase tracking-wide text-crimson-300">
-                        1. Overlay de Apertura de Sobres
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-400">
-                        OBS recomendado: 1280×620
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-bold uppercase tracking-wide text-crimson-300">
+                          1. Overlay de Apertura de Sobres
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            obsOverlaysConfig.enabled && obsOverlaysConfig.packsEnabled
+                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                          }`}
+                        >
+                          {obsOverlaysConfig.enabled && obsOverlaysConfig.packsEnabled
+                            ? "Activo"
+                            : "Desactivado"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] text-slate-400">
+                          OBS recomendado: 1280×620
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={obsOverlaysConfig.packsEnabled ? "outline" : "primary"}
+                          disabled={busy || !obsOverlaysConfig.enabled}
+                          onClick={() =>
+                            updateObsOverlaysConfig(
+                              { packsEnabled: !obsOverlaysConfig.packsEnabled },
+                              obsOverlaysConfig.packsEnabled
+                                ? "Desactivación de overlay de apertura de sobres"
+                                : "Activación de overlay de apertura de sobres",
+                              obsOverlaysConfig.packsEnabled
+                                ? "Overlay de Apertura de Sobres desactivado."
+                                : "Overlay de Apertura de Sobres activado.",
+                            )
+                          }
+                        >
+                          {obsOverlaysConfig.packsEnabled ? "Desactivar" : "Activar"}
+                        </Button>
+                      </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
                       Muestra en directo cada sobre abierto (desde la web o con{" "}
@@ -2181,12 +2280,46 @@ export function AdminConsoleClient({
                   {/* Overlay 2: Epic & Legendary Pulls */}
                   <div className="flex flex-col gap-2 rounded-lg border border-purple-400/35 bg-graphite-950/70 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold uppercase tracking-wide text-purple-300">
-                        2. Overlay de Cartas Épicas y Legendarias
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-400">
-                        OBS recomendado: 820×620
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-bold uppercase tracking-wide text-purple-300">
+                          2. Overlay de Cartas Épicas y Legendarias
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            obsOverlaysConfig.enabled && obsOverlaysConfig.pullsEnabled
+                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                          }`}
+                        >
+                          {obsOverlaysConfig.enabled && obsOverlaysConfig.pullsEnabled
+                            ? "Activo"
+                            : "Desactivado"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] text-slate-400">
+                          OBS recomendado: 820×620
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={obsOverlaysConfig.pullsEnabled ? "outline" : "primary"}
+                          disabled={busy || !obsOverlaysConfig.enabled}
+                          onClick={() =>
+                            updateObsOverlaysConfig(
+                              { pullsEnabled: !obsOverlaysConfig.pullsEnabled },
+                              obsOverlaysConfig.pullsEnabled
+                                ? "Desactivación de overlay de cartas épicas/legendarias"
+                                : "Activación de overlay de cartas épicas/legendarias",
+                              obsOverlaysConfig.pullsEnabled
+                                ? "Overlay de Épicas y Legendarias desactivado."
+                                : "Overlay de Épicas y Legendarias activado.",
+                            )
+                          }
+                        >
+                          {obsOverlaysConfig.pullsEnabled ? "Desactivar" : "Activar"}
+                        </Button>
+                      </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
                       Alerta exclusiva con sonido y efectos cuando sale una carta{" "}

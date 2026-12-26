@@ -197,9 +197,18 @@ export function ObsPackOverlayClient({
         if (!res.ok || cancelled) return;
 
         const json = (await res.json()) as {
-          data?: { serverTime: string; events: ObsOverlayPackEvent[] };
+          data?: { serverTime: string; enabled?: boolean; events: ObsOverlayPackEvent[] };
         };
         if (!json.data || cancelled) return;
+
+        if (json.data.enabled === false) {
+          initializedRef.current = false;
+          if (!testMode) {
+            setQueue([]);
+            setActive(null);
+          }
+          return;
+        }
 
         if (!initializedRef.current) {
           initializedRef.current = true;
@@ -237,7 +246,7 @@ export function ObsPackOverlayClient({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [token]);
+  }, [token, testMode]);
 
   // Dequeue pack openings one by one
   React.useEffect(() => {

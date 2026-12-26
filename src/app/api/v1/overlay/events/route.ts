@@ -73,6 +73,40 @@ export type ObsOverlayEvent =
 
 export type OverlayChannel = "all" | "packs" | "pulls";
 
+export interface ObsOverlaysConfig {
+  enabled: boolean;
+  packsEnabled: boolean;
+  pullsEnabled: boolean;
+}
+
+export const DEFAULT_OBS_OVERLAYS_CONFIG: ObsOverlaysConfig = {
+  enabled: true,
+  packsEnabled: true,
+  pullsEnabled: true,
+};
+
+export function parseObsOverlaysConfig(raw: unknown): ObsOverlaysConfig {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_OBS_OVERLAYS_CONFIG };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    enabled: typeof obj.enabled === "boolean" ? obj.enabled : true,
+    packsEnabled: typeof obj.packsEnabled === "boolean" ? obj.packsEnabled : true,
+    pullsEnabled: typeof obj.pullsEnabled === "boolean" ? obj.pullsEnabled : true,
+  };
+}
+
+export function isOverlayChannelEnabled(
+  config: ObsOverlaysConfig,
+  channel: OverlayChannel,
+): boolean {
+  if (!config.enabled) return false;
+  if (channel === "packs") return config.packsEnabled;
+  if (channel === "pulls") return config.pullsEnabled;
+  return config.pullsEnabled;
+}
+
 export function parseOverlayChannel(raw: string | null): OverlayChannel {
   if (raw === "packs") return "packs";
   if (raw === "pulls") return "pulls";
@@ -91,6 +125,32 @@ export async function getConfiguredOverlayToken(): Promise<string> {
   return typeof val === "string" ? val.trim() : "";
 }
 
+async function getOverlaySettings(): Promise<{ token: string; config: ObsOverlaysConfig }> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      key: schema.systemSettings.key,
+      value: schema.systemSettings.value,
+    })
+    .from(schema.systemSettings)
+    .where(inArray(schema.systemSettings.key, ["obs_overlay_token", "obs_overlays_config"]));
+
+  let token = "";
+  let rawConfig: unknown = null;
+  for (const row of rows) {
+    if (row.key === "obs_overlay_token" && typeof row.value === "string") {
+      token = row.value.trim();
+    } else if (row.key === "obs_overlays_config") {
+      rawConfig = row.value;
+    }
+  }
+
+  return {
+    token,
+    config: parseObsOverlaysConfig(rawConfig),
+  };
+}
+
 /**
  * Lightweight polling endpoint for OBS Browser Sources:
  *  - `/overlay/packs?token=...`  -> `?channel=packs` (full pack openings with all cards)
@@ -103,7 +163,7 @@ export async function getConfiguredOverlayToken(): Promise<string> {
 export async function GET(request: NextRequest) {
   try {
     const providedToken = request.nextUrl.searchParams.get("token")?.trim() ?? "";
-    const configuredToken = await getConfiguredOverlayToken();
+    const { token: configuredToken, config: overlaysConfig } = await getOverlaySettings();
 
     if (
       !configuredToken ||
@@ -114,6 +174,21 @@ export async function GET(request: NextRequest) {
     }
 
     const channel = parseOverlayChannel(request.nextUrl.searchParams.get("channel"));
+
+    if (!isOverlayChannelEnabled(overlaysConfig, channel)) {
+      return apiOk(
+        {
+          serverTime: new Date().toISOString(),
+          enabled: false,
+          events: [],
+        },
+        {
+          requestId: getRequestId(request),
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        },
+      );
+    }
+
     const lookbackSince = new Date(Date.now() - 45_000);
     const db = getDb();
 
@@ -207,6 +282,7 @@ export async function GET(request: NextRequest) {
       return apiOk(
         {
           serverTime: new Date().toISOString(),
+          enabled: true,
           events: packEvents,
         },
         {
@@ -331,6 +407,7 @@ export async function GET(request: NextRequest) {
     return apiOk(
       {
         serverTime: new Date().toISOString(),
+        enabled: true,
         events,
       },
       {
