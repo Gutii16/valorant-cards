@@ -390,6 +390,223 @@ export function playPackOpenSound(options?: {
 }
 
 /**
+ * Plays a LOUD, triumphant royal trumpet fanfare + stadium celebration + golden chime cascade
+ * whenever a ultra-rare GOD PACK (all 5 LEGENDARY cards) is pulled — both on the web
+ * and in the OBS Pack Opening overlay.
+ */
+export function playGodPackCelebrationSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.1, Math.min(1, options.volume))
+        : 0.45;
+
+    const scheduleGodPackFanfare = () => {
+      const now = ctx.currentTime + 0.02;
+
+      // Broadcast limiter/compressor so the trumpets hit loud and punchy without harsh clipping
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-10, now);
+      compressor.knee.setValueAtTime(10, now);
+      compressor.ratio.setValueAtTime(8, now);
+      compressor.attack.setValueAtTime(0.002, now);
+      compressor.release.setValueAtTime(0.2, now);
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(compressor);
+      compressor.connect(ctx.destination);
+
+      // Helper: Bright royal trumpet voice (triple detuned sawtooth + brass formant filter + vibrato)
+      const playTrumpet = (
+        freq: number,
+        offset: number,
+        duration: number,
+        peak: number,
+        withVibrato = false,
+      ) => {
+        const start = now + offset;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, start);
+        filter.frequency.exponentialRampToValueAtTime(5600, start + 0.035);
+        filter.frequency.exponentialRampToValueAtTime(2800, start + duration);
+        filter.Q.setValueAtTime(2.4, start);
+
+        const presence = ctx.createBiquadFilter();
+        presence.type = "peaking";
+        presence.frequency.setValueAtTime(2100, start);
+        presence.gain.setValueAtTime(6, start);
+        presence.Q.setValueAtTime(1.5, start);
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(peak, start + 0.016);
+        env.gain.setValueAtTime(peak * 0.9, start + Math.min(0.14, duration * 0.65));
+        env.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+
+        filter.connect(presence);
+        presence.connect(env);
+        env.connect(master);
+
+        let vibOsc: OscillatorNode | null = null;
+        let vibGain: GainNode | null = null;
+        if (withVibrato && duration > 0.45) {
+          vibOsc = ctx.createOscillator();
+          vibGain = ctx.createGain();
+          vibOsc.frequency.setValueAtTime(5.6, start + 0.18);
+          vibGain.gain.setValueAtTime(freq * 0.012, start + 0.18);
+          vibOsc.connect(vibGain);
+          vibOsc.start(start + 0.18);
+          vibOsc.stop(start + duration + 0.05);
+        }
+
+        for (const detune of [-9, 0, 9]) {
+          const osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, start);
+          osc.detune.setValueAtTime(detune, start);
+          if (vibGain) {
+            vibGain.connect(osc.frequency);
+          }
+          osc.connect(filter);
+          osc.start(start);
+          osc.stop(start + duration + 0.04);
+        }
+
+        // Warm horn sub-octave body
+        const hornBody = ctx.createOscillator();
+        hornBody.type = "triangle";
+        hornBody.frequency.setValueAtTime(freq * 0.5, start);
+        hornBody.connect(filter);
+        hornBody.start(start);
+        hornBody.stop(start + duration + 0.04);
+      };
+
+      // Helper: Timpani / bass boom impact
+      const playTimpaniHit = (offset: number, startFreq: number, endFreq: number, peak: number) => {
+        const start = now + offset;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(startFreq, start);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, start + 0.36);
+        g.gain.setValueAtTime(peak, start);
+        g.gain.exponentialRampToValueAtTime(0.001, start + 0.44);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(start);
+        osc.stop(start + 0.46);
+      };
+
+      // Helper: Fireworks / cymbal crash shimmer
+      const playCrash = (offset: number, dur: number, peak: number) => {
+        const start = now + offset;
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp((-i / bufferSize) * 3.2);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(3600, start);
+
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(peak, start);
+        nGain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+        noise.connect(hp);
+        hp.connect(nGain);
+        nGain.connect(master);
+        noise.start(start);
+      };
+
+      // 1. Opening thunderous timpani + crash
+      playTimpaniHit(0.0, 160, 42, 0.9);
+      playCrash(0.0, 0.4, 0.28);
+
+      // 2. Royal Trumpet Call: "TA-TA-TAAA! TA-TA-TA-TAAAAAA!!"
+      // First phrase (0.0s - 0.65s)
+      playTrumpet(523.25, 0.0, 0.14, 0.36); // C5
+      playTrumpet(523.25, 0.15, 0.14, 0.38); // C5
+      playTrumpet(523.25, 0.3, 0.14, 0.4); // C5
+      playTrumpet(659.25, 0.45, 0.34, 0.45); // E5
+      playTimpaniHit(0.45, 140, 48, 0.65);
+
+      // Rising heroic bridge (0.82s - 1.25s)
+      playTrumpet(587.33, 0.82, 0.13, 0.4); // D5
+      playTrumpet(659.25, 0.96, 0.13, 0.42); // E5
+      playTrumpet(783.99, 1.1, 0.16, 0.46); // G5
+      playTimpaniHit(1.1, 150, 52, 0.72);
+
+      // 3. GRAND STADIUM CLIMAX CHORD (t = 1.28s, sustained 1.55s with brass vibrato!)
+      const climax = 1.28;
+      playTimpaniHit(climax, 175, 40, 1.0);
+      playCrash(climax, 0.95, 0.36);
+      playTrumpet(261.63, climax, 1.45, 0.3, false); // C4 bass horn
+      playTrumpet(523.25, climax, 1.45, 0.32, true); // C5
+      playTrumpet(659.25, climax, 1.45, 0.3, true); // E5
+      playTrumpet(783.99, climax, 1.5, 0.34, true); // G5
+      playTrumpet(1046.5, climax, 1.6, 0.44, true); // C6 lead trumpet!
+
+      // 4. Celebratory golden confetti/bell sparkle cascade
+      const bells: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 1318.51, offset: 1.35, dur: 0.4 },
+        { freq: 1567.98, offset: 1.44, dur: 0.4 },
+        { freq: 2093.0, offset: 1.53, dur: 0.5 },
+        { freq: 2637.02, offset: 1.62, dur: 0.55 },
+        { freq: 2093.0, offset: 1.74, dur: 0.5 },
+        { freq: 2637.02, offset: 1.86, dur: 0.65 },
+        { freq: 3135.96, offset: 1.98, dur: 0.85 },
+      ];
+
+      for (const b of bells) {
+        const start = now + b.offset;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(b.freq, start);
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(b.freq * 1.5, start);
+
+        bGain.gain.setValueAtTime(0.0001, start);
+        bGain.gain.linearRampToValueAtTime(0.24, start + 0.01);
+        bGain.gain.exponentialRampToValueAtTime(0.0008, start + b.dur);
+
+        osc.connect(bGain);
+        overtone.connect(bGain);
+        bGain.connect(master);
+        osc.start(start);
+        overtone.start(start);
+        osc.stop(start + b.dur + 0.02);
+        overtone.stop(start + b.dur + 0.02);
+      }
+    };
+
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(scheduleGodPackFanfare).catch(() => undefined);
+    } else {
+      scheduleGodPackFanfare();
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}
+
+/**
  * Plays a playful "¡Te hemos pillado!" tactical alert + cheeky descending slide
  * when the invasive "take a break" warning triggers after opening many packs.
  */

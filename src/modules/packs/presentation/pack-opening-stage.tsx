@@ -18,6 +18,7 @@ import {
 import {
   isLegendarySoundMuted,
   playEpicRewardSound,
+  playGodPackCelebrationSound,
   playLegendaryRewardSound,
   setLegendarySoundMuted,
 } from "@/lib/audio/legendary-sound";
@@ -63,6 +64,25 @@ export function PackOpeningStage({
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
 
   const isBulkOpening = opening.items.length > 5;
+  const isGodPack =
+    opening.items.length >= 5 &&
+    opening.items.every((item) => item.card.rarityCode === "LEGENDARY");
+  const [godPackBanner, setGodPackBanner] = React.useState(isGodPack);
+
+  React.useEffect(() => {
+    if (!isGodPack) return;
+    playGodPackCelebrationSound({ volume: 0.48 });
+    const showTimer = window.setTimeout(() => {
+      setGodPackBanner(true);
+    }, 0);
+    const hideTimer = window.setTimeout(() => {
+      setGodPackBanner(false);
+    }, 3600);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [opening.openingId, isGodPack]);
 
   function revealLowRaritiesOnly() {
     setRevealedIndices((prev) => {
@@ -154,6 +174,34 @@ export function PackOpeningStage({
         isBulkOpening ? "justify-start" : "justify-center",
       )}
     >
+      {/* God Pack Royal Trumpet Celebration Shockwave */}
+      <AnimatePresence>
+        {godPackBanner ? (
+          <motion.div
+            key="godpack-burst"
+            initial={{ opacity: 0, scale: 0.65 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.15 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20 }}
+            className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-radial from-amber-500/45 via-crimson-500/25 to-transparent"
+          >
+            <motion.div
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              className="flex flex-col items-center gap-2 rounded-2xl border-2 border-amber-400 bg-obsidian/95 px-10 py-6 text-center shadow-[0_0_95px_rgba(251,191,36,0.75)]"
+            >
+              <Crown className="h-11 w-11 text-amber-300" />
+              <p className="font-display text-3xl font-black uppercase tracking-[0.22em] text-amber-300">
+                ⚡ ¡¡¡GOD PACK!!! ⚡
+              </p>
+              <p className="font-display text-lg font-bold uppercase tracking-wider text-white">
+                ¡5 CARTAS LEGENDARIAS! (0,05%)
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
       {/* Legendary Shockwave Overlay */}
       <AnimatePresence>
         {legendaryFlash ? (

@@ -32,7 +32,12 @@ export default async function OverlayPacksPage({
     );
   }
 
-  const testMode = sp.test === "1" || sp.test === "true" || sp.test === "pack";
+  const testMode =
+    sp.test === "godpack"
+      ? "godpack"
+      : sp.test === "1" || sp.test === "true" || sp.test === "pack"
+        ? "pack"
+        : null;
   const loop = sp.loop === "1" || sp.loop === "true";
   const parsedVol = sp.vol ? Number.parseFloat(sp.vol) : Number.NaN;
   const volume = Number.isFinite(parsedVol) ? Math.max(0.1, Math.min(1, parsedVol)) : 0.65;

@@ -9,7 +9,10 @@ import type {
   ObsOverlayPackEvent,
 } from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
-import { playPackOpenSound } from "@/lib/audio/legendary-sound";
+import {
+  playGodPackCelebrationSound,
+  playPackOpenSound,
+} from "@/lib/audio/legendary-sound";
 import { cn } from "@/lib/utils";
 
 const PACK_ARTWORK_BY_CODE: Record<string, string> = {
@@ -114,6 +117,95 @@ const TEST_PACK_EVENT: ObsOverlayPackEvent = {
   ],
 };
 
+const TEST_GOD_PACK_EVENT: ObsOverlayPackEvent = {
+  kind: "pack_opening",
+  id: "test-god-pack",
+  openedAt: new Date().toISOString(),
+  collectorDisplayName: "gutaardo16_",
+  collectorUsername: "gutaardo16_",
+  collectorAvatarUrl: null,
+  packCode: "LEGENDARY_PACK",
+  packName: "Pack Legendario",
+  packImageUrl: "/packs/legendary-pack.jpg",
+  source: "TWITCH_COMMAND",
+  cards: [
+    {
+      itemId: "test-god-1",
+      slotIndex: 0,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-013",
+      name: "Jett",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+    },
+    {
+      itemId: "test-god-2",
+      slotIndex: 1,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-010",
+      name: "Reyna",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/fullportrait.png",
+    },
+    {
+      itemId: "test-god-3",
+      slotIndex: 2,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-003",
+      name: "Sage",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/fullportrait.png",
+    },
+    {
+      itemId: "test-god-4",
+      slotIndex: 3,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-002",
+      name: "Phoenix",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+    },
+    {
+      itemId: "test-god-5",
+      slotIndex: 4,
+      wasNewDiscovery: true,
+      code: "VAL-AGT-001",
+      name: "Brimstone",
+      categoryCode: "AGENTS",
+      categoryName: "Agentes",
+      rarityCode: "LEGENDARY",
+      rarityName: "Legendaria",
+      rarityColorHex: "#FF2E4C",
+      frontImageUrl:
+        "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57c6b417/fullportrait.png",
+    },
+  ],
+};
+
+function isGodPackEvent(ev: ObsOverlayPackEvent): boolean {
+  return ev.cards.length >= 5 && ev.cards.every((c) => c.rarityCode === "LEGENDARY");
+}
+
 function getCardFrameClasses(rarityCode: string): string {
   switch (rarityCode) {
     case "LEGENDARY":
@@ -172,12 +264,16 @@ export function ObsPackOverlayClient({
 }: {
   token: string;
   muted: boolean;
-  testMode: boolean;
+  testMode: "pack" | "godpack" | null;
   loop?: boolean;
   volume?: number;
 }) {
   const [queue, setQueue] = React.useState<ObsOverlayPackEvent[]>(() =>
-    testMode ? [TEST_PACK_EVENT] : [],
+    testMode === "godpack"
+      ? [TEST_GOD_PACK_EVENT]
+      : testMode === "pack"
+        ? [TEST_PACK_EVENT]
+        : [],
   );
   const [active, setActive] = React.useState<ObsOverlayPackEvent | null>(null);
   const [phase, setPhase] = React.useState<"intro" | "reveal">("intro");
@@ -258,7 +354,14 @@ export function ObsPackOverlayClient({
       setActive(nextItem);
       setQueue((prev) => prev.slice(1));
       if (!muted) {
-        playPackOpenSound({ volume, ignoreMutePreference: true });
+        if (isGodPackEvent(nextItem)) {
+          playGodPackCelebrationSound({
+            volume: Math.min(1, Math.max(0.88, volume)),
+            ignoreMutePreference: true,
+          });
+        } else {
+          playPackOpenSound({ volume, ignoreMutePreference: true });
+        }
       }
     }, 100);
 
@@ -268,22 +371,24 @@ export function ObsPackOverlayClient({
   // Manage intro -> reveal -> hide lifecycle
   React.useEffect(() => {
     if (!active) return;
+    const godPack = isGodPackEvent(active);
 
     const revealTimer = window.setTimeout(() => {
       setPhase("reveal");
-    }, 1150);
+    }, godPack ? 1450 : 1150);
 
     const hideTimer = window.setTimeout(() => {
       setActive(null);
       if (testMode && loop) {
         testRunRef.current += 1;
+        const baseEvent = testMode === "godpack" ? TEST_GOD_PACK_EVENT : TEST_PACK_EVENT;
         setQueue((prev) =>
           prev.length === 0
-            ? [{ ...TEST_PACK_EVENT, id: `test-pack-opening-${testRunRef.current}` }]
+            ? [{ ...baseEvent, id: `${baseEvent.id}-${testRunRef.current}` }]
             : prev,
         );
       }
-    }, 7800);
+    }, godPack ? 10200 : 7800);
 
     return () => {
       window.clearTimeout(revealTimer);
@@ -304,6 +409,7 @@ export function ObsPackOverlayClient({
     : 0;
   const epicCount = active ? active.cards.filter((c) => c.rarityCode === "EPIC").length : 0;
   const newCount = active ? active.cards.filter((c) => c.wasNewDiscovery).length : 0;
+  const isGodPack = active ? isGodPackEvent(active) : false;
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
@@ -315,11 +421,32 @@ export function ObsPackOverlayClient({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 1.12, y: -12 }}
             transition={{ type: "spring", stiffness: 270, damping: 20 }}
-            className="relative flex w-[420px] flex-col items-center gap-4 rounded-2xl border-2 border-crimson-500/80 bg-obsidian/92 p-6 text-center shadow-[0_0_80px_rgba(255,46,76,0.5)] backdrop-blur-xl"
+            className={cn(
+              "relative flex w-[420px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-6 text-center backdrop-blur-xl",
+              isGodPack
+                ? "border-amber-400 shadow-[0_0_110px_rgba(251,191,36,0.75)]"
+                : "border-crimson-500/80 shadow-[0_0_80px_rgba(255,46,76,0.5)]",
+            )}
           >
-            <div className="flex items-center gap-2 rounded-full border border-crimson-400/60 bg-crimson-500/20 px-4 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-crimson-200">
-              <PackageOpen className="h-3.5 w-3.5 text-crimson-300" />
-              ABRIENDO SOBRE · {getSourceLabel(active.source)}
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-full border px-4 py-1 text-[11px] font-black uppercase tracking-[0.22em]",
+                isGodPack
+                  ? "border-amber-300 bg-amber-500/25 text-amber-200"
+                  : "border-crimson-400/60 bg-crimson-500/20 text-crimson-200",
+              )}
+            >
+              {isGodPack ? (
+                <>
+                  <Crown className="h-4 w-4 text-amber-300" />
+                  ⚡ ¡¡¡GOD PACK!!! ⚡
+                </>
+              ) : (
+                <>
+                  <PackageOpen className="h-3.5 w-3.5 text-crimson-300" />
+                  ABRIENDO SOBRE · {getSourceLabel(active.source)}
+                </>
+              )}
             </div>
 
             <motion.div
@@ -355,13 +482,24 @@ export function ObsPackOverlayClient({
             transition={{ type: "spring", stiffness: 250, damping: 24 }}
             className={cn(
               "relative flex w-full max-w-[1040px] flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
-              legendaryCount > 0
-                ? "border-crimson-500 shadow-[0_0_90px_rgba(255,46,76,0.55)]"
-                : epicCount > 0
-                  ? "border-purple-400 shadow-[0_0_80px_rgba(168,85,247,0.45)]"
-                  : "border-white/20 shadow-[0_0_60px_rgba(15,23,42,0.75)]",
+              isGodPack
+                ? "border-amber-400 shadow-[0_0_115px_rgba(251,191,36,0.75)]"
+                : legendaryCount > 0
+                  ? "border-crimson-500 shadow-[0_0_90px_rgba(255,46,76,0.55)]"
+                  : epicCount > 0
+                    ? "border-purple-400 shadow-[0_0_80px_rgba(168,85,247,0.45)]"
+                    : "border-white/20 shadow-[0_0_60px_rgba(15,23,42,0.75)]",
             )}
           >
+            {isGodPack ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-amber-400/80 bg-gradient-to-r from-crimson-600/35 via-amber-500/30 to-crimson-600/35 px-4 py-2 text-center">
+                <Crown className="h-5 w-5 text-amber-300" />
+                <span className="font-display text-lg font-black uppercase tracking-[0.24em] text-amber-200">
+                  ⚡ ¡¡¡GOD PACK! 5 CARTAS LEGENDARIAS (0,05%) ⚡
+                </span>
+                <Crown className="h-5 w-5 text-amber-300" />
+              </div>
+            ) : null}
             {/* Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3">

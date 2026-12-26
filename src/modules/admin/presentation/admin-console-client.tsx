@@ -2264,15 +2264,26 @@ export function AdminConsoleClient({
                         {copiedObsKey === "packs" ? "¡Copiada!" : "Copiar URL Sobres"}
                       </Button>
                       {obsPacksOverlayUrl ? (
-                        <Button asChild size="sm" variant="secondary">
-                          <a
-                            href={`${obsPacksOverlayUrl}&test=pack`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Probar Sobre
-                          </a>
-                        </Button>
+                        <>
+                          <Button asChild size="sm" variant="secondary">
+                            <a
+                              href={`${obsPacksOverlayUrl}&test=pack`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Probar Sobre
+                            </a>
+                          </Button>
+                          <Button asChild size="sm" variant="secondary">
+                            <a
+                              href={`${obsPacksOverlayUrl}&test=godpack`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Probar God Pack
+                            </a>
+                          </Button>
+                        </>
                       ) : null}
                     </div>
                   </div>
