@@ -1066,7 +1066,7 @@ export function PackShopClient({
             >
               <Image
                 src="/packs/basic-pack.svg"
-                alt="Pack Recluta de Plata"
+                alt="Pack Táctico Básico"
                 fill
                 unoptimized
                 sizes="80px"
@@ -1093,7 +1093,7 @@ export function PackShopClient({
                 </span>
               </div>
               <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-wide text-white">
-                Pack Recluta de Plata (5 cartas)
+                Pack Táctico Básico (5 cartas)
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-300">
                 Ábrelo aquí o en el directo de{" "}

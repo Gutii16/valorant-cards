@@ -902,7 +902,7 @@ export function AdminConsoleClient({
                       <option value="STANDARD_3">A elegir entre los 3 primeros (Básico · Premium · Especial)</option>
                       <option value="ELITE_3">A elegir entre los 3 Élite (GutaCrew · Legendario · Supremo)</option>
                       <option value="ANY">A elegir por el usuario (cualquiera)</option>
-                      <option value="BASIC_PACK">Pack Recluta de Plata (5 cartas)</option>
+                      <option value="BASIC_PACK">Pack Táctico Básico (5 cartas)</option>
                       <option value="PREMIUM_PACK">Pack División Oro (5 cartas)</option>
                       <option value="SPECIAL_PACK">Pack Élite Diamante (5 cartas · 1 Rara+)</option>
                       <option value="EVENT_PACK">Pack Ascenso GutaCrew (5 cartas · 1 Rara+)</option>

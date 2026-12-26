@@ -21,7 +21,7 @@ const TEST_LEGENDARY_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
   collectorUsername: "gutaardo16_",
-  packName: "Pack Recluta de Plata",
+  packName: "Pack Táctico Básico",
   source: "FREE_COOLDOWN",
   wasNewDiscovery: true,
   card: {

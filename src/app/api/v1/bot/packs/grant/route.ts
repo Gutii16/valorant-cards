@@ -19,12 +19,12 @@ const ALL_PACK_CODES = [
 ] as const;
 
 const PACK_ALIAS_MAP: Record<string, { codes: string[]; label: string }> = {
-  basico: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
-  básico: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
-  basic: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
-  normal: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
-  plata: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
-  recluta: { codes: ["BASIC_PACK"], label: "Pack Recluta de Plata" },
+  basico: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  básico: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  basic: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  normal: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  plata: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
+  recluta: { codes: ["BASIC_PACK"], label: "Pack Táctico Básico" },
   premium: { codes: ["PREMIUM_PACK"], label: "Pack División Oro" },
   oro: { codes: ["PREMIUM_PACK"], label: "Pack División Oro" },
   division: { codes: ["PREMIUM_PACK"], label: "Pack División Oro" },

@@ -2,7 +2,7 @@
 -- and switch pack covers to original copyright-free rank-palette SVG artworks.
 
 UPDATE public.packs
-SET name = 'Pack Recluta de Plata',
+SET name = 'Pack Táctico Básico',
     image_url = '/packs/basic-pack.svg',
     updated_at = NOW()
 WHERE code = 'BASIC_PACK';
