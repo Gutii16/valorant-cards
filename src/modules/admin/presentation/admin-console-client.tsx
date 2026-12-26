@@ -2103,16 +2103,21 @@ export function AdminConsoleClient({
               <TacticalPanel className="border-purple-500/35">
                 <TacticalPanelHeader>
                   <h2 className="font-display text-lg font-bold uppercase text-white">
-                    Overlay para OBS (Alertas de Cartas Épicas y Legendarias)
+                    Overlay para OBS (Solo Legendarias y Recompensas)
                   </h2>
                 </TacticalPanelHeader>
                 <TacticalPanelContent className="flex flex-col gap-3">
                   <p className="text-xs leading-relaxed text-slate-300">
                     Añade una fuente <strong>Navegador (Browser Source)</strong> en OBS Studio
-                    (1920×1080, fondo transparente automático) con tu URL privada. Cada vez que
-                    alguien saque una carta <strong>Épica</strong> o <strong>Legendaria</strong>{" "}
-                    (con <code className="text-crimson-300">!pack</code> o en la web), saltará la
-                    alerta animada en tu directo.
+                    (820×600, fondo transparente automático) con tu URL privada. Solo saltará la
+                    alerta con sonido cuando alguien saque una carta <strong>Legendaria</strong>{" "}
+                    (en la web o con <code className="text-crimson-300">!pack</code>) o una
+                    recompensa de Subs/Bits.{" "}
+                    <strong className="text-amber-300">Para escucharlo TÚ:</strong> marca{" "}
+                    <em>«Controlar audio mediante OBS»</em> y en{" "}
+                    <em>Propiedades de audio avanzadas</em> elige{" "}
+                    <strong>«Monitorización y salida»</strong>. Puedes ajustar el volumen añadiendo{" "}
+                    <code className="text-slate-200">&amp;vol=0.9</code>.
                   </p>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <input

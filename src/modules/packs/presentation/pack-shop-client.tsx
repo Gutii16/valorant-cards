@@ -455,6 +455,7 @@ export function PackShopClient({
           freePack: FreePackCooldownDto;
           vouchers: PackVoucherDto[];
           pity: PityStatusDto;
+          watchTime?: WatchTimeGateDto;
         };
       };
       if (json.data) {
@@ -1123,20 +1124,23 @@ export function PackShopClient({
             <Button
               type="button"
               size="lg"
-              variant={canClaimFreeNow ? "primary" : "secondary"}
-              disabled={!canClaimFreeNow || isAnyBusy}
+              variant={canClaimFreeNow && watchTime.isUnlocked ? "primary" : "secondary"}
+              disabled={!canClaimFreeNow || !watchTime.isUnlocked || isAnyBusy}
               onClick={handleClaimFreePack}
               className={cn(
                 canClaimFreeNow &&
+                  watchTime.isUnlocked &&
                   "bg-emerald-600 text-white shadow-[0_0_24px_rgba(16,185,129,0.35)] hover:bg-emerald-500",
               )}
             >
               <PackageOpen className="h-4 w-4" />
               {claimingFree
                 ? "Abriendo..."
-                : canClaimFreeNow
-                  ? "Reclamar Pack Gratis"
-                  : "En espera"}
+                : !watchTime.isUnlocked
+                  ? `Requiere ${watchTime.requiredMinutes}m (${watchTime.watchedMinutes}/${watchTime.requiredMinutes})`
+                  : canClaimFreeNow
+                    ? "Reclamar Pack Gratis"
+                    : "En espera"}
             </Button>
           </div>
         </TacticalPanelContent>
@@ -1289,27 +1293,30 @@ export function PackShopClient({
                             type="button"
                             size="sm"
                             variant="secondary"
-                            disabled={isAnyBusy}
+                            disabled={!watchTime.isUnlocked || isAnyBusy}
                             onClick={() => handleRedeemVoucherStack(stack, packCode)}
                           >
                             <Layers className="h-3.5 w-3.5" />
-                            Abrir todos ({Math.min(stack.length, 20)} ·{" "}
-                            {Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 5)} cartas)
+                            {!watchTime.isUnlocked
+                              ? `Requiere ${watchTime.requiredMinutes}m en directo`
+                              : `Abrir todos (${Math.min(stack.length, 20)} · ${Math.min(stack.length, 20) * (packMeta?.cardsCount ?? 5)} cartas)`}
                           </Button>
                         ) : null}
                         <Button
                           type="button"
                           size="sm"
                           variant="primary"
-                          disabled={isAnyBusy}
+                          disabled={!watchTime.isUnlocked || isAnyBusy}
                           onClick={() => handleRedeemVoucher(nextVoucher)}
                         >
                           <Sparkles className="h-4 w-4" />
                           {isRedeeming
                             ? "Abriendo..."
-                            : stack.length > 1
-                              ? `Abrir 1`
-                              : "Abrir ahora"}
+                            : !watchTime.isUnlocked
+                              ? `Requiere ${watchTime.requiredMinutes}m`
+                              : stack.length > 1
+                                ? `Abrir 1`
+                                : "Abrir ahora"}
                         </Button>
                       </div>
                     </div>
@@ -1435,13 +1442,15 @@ export function PackShopClient({
                       <Button
                         type="button"
                         variant="primary"
-                        disabled={isAnyBusy}
+                        disabled={!watchTime.isUnlocked || isAnyBusy}
                         onClick={() => handleRedeemVoucher(voucher)}
                       >
                         <Sparkles className="h-4 w-4" />
                         {isRedeeming
                           ? "Canjeando..."
-                          : `Abrir ${packByCode.get(chosenCode)?.name ?? chosenCode} Gratis`}
+                          : !watchTime.isUnlocked
+                            ? `Requiere ${watchTime.requiredMinutes}m (${watchTime.watchedMinutes}/${watchTime.requiredMinutes})`
+                            : `Abrir ${packByCode.get(chosenCode)?.name ?? chosenCode} Gratis`}
                       </Button>
                     </div>
                   </TacticalPanelContent>
@@ -1471,7 +1480,7 @@ export function PackShopClient({
           {packs.map((pack) => {
             const canAfford = wallet.balance >= pack.costGutocoins;
             const isOpening = openingPackId === pack.id;
-            const disabled = !pack.isAvailableNow || !canAfford || isAnyBusy;
+            const disabled = !pack.isAvailableNow || !canAfford || !watchTime.isUnlocked || isAnyBusy;
 
             return (
               <TacticalPanel
@@ -1580,9 +1589,11 @@ export function PackShopClient({
                           ? "Abriendo..."
                           : !pack.isAvailableNow
                             ? "No disponible"
-                            : !canAfford
-                              ? "Saldo insuficiente"
-                              : "Abrir 1 Pack"}
+                            : !watchTime.isUnlocked
+                              ? `Requiere ${watchTime.requiredMinutes}m`
+                              : !canAfford
+                                ? "Saldo insuficiente"
+                                : "Abrir 1 Pack"}
                       </Button>
                     </div>
 

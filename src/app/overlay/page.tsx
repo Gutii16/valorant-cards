@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function OverlayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; mute?: string; test?: string }>;
+  searchParams: Promise<{ token?: string; mute?: string; test?: string; vol?: string }>;
 }) {
   const sp = await searchParams;
   const provided = sp.token?.trim() ?? "";
@@ -29,19 +29,19 @@ export default async function OverlayPage({
   const testMode =
     sp.test === "legendary"
       ? "legendary"
-      : sp.test === "epic"
-        ? "epic"
-        : sp.test === "reward"
-          ? "reward"
-          : sp.test === "pack"
-            ? "pack"
-            : null;
+      : sp.test === "reward"
+        ? "reward"
+        : null;
+
+  const parsedVol = sp.vol ? Number.parseFloat(sp.vol) : Number.NaN;
+  const volume = Number.isFinite(parsedVol) ? Math.max(0.1, Math.min(1, parsedVol)) : 0.72;
 
   return (
     <ObsOverlayClient
       token={provided}
       muted={sp.mute === "1" || sp.mute === "true"}
       testMode={testMode}
+      volume={volume}
     />
   );
 }

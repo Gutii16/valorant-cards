@@ -185,6 +185,7 @@ export async function executeBotPackOpening(params: {
       packIdOrCode: useSharedFreeCooldown ? "BASIC_PACK" : packCode,
       idempotencyKey: `bot:${idempotencyKey}`,
       mode: useSharedFreeCooldown ? "FREE_COOLDOWN" : "PURCHASE",
+      skipWatchTimeGate: true,
     });
 
     const chatMessage = formatBotPackChatMessage({ displayName, opening });

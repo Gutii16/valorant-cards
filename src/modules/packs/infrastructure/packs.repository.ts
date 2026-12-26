@@ -291,6 +291,42 @@ export interface WatchTimeGateDto {
 
 export const DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS = 30;
 
+type PacksDbTx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
+
+async function assertUserWatchTimeUnlockedTx(tx: PacksDbTx, userId: string): Promise<void> {
+  const [watchSettingRows, userWatchRows, adminRoleRows] = await Promise.all([
+    tx
+      .select({ value: schema.systemSettings.value })
+      .from(schema.systemSettings)
+      .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
+      .limit(1),
+    tx
+      .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1),
+    tx
+      .select({ role: schema.userRoles.role })
+      .from(schema.userRoles)
+      .where(and(eq(schema.userRoles.userId, userId), eq(schema.userRoles.role, "ADMIN")))
+      .limit(1),
+  ]);
+
+  const rawMin = watchSettingRows[0]?.value;
+  const requiredMinutes =
+    typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
+      ? rawMin
+      : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
+  const watchedMinutes = userWatchRows[0]?.watchTimeMinutes ?? 0;
+  const isAdminUser = Boolean(adminRoleRows[0]);
+
+  if (!isAdminUser && requiredMinutes > 0 && watchedMinutes < requiredMinutes) {
+    throw new ForbiddenError(
+      `Necesitas ver al menos ${requiredMinutes} minutos el directo de @gutaardo16_ en Twitch para poder abrir packs en la web (llevas ${watchedMinutes}/${requiredMinutes} min).`,
+    );
+  }
+}
+
 export function formatRemainingCooldownEs(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
   const mins = Math.floor(safe / 60);
@@ -717,6 +753,7 @@ export class DrizzlePacksRepository {
     idempotencyKey: string;
     mode?: PackOpeningMode;
     voucherId?: string;
+    skipWatchTimeGate?: boolean;
   }): Promise<PackOpeningResultDto> {
     const db = getDb();
     const mode: PackOpeningMode = params.mode ?? "PURCHASE";
@@ -840,41 +877,10 @@ export class DrizzlePacksRepository {
         };
       }
 
-      // 3. Load and validate pack
-      if (mode !== "VOUCHER") {
-        const [watchSettingRows, userWatchRows, adminRoleRows] = await Promise.all([
-          tx
-            .select({ value: schema.systemSettings.value })
-            .from(schema.systemSettings)
-            .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
-            .limit(1),
-          tx
-            .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
-            .from(schema.users)
-            .where(eq(schema.users.id, params.userId))
-            .limit(1),
-          tx
-            .select({ role: schema.userRoles.role })
-            .from(schema.userRoles)
-            .where(
-              and(eq(schema.userRoles.userId, params.userId), eq(schema.userRoles.role, "ADMIN")),
-            )
-            .limit(1),
-        ]);
-
-        const rawMin = watchSettingRows[0]?.value;
-        const requiredMinutes =
-          typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
-            ? rawMin
-            : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
-        const watchedMinutes = userWatchRows[0]?.watchTimeMinutes ?? 0;
-        const isAdminUser = Boolean(adminRoleRows[0]);
-
-        if (!isAdminUser && requiredMinutes > 0 && watchedMinutes < requiredMinutes) {
-          throw new ForbiddenError(
-            `Necesitas ver al menos ${requiredMinutes} minutos el directo de @gutaardo16_ en Twitch para poder abrir packs (llevas ${watchedMinutes}/${requiredMinutes} min).`,
-          );
-        }
+      // 3. Enforce minimum 30-min Twitch watch-time on ALL web pack openings
+      // (PURCHASE, FREE_COOLDOWN, and VOUCHER). ADMIN & direct !pack bot calls are exempt.
+      if (!params.skipWatchTimeGate) {
+        await assertUserWatchTimeUnlockedTx(tx, params.userId);
       }
 
       const packRows = await tx
@@ -2047,6 +2053,9 @@ export class DrizzlePacksRepository {
         .where(eq(schema.walletAccounts.userId, params.userId))
         .for("update");
       const walletBalance = walletRows[0]?.balance ?? 0;
+
+      // Enforce minimum 30-min Twitch watch-time on bulk web voucher openings as well
+      await assertUserWatchTimeUnlockedTx(tx, params.userId);
 
       const packRows = await tx
         .select()

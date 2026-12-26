@@ -10,22 +10,14 @@ import { syncDiscordSiteStatusNotification } from "@/modules/twitch/infrastructu
 
 export interface BotWebPullAlert {
   id: string;
-  rarityCode: string;
+  rarityCode: "LEGENDARY";
   chatMessage: string;
 }
 
-const RARITY_DOT: Record<string, string> = {
-  LEGENDARY: "🟡",
-  EPIC: "🟣",
-  RARE: "🔵",
-  UNCOMMON: "🟢",
-  COMMON: "⚪",
-};
-
 /**
- * Polling endpoint for twitch-bot so ALL packs opened directly on the web app
- * (not via !pack) are announced live in Twitch chat while the stream is LIVE.
- * Grouped 1 message per pack opening to keep chat clean and readable.
+ * Polling endpoint for twitch-bot so ONLY LEGENDARY cards opened on the web app
+ * (not the full pack and not lower rarities) are announced live in Twitch chat
+ * while the stream is LIVE.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -45,7 +37,7 @@ export async function GET(request: NextRequest) {
 
     void syncDiscordSiteStatusNotification(siteStatus);
 
-    // Only announce web openings in Twitch chat while the channel is LIVE
+    // Only announce web Legendaries in Twitch chat while the channel is LIVE
     const isLive = await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL);
     if (!isLive) {
       return apiOk(
@@ -62,14 +54,12 @@ export async function GET(request: NextRequest) {
 
     const rows = await db
       .select({
-        openingId: schema.packOpenings.id,
-        slotIndex: schema.packOpeningItems.slotIndex,
+        itemId: schema.packOpeningItems.id,
         wasNewDiscovery: schema.packOpeningItems.wasNewDiscovery,
         collectorDisplayName: schema.users.displayName,
         packName: schema.packs.name,
         cardName: schema.cards.name,
-        rarityCode: schema.rarities.code,
-        rarityName: schema.rarities.name,
+        categoryName: schema.cardCategories.name,
       })
       .from(schema.packOpeningItems)
       .innerJoin(
@@ -79,81 +69,28 @@ export async function GET(request: NextRequest) {
       .innerJoin(schema.users, eq(schema.packOpenings.userId, schema.users.id))
       .innerJoin(schema.packs, eq(schema.packOpenings.packId, schema.packs.id))
       .innerJoin(schema.cards, eq(schema.packOpeningItems.cardId, schema.cards.id))
+      .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
       .innerJoin(schema.rarities, eq(schema.packOpeningItems.rarityId, schema.rarities.id))
       .where(
         and(
           gt(schema.packOpenings.openedAt, lookbackSince),
           notLike(schema.packOpenings.idempotencyKey, "bot:%"),
+          eq(schema.rarities.code, "LEGENDARY"),
         ),
       )
       .orderBy(asc(schema.packOpenings.openedAt), asc(schema.packOpeningItems.slotIndex))
-      .limit(80);
-
-    const grouped = new Map<
-      string,
-      {
-        openingId: string;
-        collectorDisplayName: string;
-        packName: string;
-        items: Array<{
-          cardName: string;
-          rarityCode: string;
-          rarityName: string;
-          wasNewDiscovery: boolean;
-        }>;
-      }
-    >();
-
-    for (const r of rows) {
-      const existing = grouped.get(r.openingId);
-      const item = {
-        cardName: r.cardName,
-        rarityCode: r.rarityCode,
-        rarityName: r.rarityName,
-        wasNewDiscovery: r.wasNewDiscovery,
-      };
-      if (existing) {
-        existing.items.push(item);
-      } else {
-        grouped.set(r.openingId, {
-          openingId: r.openingId,
-          collectorDisplayName: r.collectorDisplayName,
-          packName: r.packName,
-          items: [item],
-        });
-      }
-    }
+      .limit(20);
 
     const cleanHost = publicEnv.NEXT_PUBLIC_APP_URL
       .replace(/^https?:\/\//, "")
       .replace(/\/$/, "");
 
-    const alerts: BotWebPullAlert[] = Array.from(grouped.values()).map((pack) => {
-      const hasLegendary = pack.items.some((i) => i.rarityCode === "LEGENDARY");
-      const hasEpic = pack.items.some((i) => i.rarityCode === "EPIC");
-      const newCount = pack.items.filter((i) => i.wasNewDiscovery).length;
-      const newTag =
-        newCount === 0
-          ? "Repetidas"
-          : newCount === 1
-            ? "✨ 1 nueva"
-            : `✨ ${newCount} nuevas`;
-
-      const cardsSummary = pack.items
-        .slice(0, 5)
-        .map((i) => {
-          const dot = RARITY_DOT[i.rarityCode] ?? "⚪";
-          const isHighlight = i.rarityCode === "LEGENDARY" || i.rarityCode === "EPIC";
-          return isHighlight ? `${dot} ${i.cardName} (${i.rarityName})` : `${dot} ${i.cardName}`;
-        })
-        .join(" · ");
-
-      const prefix = hasLegendary ? "👑" : hasEpic ? "✨" : "🌐";
-      const rawMsg = `${prefix} @${pack.collectorDisplayName} abrió ${pack.packName} en la web: ${cardsSummary} | ${newTag} → ${cleanHost}`;
-
+    const alerts: BotWebPullAlert[] = rows.map((r) => {
+      const newBadge = r.wasNewDiscovery ? " · ¡NUEVA!" : "";
+      const rawMsg = `👑 ¡CARTA LEGENDARIA! @${r.collectorDisplayName} ha sacado 🟡 ${r.cardName} (${r.categoryName}) en ${r.packName} desde la web${newBadge} → ${cleanHost}`;
       return {
-        id: pack.openingId,
-        rarityCode: hasLegendary ? "LEGENDARY" : hasEpic ? "EPIC" : "COMMON",
+        id: r.itemId,
+        rarityCode: "LEGENDARY",
         chatMessage: rawMsg.length > 460 ? `${rawMsg.slice(0, 457)}...` : rawMsg,
       };
     });
