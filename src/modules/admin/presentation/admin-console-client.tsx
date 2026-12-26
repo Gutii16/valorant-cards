@@ -909,7 +909,7 @@ export function AdminConsoleClient({
                       <option value="BASIC_PACK">Pack Táctico Básico (5 cartas)</option>
                       <option value="PREMIUM_PACK">Pack División Oro (5 cartas)</option>
                       <option value="SPECIAL_PACK">Pack Élite Diamante (5 cartas · 1 Rara+)</option>
-                      <option value="EVENT_PACK">Pack Ascenso GutaCrew (5 cartas · 1 Rara+)</option>
+                      <option value="EVENT_PACK">Pack Ascenso GutaCrew (6 cartas · 1 Rara+)</option>
                       <option value="LEGENDARY_PACK">Pack Sangre Inmortal (4 cartas · 1 Épica+)</option>
                       <option value="RADIANT_PACK">Pack Top 1 Radiante (3 cartas · 18% Leg.)</option>
                     </select>

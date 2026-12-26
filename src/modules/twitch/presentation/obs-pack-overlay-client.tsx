@@ -246,8 +246,10 @@ function getOverlayLayoutClasses(cardCount: number): { containerMaxW: string; gr
       return { containerMaxW: "max-w-[700px]", gridCols: "grid-cols-3" };
     case 4:
       return { containerMaxW: "max-w-[880px]", gridCols: "grid-cols-4" };
-    default:
+    case 5:
       return { containerMaxW: "max-w-[1040px]", gridCols: "grid-cols-5" };
+    default:
+      return { containerMaxW: "max-w-[1200px]", gridCols: "grid-cols-6" };
   }
 }
 
@@ -255,7 +257,7 @@ function selectVisibleCards(cards: ObsOverlayPackCard[]): {
   visible: ObsOverlayPackCard[];
   hiddenCount: number;
 } {
-  if (cards.length <= 5) {
+  if (cards.length <= 6) {
     return { visible: cards, hiddenCount: 0 };
   }
   const sorted = [...cards].sort((a, b) => {
@@ -265,8 +267,8 @@ function selectVisibleCards(cards: ObsOverlayPackCard[]): {
     return a.slotIndex - b.slotIndex;
   });
   return {
-    visible: sorted.slice(0, 5),
-    hiddenCount: cards.length - 5,
+    visible: sorted.slice(0, 6),
+    hiddenCount: cards.length - 6,
   };
 }
 

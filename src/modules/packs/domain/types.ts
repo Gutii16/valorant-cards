@@ -34,7 +34,7 @@ const DEFAULT_PACK_SELL_META: Record<string, PackSellPricingMeta> = {
   BASIC_PACK: { costGutocoins: 160, cardsCount: 5, guaranteedSlots: 0 },
   PREMIUM_PACK: { costGutocoins: 260, cardsCount: 5, guaranteedSlots: 0 },
   SPECIAL_PACK: { costGutocoins: 420, cardsCount: 5, guaranteedSlots: 1 },
-  EVENT_PACK: { costGutocoins: 580, cardsCount: 5, guaranteedSlots: 1 },
+  EVENT_PACK: { costGutocoins: 580, cardsCount: 6, guaranteedSlots: 1 },
   LEGENDARY_PACK: { costGutocoins: 900, cardsCount: 4, guaranteedSlots: 1 },
   RADIANT_PACK: { costGutocoins: 1600, cardsCount: 3, guaranteedSlots: 0 },
 };
