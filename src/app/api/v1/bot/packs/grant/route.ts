@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/lib/db/client";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
+import { authRepository } from "@/modules/auth/infrastructure/auth.repository";
 import { assertValidBotBearerToken } from "@/modules/twitch/application/bot-pack.service";
 
 const botGrantLimiter = new SlidingWindowRateLimiter(30, 60_000);
@@ -51,9 +52,12 @@ const PACK_ALIAS_MAP: Record<string, { codes: string[]; label: string }> = {
 
 const botGrantSchema = z.object({
   targetUsername: z.string().trim().min(2).max(60),
+  targetTwitchId: z.string().trim().min(1).max(64).optional(),
+  targetDisplayName: z.string().trim().min(1).max(80).optional(),
   quantity: z.coerce.number().int().min(1).max(20).default(1),
   packAlias: z.string().trim().max(40).optional(),
   giftedBy: z.string().trim().min(1).max(60).default("gutaardo16_"),
+  reasonLabel: z.string().trim().min(1).max(120).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -81,7 +85,25 @@ export async function POST(request: NextRequest) {
       .where(sql`LOWER(${schema.users.username}) = ${cleanTarget}`)
       .limit(1);
 
-    const target = userRows[0];
+    let target = userRows[0];
+    if (!target && body.targetTwitchId) {
+      const welcomeBonus = await authRepository.getWelcomeBonusGutocoins();
+      const created = await authRepository.upsertUserByTwitchId(
+        {
+          twitchId: body.targetTwitchId,
+          username: cleanTarget,
+          displayName: body.targetDisplayName ?? cleanTarget,
+          avatarUrl: null,
+        },
+        { grantAdminRole: false, welcomeBonusGutocoins: welcomeBonus },
+      );
+      target = {
+        id: created.userId,
+        username: cleanTarget,
+        displayName: body.targetDisplayName ?? cleanTarget,
+      };
+    }
+
     if (!target) {
       return apiOk(
         {
@@ -93,11 +115,12 @@ export async function POST(request: NextRequest) {
     }
 
     const batchId = randomUUID();
+    const labelPrefix = body.reasonLabel ?? `Regalo en directo de @${body.giftedBy}`;
     await db.insert(schema.userPackVouchers).values(
       Array.from({ length: body.quantity }, (_, idx) => ({
         userId: target.id,
         voucherType: "ADMIN_GIFT",
-        label: `Regalo en directo de @${body.giftedBy} · ${resolved.label}`,
+        label: `${labelPrefix} · ${resolved.label}`,
         allowedPackCodes: resolved.codes,
         source: "ADMIN",
         idempotencyKey: `bot-gift:${batchId}:${idx + 1}`,

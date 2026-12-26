@@ -16,7 +16,7 @@ export type TwitchCommunityBadge = "FOLLOWER" | "SUBSCRIBER" | "VIP" | "MOD" | "
 export type BotActionEvent =
   | {
       kind: "command";
-      command: "pack" | "album" | "top" | "ayuda" | "regalar";
+      command: "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar";
       args: string[];
       channel: string;
       messageId: string;
@@ -119,7 +119,10 @@ function extractLoginFromPrefix(prefix: string | null): string {
   return (bang === -1 ? prefix : prefix.slice(0, bang)).toLowerCase();
 }
 
-const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda" | "regalar"> = {
+const COMMAND_ALIASES: Record<
+  string,
+  "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar"
+> = {
   "!pack": "pack",
   "!sobre": "pack",
   "!album": "album",
@@ -135,6 +138,11 @@ const COMMAND_ALIASES: Record<string, "pack" | "album" | "top" | "ayuda" | "rega
   "!regalar": "regalar",
   "!gift": "regalar",
   "!darsobre": "regalar",
+  "!sorteo": "sorteo",
+  "!giveaway": "sorteo",
+  "!entrar": "entrar",
+  "!participar": "entrar",
+  "!yo": "entrar",
 };
 
 function parseCommunityBadgeFromTags(badgesTag: string | undefined): {

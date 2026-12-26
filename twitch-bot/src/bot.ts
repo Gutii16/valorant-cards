@@ -1,5 +1,11 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import {
+  parseSorteoArgs,
+  pickRandomParticipant,
+  rollRandomGiveawayPack,
+  type GiveawayParticipant,
+} from "./giveaway.ts";
 import { extractBotEvents, parseIrcLine, type BotActionEvent } from "./irc-parser.ts";
 
 const TWITCH_IRC_WS_URL = "wss://irc-ws.chat.twitch.tv:443";
@@ -143,6 +149,73 @@ let connectedSince: string | null = null;
 let reconnectAttempt = 0;
 const presentViewers = new Set<string>();
 
+interface ActiveGiveawayState {
+  channel: string;
+  startedBy: string;
+  packAlias: string | "aleatorio";
+  packLabel: string;
+  quantity: number;
+  participants: Map<string, GiveawayParticipant>;
+  endsAt: number;
+  reminderTimer: ReturnType<typeof setTimeout> | null;
+  endTimer: ReturnType<typeof setTimeout> | null;
+}
+
+let activeGiveaway: ActiveGiveawayState | null = null;
+
+function clearActiveGiveawayTimers(g: ActiveGiveawayState) {
+  if (g.reminderTimer) clearTimeout(g.reminderTimer);
+  if (g.endTimer) clearTimeout(g.endTimer);
+}
+
+async function resolveGiveawayWinner(g: ActiveGiveawayState) {
+  clearActiveGiveawayTimers(g);
+  activeGiveaway = null;
+
+  const entries = Array.from(g.participants.values());
+  const winner = pickRandomParticipant(entries);
+  if (!winner) {
+    sendChat(g.channel, `🎲 Sorteo finalizado sin participantes. ¡La próxima vez escribe !entrar!`);
+    return;
+  }
+
+  const chosenPack =
+    g.packAlias === "aleatorio"
+      ? rollRandomGiveawayPack()
+      : { alias: g.packAlias, label: g.packLabel };
+
+  const res = await callPlatformApi<{ granted?: boolean; chatMessage?: string }>(
+    "/api/v1/bot/packs/grant",
+    {
+      method: "POST",
+      body: {
+        targetUsername: winner.username,
+        targetTwitchId: winner.twitchId,
+        targetDisplayName: winner.displayName,
+        quantity: g.quantity,
+        packAlias: chosenPack.alias,
+        giftedBy: g.startedBy,
+        reasonLabel: "Premio de Sorteo en directo",
+      },
+    },
+  );
+
+  const cleanHost = config.apiBaseUrl.replace(/^https?:\/\//, "");
+  if (res.data?.granted !== false && !res.error) {
+    const qtyText = g.quantity === 1 ? "1x" : `${g.quantity}x`;
+    const rouletteTag = g.packAlias === "aleatorio" ? " 🎰 (Ruleta aleatoria)" : "";
+    sendChat(
+      g.channel,
+      `🎉 ¡GANADOR DEL SORTEO! Enhorabuena @${winner.displayName} (entre ${entries.length} participantes) → te llevas ${qtyText} ${chosenPack.label}${rouletteTag} · Canjéalo ya en ${cleanHost}/packs`,
+    );
+  } else {
+    sendChat(
+      g.channel,
+      `🎉 ¡Ganador del sorteo: @${winner.displayName}! (${chosenPack.label}) — ${res.error?.message ?? "Revisa /admin si no se acreditó automáticamente."}`,
+    );
+  }
+}
+
 function trackViewer(username: string | undefined | null) {
   if (!username) return;
   const clean = username.trim().toLowerCase().replace(/^@/, "");
@@ -273,7 +346,164 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   if (event.command === "ayuda") {
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !pack (5 cartas gratis c/10m) · !album (progreso y saldo) · !top (ranking) · !ayuda | Directo = +25 GC/30m · Sub = 1 pack (Básico/Premium/Especial) · 5 Subs o 500 Bits = 2 packs (GutaCrew/Legendario/Supremo) · Vende duplicadas por GC → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !pack (5 cartas gratis c/10m) · !album (progreso y saldo) · !top (ranking) · !entrar (sorteos activos) · !ayuda | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs o 500 Bits = 2 packs élite → ${cleanHost}`,
+    );
+    return;
+  }
+
+  if (event.command === "entrar") {
+    if (!activeGiveaway) return;
+    if (IGNORED_CHAT_BOTS.has(event.username)) return;
+    if (!activeGiveaway.participants.has(event.twitchId)) {
+      activeGiveaway.participants.set(event.twitchId, {
+        twitchId: event.twitchId,
+        username: event.username,
+        displayName: event.displayName,
+      });
+      console.log(
+        `[bot] 🎟️ @${event.displayName} entró al sorteo (${activeGiveaway.participants.size} participantes)`,
+      );
+    }
+    return;
+  }
+
+  if (event.command === "sorteo") {
+    if (!event.isModOrBroadcaster) {
+      sendChat(
+        event.channel,
+        `@${event.displayName} Solo @${config.channel} y moderadores pueden gestionar !sorteo.`,
+      );
+      return;
+    }
+
+    const parsed = parseSorteoArgs(event.args);
+
+    if (parsed.action === "status") {
+      if (!activeGiveaway) {
+        sendChat(
+          event.channel,
+          `@${event.displayName} No hay ningún sorteo activo. Usa !sorteo [segundos|pack] para iniciar uno.`,
+        );
+        return;
+      }
+      const remSec = Math.max(0, Math.ceil((activeGiveaway.endsAt - Date.now()) / 1000));
+      sendChat(
+        event.channel,
+        `🎲 Sorteo activo (${activeGiveaway.quantity}x ${activeGiveaway.packLabel}): ${activeGiveaway.participants.size} participantes · quedan ${remSec}s · Escribe !entrar para participar.`,
+      );
+      return;
+    }
+
+    if (parsed.action === "cancel") {
+      if (!activeGiveaway) {
+        sendChat(event.channel, `@${event.displayName} No hay ningún sorteo activo para cancelar.`);
+        return;
+      }
+      clearActiveGiveawayTimers(activeGiveaway);
+      activeGiveaway = null;
+      sendChat(event.channel, `❌ Sorteo cancelado por @${event.displayName}.`);
+      return;
+    }
+
+    if (parsed.action === "close") {
+      if (!activeGiveaway) {
+        sendChat(event.channel, `@${event.displayName} No hay ningún sorteo activo para cerrar.`);
+        return;
+      }
+      await resolveGiveawayWinner(activeGiveaway);
+      return;
+    }
+
+    if (parsed.action === "instant") {
+      const candidates = Array.from(presentViewers).filter(
+        (u) => u !== config.channel && u !== config.botUsername && !IGNORED_CHAT_BOTS.has(u),
+      );
+      const winnerUsername = pickRandomParticipant(candidates);
+      if (!winnerUsername) {
+        sendChat(
+          event.channel,
+          `@${event.displayName} No hay espectadores activos registrados aún en el chat para el sorteo instantáneo.`,
+        );
+        return;
+      }
+      const chosenPack =
+        parsed.packAlias === "aleatorio"
+          ? rollRandomGiveawayPack()
+          : { alias: parsed.packAlias, label: parsed.packLabel };
+      const res = await callPlatformApi<{ granted?: boolean; chatMessage?: string }>(
+        "/api/v1/bot/packs/grant",
+        {
+          method: "POST",
+          body: {
+            targetUsername: winnerUsername,
+            quantity: parsed.quantity,
+            packAlias: chosenPack.alias,
+            giftedBy: event.displayName,
+            reasonLabel: "Drop Sorpresa en directo",
+          },
+        },
+      );
+      if (res.data?.granted !== false && !res.error) {
+        const qtyText = parsed.quantity === 1 ? "1x" : `${parsed.quantity}x`;
+        sendChat(
+          event.channel,
+          `⚡ ¡DROP SORPRESA! @${winnerUsername} ha sido elegido al azar en el chat y gana ${qtyText} ${chosenPack.label} → ${cleanHost}/packs`,
+        );
+      } else {
+        sendChat(
+          event.channel,
+          `@${event.displayName} ${res.data?.chatMessage ?? res.error?.message ?? "No se pudo entregar el drop."}`,
+        );
+      }
+      return;
+    }
+
+    // Start a new timed giveaway
+    if (activeGiveaway) {
+      sendChat(
+        event.channel,
+        `@${event.displayName} Ya hay un sorteo en curso (${activeGiveaway.participants.size} participantes). Usa !sorteo cerrar o !sorteo cancelar.`,
+      );
+      return;
+    }
+
+    const durationMs = parsed.durationSeconds * 1000;
+    const giveaway: ActiveGiveawayState = {
+      channel: event.channel,
+      startedBy: event.displayName,
+      packAlias: parsed.packAlias,
+      packLabel: parsed.packLabel,
+      quantity: parsed.quantity,
+      participants: new Map(),
+      endsAt: Date.now() + durationMs,
+      reminderTimer: null,
+      endTimer: null,
+    };
+
+    if (parsed.durationSeconds >= 30) {
+      giveaway.reminderTimer = setTimeout(() => {
+        if (activeGiveaway === giveaway) {
+          sendChat(
+            giveaway.channel,
+            `⏳ ¡Últimos 15 segundos para el sorteo (${giveaway.participants.size} apuntados)! Escribe !entrar ahora.`,
+          );
+        }
+      }, durationMs - 15_000);
+    }
+
+    giveaway.endTimer = setTimeout(() => {
+      if (activeGiveaway === giveaway) {
+        void resolveGiveawayWinner(giveaway).catch((err) => {
+          console.error("[bot] Error resolviendo sorteo:", err);
+        });
+      }
+    }, durationMs);
+
+    activeGiveaway = giveaway;
+    const qtyText = parsed.quantity === 1 ? "1x" : `${parsed.quantity}x`;
+    sendChat(
+      event.channel,
+      `🎲 ¡SORTEO ABIERTO (${parsed.durationSeconds}s)! Premio: ${qtyText} ${parsed.packLabel} · Escribe !entrar en el chat para participar (gratis) 🎁`,
     );
     return;
   }
@@ -598,6 +828,10 @@ connectToTwitchIrc();
 function shutdown(signal: string) {
   console.log(`[bot] Señal ${signal} recibida, cerrando conexión...`);
   try {
+    if (activeGiveaway) {
+      clearActiveGiveawayTimers(activeGiveaway);
+      activeGiveaway = null;
+    }
     clearInterval(watchTimeTimer);
     clearInterval(watchTimeHeartbeatTimer);
     clearInterval(webPullAlertsTimer);

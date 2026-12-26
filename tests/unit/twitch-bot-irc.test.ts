@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import {
+  GIVEAWAY_RANDOM_PACK_POOL,
+  parseSorteoArgs,
+  pickRandomParticipant,
+  rollRandomGiveawayPack,
+} from "../../twitch-bot/src/giveaway";
 import { extractBotEvents, parseIrcLine } from "../../twitch-bot/src/irc-parser";
 
 describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
@@ -127,5 +133,61 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
       twitchId: "999",
       giftCount: 10,
     });
+  });
+
+  it("parses !sorteo and !entrar commands and giveaway roulette weights", () => {
+    const startLine = parseIrcLine(
+      "@badges=broadcaster/1;display-name=gutaardo16_;id=msg-sorteo-1;user-id=1001 :gutaardo16_!gutaardo16_@gutaardo16_.tmi.twitch.tv PRIVMSG #gutaardo16_ :!sorteo inmortal 2 45",
+    );
+    expect(extractBotEvents(startLine!, botNick)[0]).toMatchObject({
+      kind: "command",
+      command: "sorteo",
+      args: ["inmortal", "2", "45"],
+      isModOrBroadcaster: true,
+    });
+
+    const enterLine = parseIrcLine(
+      "@display-name=Viewer99;id=msg-entrar-1;user-id=2002 :viewer99!viewer99@viewer99.tmi.twitch.tv PRIVMSG #gutaardo16_ :!entrar",
+    );
+    expect(extractBotEvents(enterLine!, botNick)[0]).toMatchObject({
+      kind: "command",
+      command: "entrar",
+      twitchId: "2002",
+      username: "viewer99",
+    });
+
+    expect(parseSorteoArgs([])).toEqual({
+      action: "start",
+      packAlias: "aleatorio",
+      packLabel: "Pack Aleatorio (Ruleta)",
+      quantity: 1,
+      durationSeconds: 60,
+    });
+    expect(parseSorteoArgs(["90"])).toMatchObject({
+      action: "start",
+      packAlias: "aleatorio",
+      durationSeconds: 90,
+    });
+    expect(parseSorteoArgs(["inmortal", "2", "45"])).toEqual({
+      action: "start",
+      packAlias: "inmortal",
+      packLabel: "Pack Sangre Inmortal",
+      quantity: 2,
+      durationSeconds: 45,
+    });
+    expect(parseSorteoArgs(["cerrar"])).toEqual({ action: "close" });
+    expect(parseSorteoArgs(["ya", "radiante"])).toEqual({
+      action: "instant",
+      packAlias: "radiante",
+      packLabel: "Pack Top 1 Radiante",
+      quantity: 1,
+    });
+
+    const totalWeight = GIVEAWAY_RANDOM_PACK_POOL.reduce((acc, p) => acc + p.weight, 0);
+    expect(totalWeight).toBe(100);
+    expect(rollRandomGiveawayPack(() => 0).alias).toBe("basico");
+    expect(rollRandomGiveawayPack(() => 99).alias).toBe("radiante");
+    expect(pickRandomParticipant(["a", "b", "c"], () => 1)).toBe("b");
+    expect(pickRandomParticipant([])).toBeNull();
   });
 });
