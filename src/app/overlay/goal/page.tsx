@@ -1,4 +1,4 @@
-import { getConfiguredOverlayToken } from "@/app/api/v1/overlay/events/route";
+import { getOverlaySettings } from "@/app/api/v1/overlay/events/route";
 import { timingSafeEqualStrings } from "@/lib/security/crypto";
 import { ObsGoalOverlayClient } from "@/modules/twitch/presentation/obs-goal-overlay-client";
 
@@ -11,7 +11,7 @@ export default async function OverlayGoalPage({
 }) {
   const sp = await searchParams;
   const provided = sp.token?.trim() ?? "";
-  const configured = await getConfiguredOverlayToken();
+  const { token: configured, config: overlaysConfig } = await getOverlaySettings();
   const isValid =
     Boolean(configured) && Boolean(provided) && timingSafeEqualStrings(provided, configured);
 
@@ -25,9 +25,19 @@ export default async function OverlayGoalPage({
     );
   }
 
-  const parsedTarget = Number.parseInt(sp.target ?? "50", 10);
-  const target = Number.isFinite(parsedTarget) ? Math.max(5, Math.min(1000, parsedTarget)) : 50;
-  const rewardLabel = sp.reward?.trim() || "HORA DORADA";
+  const parsedTarget = sp.target ? Number.parseInt(sp.target, 10) : Number.NaN;
+  const targetOverride = Number.isFinite(parsedTarget)
+    ? Math.max(5, Math.min(1000, parsedTarget))
+    : undefined;
+  const rewardOverride = sp.reward?.trim() || undefined;
 
-  return <ObsGoalOverlayClient token={provided} target={target} rewardLabel={rewardLabel} />;
+  return (
+    <ObsGoalOverlayClient
+      token={provided}
+      initialTarget={targetOverride ?? overlaysConfig.goalTarget}
+      initialRewardLabel={rewardOverride ?? overlaysConfig.goalReward}
+      targetOverride={targetOverride}
+      rewardOverride={rewardOverride}
+    />
+  );
 }

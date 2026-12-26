@@ -19,11 +19,13 @@ export async function GET(request: NextRequest) {
       throw new UnauthorizedError("Token de overlay OBS inválido.");
     }
 
-    const rawTarget = Number.parseInt(request.nextUrl.searchParams.get("target") ?? "50", 10);
-    const target = Number.isFinite(rawTarget) ? Math.max(5, Math.min(1000, rawTarget)) : 50;
+    const targetParam = request.nextUrl.searchParams.get("target");
+    const parsedTarget = targetParam ? Number.parseInt(targetParam, 10) : Number.NaN;
+    const target = Number.isFinite(parsedTarget)
+      ? Math.max(5, Math.min(1000, parsedTarget))
+      : overlaysConfig.goalTarget;
     const rewardLabel =
-      request.nextUrl.searchParams.get("reward")?.trim() ||
-      "¡HORA DORADA / SORTEO ESPECIAL!";
+      request.nextUrl.searchParams.get("reward")?.trim() || overlaysConfig.goalReward;
 
     if (!overlaysConfig.enabled || !overlaysConfig.goalEnabled) {
       return apiOk(
@@ -43,12 +45,15 @@ export async function GET(request: NextRequest) {
 
     const todayKey = new Date().toISOString().slice(0, 10);
     const startOfDay = new Date(`${todayKey}T00:00:00.000Z`);
+    const sinceDate = overlaysConfig.goalResetAt
+      ? new Date(overlaysConfig.goalResetAt)
+      : startOfDay;
 
     const db = getDb();
     const rows = await db
       .select({ count: sql<number>`COUNT(*)::int` })
       .from(schema.packOpenings)
-      .where(gte(schema.packOpenings.openedAt, startOfDay));
+      .where(gte(schema.packOpenings.openedAt, sinceDate));
 
     const current = rows[0]?.count ?? 0;
 

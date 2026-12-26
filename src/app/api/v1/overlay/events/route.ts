@@ -78,13 +78,21 @@ export interface ObsOverlaysConfig {
   packsEnabled: boolean;
   pullsEnabled: boolean;
   goalEnabled: boolean;
+  goalTarget: number;
+  goalReward: string;
+  goalResetAt: string | null;
 }
+
+export const DEFAULT_GOAL_REWARD = "2 PACKS IMMORTAL + 1 RADIANTE";
 
 export const DEFAULT_OBS_OVERLAYS_CONFIG: ObsOverlaysConfig = {
   enabled: true,
   packsEnabled: true,
   pullsEnabled: true,
   goalEnabled: true,
+  goalTarget: 50,
+  goalReward: DEFAULT_GOAL_REWARD,
+  goalResetAt: null,
 };
 
 export function parseObsOverlaysConfig(raw: unknown): ObsOverlaysConfig {
@@ -92,11 +100,27 @@ export function parseObsOverlaysConfig(raw: unknown): ObsOverlaysConfig {
     return { ...DEFAULT_OBS_OVERLAYS_CONFIG };
   }
   const obj = raw as Record<string, unknown>;
+  const rawTarget = typeof obj.goalTarget === "number" ? obj.goalTarget : Number(obj.goalTarget);
+  const goalTarget = Number.isFinite(rawTarget)
+    ? Math.max(5, Math.min(1000, Math.round(rawTarget)))
+    : DEFAULT_OBS_OVERLAYS_CONFIG.goalTarget;
+  const goalReward =
+    typeof obj.goalReward === "string" && obj.goalReward.trim().length > 0
+      ? obj.goalReward.trim().slice(0, 120)
+      : DEFAULT_GOAL_REWARD;
+  const goalResetAt =
+    typeof obj.goalResetAt === "string" && !Number.isNaN(Date.parse(obj.goalResetAt))
+      ? obj.goalResetAt
+      : null;
+
   return {
     enabled: typeof obj.enabled === "boolean" ? obj.enabled : true,
     packsEnabled: typeof obj.packsEnabled === "boolean" ? obj.packsEnabled : true,
     pullsEnabled: typeof obj.pullsEnabled === "boolean" ? obj.pullsEnabled : true,
     goalEnabled: typeof obj.goalEnabled === "boolean" ? obj.goalEnabled : true,
+    goalTarget,
+    goalReward,
+    goalResetAt,
   };
 }
 

@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { gte, sql } from "drizzle-orm";
 import {
   ArrowLeftRight,
   ArrowUpRight,
   BookOpen,
   Clock,
   Crown,
+  Flame,
   Gift,
   Layers,
   PackageOpen,
@@ -16,6 +18,7 @@ import {
   Tv,
   Users,
 } from "lucide-react";
+import { getOverlaySettings } from "@/app/api/v1/overlay/events/route";
 import { TacticalCardPreview } from "@/components/cards/tactical-card-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,46 +76,90 @@ interface LiveCommunityStats {
   topCollectors: LeaderboardEntryDto[];
 }
 
-async function loadCommunityStats(): Promise<LiveCommunityStats> {
-  try {
-    const db = getDb();
-    const [usersCount, packsCount, cardsCount, tradesCount, leaderboard] = await Promise.all([
-      db.select({ count: sql<number>`COUNT(*)::int` }).from(schema.users),
-      db.select({ count: sql<number>`COUNT(*)::int` }).from(schema.packOpenings),
-      db
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(schema.cards)
-        .where(sql`${schema.cards.isActive} = TRUE AND ${schema.cards.deletedAt} IS NULL`),
-      db
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(schema.trades)
-        .where(sql`${schema.trades.status} = 'ACCEPTED'`),
-      getLeaderboardService({ metric: "unique_cards", page: 1, pageSize: 5 }),
-    ]);
-
-    return {
-      connected: true,
-      collectorsCount: usersCount[0]?.count ?? 0,
-      packsOpenedCount: packsCount[0]?.count ?? 0,
-      activeCardsCount: cardsCount[0]?.count ?? 0,
-      tradesCompletedCount: tradesCount[0]?.count ?? 0,
-      topCollectors: leaderboard.entries,
-    };
-  } catch {
-    return {
-      connected: false,
-      collectorsCount: 0,
-      packsOpenedCount: 0,
-      activeCardsCount: 461,
-      tradesCompletedCount: 0,
-      topCollectors: [],
-    };
-  }
+interface LiveCommunityGoal {
+  enabled: boolean;
+  current: number;
+  target: number;
+  completed: boolean;
+  rewardLabel: string;
 }
 
+const loadCommunityStats = unstable_cache(
+  async (): Promise<LiveCommunityStats> => {
+    try {
+      const db = getDb();
+      const [usersCount, packsCount, cardsCount, tradesCount, leaderboard] = await Promise.all([
+        db.select({ count: sql<number>`COUNT(*)::int` }).from(schema.users),
+        db.select({ count: sql<number>`COUNT(*)::int` }).from(schema.packOpenings),
+        db
+          .select({ count: sql<number>`COUNT(*)::int` })
+          .from(schema.cards)
+          .where(sql`${schema.cards.isActive} = TRUE AND ${schema.cards.deletedAt} IS NULL`),
+        db
+          .select({ count: sql<number>`COUNT(*)::int` })
+          .from(schema.trades)
+          .where(sql`${schema.trades.status} = 'ACCEPTED'`),
+        getLeaderboardService({ metric: "unique_cards", page: 1, pageSize: 5 }),
+      ]);
+
+      return {
+        connected: true,
+        collectorsCount: usersCount[0]?.count ?? 0,
+        packsOpenedCount: packsCount[0]?.count ?? 0,
+        activeCardsCount: cardsCount[0]?.count ?? 0,
+        tradesCompletedCount: tradesCount[0]?.count ?? 0,
+        topCollectors: leaderboard.entries,
+      };
+    } catch {
+      return {
+        connected: false,
+        collectorsCount: 0,
+        packsOpenedCount: 0,
+        activeCardsCount: 0,
+        tradesCompletedCount: 0,
+        topCollectors: [],
+      };
+    }
+  },
+  ["home-community-stats-v1"],
+  { revalidate: 60 },
+);
+
+const loadCommunityGoal = unstable_cache(
+  async (): Promise<LiveCommunityGoal | null> => {
+    try {
+      const { config } = await getOverlaySettings();
+      if (!config.enabled || !config.goalEnabled) {
+        return null;
+      }
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const startOfDay = new Date(`${todayKey}T00:00:00.000Z`);
+      const sinceDate = config.goalResetAt ? new Date(config.goalResetAt) : startOfDay;
+      const db = getDb();
+      const rows = await db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.packOpenings)
+        .where(gte(schema.packOpenings.openedAt, sinceDate));
+      const current = rows[0]?.count ?? 0;
+      return {
+        enabled: true,
+        current,
+        target: config.goalTarget,
+        completed: current >= config.goalTarget,
+        rewardLabel: config.goalReward,
+      };
+    } catch {
+      return null;
+    }
+  },
+  ["home-community-goal-v1"],
+  { revalidate: 15 },
+);
+
 export default async function HomePage() {
-  const [community, auth] = await Promise.all([
+  const [community, communityGoal, auth] = await Promise.all([
     loadCommunityStats(),
+    loadCommunityGoal(),
     getCurrentAuthContext().catch(() => null),
   ]);
 
@@ -230,6 +277,97 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Live Community Pack Goal Banner */}
+      {communityGoal ? (() => {
+        const pct = Math.min(
+          100,
+          Math.round((communityGoal.current / Math.max(1, communityGoal.target)) * 100),
+        );
+        const isDefaultRaffle =
+          communityGoal.rewardLabel.trim().toUpperCase() === "2 PACKS IMMORTAL + 1 RADIANTE";
+        return (
+          <section
+            className={`relative overflow-hidden rounded-2xl border bg-gradient-to-r from-obsidian via-graphite-950 to-obsidian p-5 shadow-lg ${
+              communityGoal.completed
+                ? "border-amber-400/70 shadow-[0_0_40px_rgba(251,191,36,0.2)]"
+                : "border-crimson-500/45 shadow-[0_0_32px_rgba(255,46,76,0.14)]"
+            }`}
+          >
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-1 flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {communityGoal.completed ? (
+                      <Crown className="h-4 w-4 text-amber-300" />
+                    ) : (
+                      <Flame className="h-4 w-4 text-crimson-400" />
+                    )}
+                    <span className="font-display text-sm font-black uppercase tracking-[0.16em] text-white">
+                      {communityGoal.completed
+                        ? "¡Meta Comunitaria Cumplida!"
+                        : "Meta Comunitaria de Packs"}
+                    </span>
+                  </div>
+                  <span className="font-mono text-sm font-black text-amber-300">
+                    {communityGoal.current.toLocaleString("es-ES")} /{" "}
+                    {communityGoal.target.toLocaleString("es-ES")}{" "}
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      PACKS ({pct}%)
+                    </span>
+                  </span>
+                </div>
+
+                <div className="h-3 w-full overflow-hidden rounded-full border border-white/10 bg-graphite-900">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${
+                      communityGoal.completed
+                        ? "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500"
+                        : "bg-gradient-to-r from-crimson-600 via-crimson-500 to-amber-400"
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                  <Gift
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      communityGoal.completed ? "text-amber-300" : "text-crimson-400"
+                    }`}
+                  />
+                  <span className="uppercase tracking-wider text-slate-400">
+                    {communityGoal.completed ? "Se sortean:" : "Si llegamos se sortean:"}
+                  </span>
+                  {isDefaultRaffle ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-md border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide text-rose-200">
+                        2× Immortal
+                      </span>
+                      <span className="text-slate-500">+</span>
+                      <span className="rounded-md border border-amber-400/60 bg-amber-400/20 px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide text-amber-200">
+                        1× Radiante
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-display font-bold uppercase tracking-wide text-white">
+                      {communityGoal.rewardLabel}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0">
+                <Button asChild size="sm" variant="primary">
+                  <Link href="/packs">
+                    <PackageOpen className="h-4 w-4" />
+                    Abrir pack y sumar
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        );
+      })() : null}
 
       {/* Live Community & Personal Telemetry Strip (Clickable Navigation Cards) */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -187,16 +187,47 @@ export function AdminConsoleClient({
       row?.value && typeof row.value === "object"
         ? (row.value as Record<string, unknown>)
         : null;
+    const rawTarget = typeof raw?.goalTarget === "number" ? raw.goalTarget : Number(raw?.goalTarget);
+    const goalTarget = Number.isFinite(rawTarget)
+      ? Math.max(5, Math.min(1000, Math.round(rawTarget)))
+      : 50;
+    const goalReward =
+      typeof raw?.goalReward === "string" && raw.goalReward.trim().length > 0
+        ? raw.goalReward.trim()
+        : "2 PACKS IMMORTAL + 1 RADIANTE";
+    const goalResetAt =
+      typeof raw?.goalResetAt === "string" && !Number.isNaN(Date.parse(raw.goalResetAt))
+        ? raw.goalResetAt
+        : null;
     return {
       enabled: typeof raw?.enabled === "boolean" ? raw.enabled : true,
       packsEnabled: typeof raw?.packsEnabled === "boolean" ? raw.packsEnabled : true,
       pullsEnabled: typeof raw?.pullsEnabled === "boolean" ? raw.pullsEnabled : true,
       goalEnabled: typeof raw?.goalEnabled === "boolean" ? raw.goalEnabled : true,
+      goalTarget,
+      goalReward,
+      goalResetAt,
     };
   }, [snapshot.settings]);
 
+  const [goalTargetInput, setGoalTargetInput] = React.useState(String(obsOverlaysConfig.goalTarget));
+  const [goalRewardInput, setGoalRewardInput] = React.useState(obsOverlaysConfig.goalReward);
+
+  React.useEffect(() => {
+    setGoalTargetInput(String(obsOverlaysConfig.goalTarget));
+    setGoalRewardInput(obsOverlaysConfig.goalReward);
+  }, [obsOverlaysConfig.goalTarget, obsOverlaysConfig.goalReward]);
+
   function updateObsOverlaysConfig(
-    patch: Partial<{ enabled: boolean; packsEnabled: boolean; pullsEnabled: boolean; goalEnabled: boolean }>,
+    patch: Partial<{
+      enabled: boolean;
+      packsEnabled: boolean;
+      pullsEnabled: boolean;
+      goalEnabled: boolean;
+      goalTarget: number;
+      goalReward: string;
+      goalResetAt: string | null;
+    }>,
     reason: string,
     successMessage: string,
   ) {
@@ -209,7 +240,7 @@ export function AdminConsoleClient({
         body: JSON.stringify({
           key: "obs_overlays_config",
           value: nextConfig,
-          description: "Estado activo/desactivado de los overlays OBS (global, sobres y alertas).",
+          description: "Estado y configuración de los overlays OBS (global, sobres, alertas y meta).",
           reason,
         }),
       },
@@ -224,7 +255,7 @@ export function AdminConsoleClient({
     ? `https://gutacrew.valorantcards.com/overlay/pulls?token=${obsOverlayToken}`
     : "";
   const obsGoalOverlayUrl = obsOverlayToken
-    ? `https://gutacrew.valorantcards.com/overlay/goal?token=${obsOverlayToken}&target=50`
+    ? `https://gutacrew.valorantcards.com/overlay/goal?token=${obsOverlayToken}`
     : "";
   const obsOverlayUrl = obsOverlayToken
     ? `https://gutacrew.valorantcards.com/overlay?token=${obsOverlayToken}`
@@ -2395,7 +2426,7 @@ export function AdminConsoleClient({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-display text-sm font-bold uppercase tracking-wide text-amber-300">
-                          3. Barra de Meta Comunitaria (Hora Dorada)
+                          3. Barra de Meta Comunitaria
                         </span>
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
@@ -2411,7 +2442,7 @@ export function AdminConsoleClient({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[11px] text-slate-400">
-                          OBS recomendado: 640×120
+                          OBS recomendado: 640×140
                         </span>
                         <Button
                           type="button"
@@ -2435,9 +2466,66 @@ export function AdminConsoleClient({
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
-                      Cuenta en directo los packs abiertos hoy por toda la comunidad (puedes cambiar{" "}
-                      <code className="text-amber-300">&amp;target=50</code> por tu meta diaria).
+                      Cuenta en directo los packs abiertos por la comunidad. Cambia la meta, el
+                      premio o reinicia el contador aquí sin tocar OBS.
                     </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[110px_1fr_auto_auto]">
+                      <input
+                        type="number"
+                        min={5}
+                        max={1000}
+                        value={goalTargetInput}
+                        onChange={(e) => setGoalTargetInput(e.target.value)}
+                        aria-label="Meta de packs"
+                        className="rounded-md border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-xs text-slate-100"
+                        placeholder="50"
+                      />
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={goalRewardInput}
+                        onChange={(e) => setGoalRewardInput(e.target.value)}
+                        aria-label="Premio de la meta"
+                        className="rounded-md border border-white/15 bg-obsidian px-3 py-1.5 text-xs text-slate-100"
+                        placeholder="2 PACKS IMMORTAL + 1 RADIANTE"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          const parsed = Number.parseInt(goalTargetInput, 10);
+                          const nextTarget = Number.isFinite(parsed)
+                            ? Math.max(5, Math.min(1000, parsed))
+                            : 50;
+                          const nextReward =
+                            goalRewardInput.trim() || "2 PACKS IMMORTAL + 1 RADIANTE";
+                          updateObsOverlaysConfig(
+                            { goalTarget: nextTarget, goalReward: nextReward },
+                            "Actualización de meta y premio de barra OBS",
+                            `Meta actualizada: ${nextTarget} packs (${nextReward}).`,
+                          );
+                        }}
+                      >
+                        Guardar meta
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          updateObsOverlaysConfig(
+                            { goalResetAt: new Date().toISOString() },
+                            "Reinicio manual del contador de barra de meta OBS",
+                            "Contador de la barra de meta reiniciado a 0.",
+                          )
+                        }
+                      >
+                        Reiniciar a 0
+                      </Button>
+                    </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <input
                         type="text"
