@@ -54,35 +54,36 @@ const PACK_ACCENTS: Record<string, string> = {
   SPECIAL_PACK: "border-purple-500/50",
   LEGENDARY_PACK: "border-crimson-500/75 shadow-[0_0_28px_rgba(255,46,76,0.18)]",
   RADIANT_PACK: "border-amber-300/85 shadow-[0_0_38px_rgba(251,191,36,0.28)]",
-  EVENT_PACK: "border-amber-500/55",
+  EVENT_PACK: "border-emerald-400/70 shadow-[0_0_28px_rgba(52,211,153,0.22)]",
 };
 
 const PACK_TIER_LABELS: Record<string, string> = {
-  BASIC_PACK: "Calidad Normal · 5 cartas",
-  PREMIUM_PACK: "Calidad Ampliada · 5 cartas",
-  SPECIAL_PACK: "Calidad Superior · 1 Rara+ garantizada",
-  LEGENDARY_PACK: "Calidad Legendaria · 4 cartas · 1 Épica+",
-  RADIANT_PACK: "Calidad Suprema · 3 cartas · 18% Legendaria",
-  EVENT_PACK: "Edición Especial GutaCrew · 6 cartas",
+  BASIC_PACK: "Calidad Normal",
+  PREMIUM_PACK: "Calidad Ampliada",
+  SPECIAL_PACK: "Calidad Superior",
+  LEGENDARY_PACK: "Calidad Legendaria",
+  RADIANT_PACK: "Calidad Suprema",
+  EVENT_PACK: "Edición GutaCrew",
 };
 
 const PACK_ARTWORK_FALLBACK: Record<string, string> = {
-  BASIC_PACK: "/packs/basic-pack.svg",
-  PREMIUM_PACK: "/packs/premium-pack.svg",
-  SPECIAL_PACK: "/packs/special-pack.svg",
-  LEGENDARY_PACK: "/packs/legendary-pack.svg",
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
   RADIANT_PACK: "/packs/radiant-pack.jpg",
-  EVENT_PACK: "/packs/event-pack.svg",
+  EVENT_PACK: "/packs/event-pack.jpg",
 };
 
 function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "imageUrl">): string | null {
-  if (pack.code === "RADIANT_PACK" || pack.packType === "RADIANT_PACK") {
-    return "/packs/radiant-pack.jpg";
+  const mapped = PACK_ARTWORK_FALLBACK[pack.code] ?? PACK_ARTWORK_FALLBACK[pack.packType];
+  if (mapped) {
+    return mapped;
   }
   if (pack.imageUrl && pack.imageUrl.trim().length > 0 && !pack.imageUrl.includes("/placeholders/")) {
     return pack.imageUrl;
   }
-  return PACK_ARTWORK_FALLBACK[pack.code] ?? PACK_ARTWORK_FALLBACK[pack.packType] ?? null;
+  return null;
 }
 
 function computeTargetOpeningProgress(elapsedMs: number): number {
@@ -1496,17 +1497,26 @@ export function PackShopClient({
               >
                 <TacticalPanelContent className="flex h-full flex-col justify-between gap-5 p-6">
                   <div className="flex flex-1 flex-col gap-4">
-                    <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-2">
-                      <Badge variant="default">{pack.cardsCount} cartas</Badge>
+                    <div className="flex h-7 items-center justify-between gap-2">
+                      <Badge variant="default" className="shrink-0">
+                        {pack.cardsCount} cartas
+                      </Badge>
                       {pack.guaranteedMinRarity && pack.guaranteedSlots > 0 ? (
-                        <Badge variant="crimson">
-                          <Sparkles className="h-3 w-3" />
+                        <Badge variant="crimson" className="truncate">
+                          <Sparkles className="h-3 w-3 shrink-0" />
                           {pack.guaranteedSlots}x {pack.guaranteedMinRarity.name}+ garantizada
                         </Badge>
                       ) : (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <Badge
+                          variant="default"
+                          className={cn(
+                            "truncate",
+                            pack.packType === "RADIANT_PACK" &&
+                              "border-amber-400/50 bg-amber-500/15 text-amber-200",
+                          )}
+                        >
                           {PACK_TIER_LABELS[pack.code] ?? "Estándar"}
-                        </span>
+                        </Badge>
                       )}
                     </div>
 
