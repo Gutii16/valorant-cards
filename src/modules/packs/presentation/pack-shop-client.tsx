@@ -71,11 +71,14 @@ const PACK_ARTWORK_FALLBACK: Record<string, string> = {
   PREMIUM_PACK: "/packs/premium-pack.svg",
   SPECIAL_PACK: "/packs/special-pack.svg",
   LEGENDARY_PACK: "/packs/legendary-pack.svg",
-  RADIANT_PACK: "/packs/radiant-pack.svg",
+  RADIANT_PACK: "/packs/radiant-pack.jpg",
   EVENT_PACK: "/packs/event-pack.svg",
 };
 
 function resolvePackArtwork(pack: Pick<PackCatalogDto, "code" | "packType" | "imageUrl">): string | null {
+  if (pack.code === "RADIANT_PACK" || pack.packType === "RADIANT_PACK") {
+    return "/packs/radiant-pack.jpg";
+  }
   if (pack.imageUrl && pack.imageUrl.trim().length > 0 && !pack.imageUrl.includes("/placeholders/")) {
     return pack.imageUrl;
   }
@@ -1492,8 +1495,8 @@ export function PackShopClient({
                 )}
               >
                 <TacticalPanelContent className="flex h-full flex-col justify-between gap-5 p-6">
-                  <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-1 flex-col gap-4">
+                    <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-2">
                       <Badge variant="default">{pack.cardsCount} cartas</Badge>
                       {pack.guaranteedMinRarity && pack.guaranteedSlots > 0 ? (
                         <Badge variant="crimson">
@@ -1535,7 +1538,7 @@ export function PackShopClient({
                       );
                     })()}
 
-                    <div>
+                    <div className="flex-1">
                       <h3 className="font-display text-xl font-black uppercase tracking-wide text-white">
                         {pack.name}
                       </h3>
@@ -1545,7 +1548,7 @@ export function PackShopClient({
                     </div>
 
                     {/* Server-authoritative drop probabilities with visual bars */}
-                    <div className="flex flex-col gap-2 rounded-lg border border-white/8 bg-obsidian/70 p-3">
+                    <div className="mt-auto flex flex-col gap-2 rounded-lg border border-white/8 bg-obsidian/70 p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                         Probabilidades por carta
                       </p>
