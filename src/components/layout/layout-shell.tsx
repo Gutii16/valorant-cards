@@ -8,6 +8,7 @@ import { Clock, ExternalLink, ShieldAlert, Tv, Wrench } from "lucide-react";
 import { CookieConsentManager } from "@/components/legal/cookie-consent";
 import { Button } from "@/components/ui/button";
 import type { MaintenanceModeConfig } from "@/lib/site-config/maintenance";
+import { DeploymentNoticeBanner } from "./deployment-notice-banner";
 import { LivePresenceBar } from "./presence-bar";
 
 export function LayoutShell({
@@ -187,6 +188,7 @@ export function LayoutShell({
         </div>
       ) : null}
       {header}
+      <DeploymentNoticeBanner />
       {!maintenance?.enabled && formattedCountdown ? (
         <div className="sticky top-16 z-30 border-b border-amber-400/35 bg-gradient-to-r from-crimson-950/95 via-graphite-900/95 to-crimson-950/95 px-4 py-2 text-center text-xs font-semibold text-slate-100 backdrop-blur-md">
           <span className="inline-flex flex-wrap items-center justify-center gap-2.5">
