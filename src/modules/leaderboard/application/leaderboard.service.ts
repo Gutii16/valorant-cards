@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import {
   leaderboardQuerySchema,
@@ -26,11 +26,16 @@ export async function getLeaderboardService(rawParams: Record<string, unknown>):
             ? [desc(schema.users.level), desc(schema.users.xp)]
             : [desc(schema.userStats.uniqueCardsCount), desc(schema.users.xp)];
 
+  const publicParticipantCondition = and(
+    eq(schema.users.isBanned, false),
+    sql`NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ${schema.users.id} AND ur.role = 'ADMIN')`,
+  );
+
   const [countRows, rows] = await Promise.all([
     db
       .select({ count: sql<number>`COUNT(*)::int` })
       .from(schema.users)
-      .where(eq(schema.users.isBanned, false)),
+      .where(publicParticipantCondition),
     db
       .select({
         userId: schema.users.id,
@@ -50,7 +55,7 @@ export async function getLeaderboardService(rawParams: Record<string, unknown>):
       })
       .from(schema.users)
       .leftJoin(schema.userStats, eq(schema.userStats.userId, schema.users.id))
-      .where(eq(schema.users.isBanned, false))
+      .where(publicParticipantCondition)
       .orderBy(...orderBy, asc(schema.users.createdAt))
       .limit(query.pageSize)
       .offset(offset),

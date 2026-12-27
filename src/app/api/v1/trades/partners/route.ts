@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, ne, or, sql } from "drizzle-orm";
 import { type NextRequest } from "next/server";
 import { getDb, schema } from "@/lib/db/client";
 import { apiError, apiOk, getRequestId } from "@/lib/http/response";
@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
       eq(schema.users.isBanned, false),
       ne(schema.users.id, auth.user.id),
       gt(schema.userStats.uniqueCardsCount, 0),
+      sql`NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ${schema.users.id} AND ur.role = 'ADMIN')`,
     ];
 
     if (rawSearch.length > 0) {
