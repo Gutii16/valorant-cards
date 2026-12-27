@@ -105,14 +105,14 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-          <div className="tactical-clip relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden bg-black shadow-[0_0_20px_rgba(255,46,76,0.45)] ring-1 ring-crimson-500/40 transition-transform group-hover:scale-105">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center transition-transform group-hover:scale-110">
             <Image
-              src="/logo.png"
+              src="/logo-transparent.png"
               alt="GutaCrew Cards"
-              width={36}
-              height={36}
+              width={40}
+              height={40}
               priority
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain drop-shadow-[0_0_10px_rgba(255,46,76,0.4)]"
             />
           </div>
           <div className="flex flex-col leading-none lg:hidden xl:flex">

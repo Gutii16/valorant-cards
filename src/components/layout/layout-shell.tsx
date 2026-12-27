@@ -163,12 +163,12 @@ export function LayoutShell({
         className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden select-none"
       >
         <Image
-          src="/logo.png"
+          src="/logo-transparent.png"
           alt=""
           width={720}
           height={720}
           priority={false}
-          className="h-[460px] w-[460px] object-contain opacity-[0.055] mix-blend-screen sm:h-[640px] sm:w-[640px]"
+          className="h-[460px] w-[460px] object-contain opacity-[0.06] sm:h-[640px] sm:w-[640px]"
         />
       </div>
       {maintenance?.enabled && isAdminUser ? (
