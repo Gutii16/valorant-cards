@@ -15,7 +15,8 @@ export interface DailyMissionDto {
     | "RECYCLE_5_DUPS"
     | "COMPLETE_1_TRADE"
     | "WEEKLY_OPEN_15_PACKS"
-    | "WEEKLY_COMPLETE_5_TRADES";
+    | "WEEKLY_COMPLETE_5_TRADES"
+    | "WEEKLY_RECYCLE_25_DUPS";
   cadence: "DAILY" | "WEEKLY";
   title: string;
   description: string;
@@ -88,6 +89,16 @@ const MISSION_DEFS: Array<{
     rewardGutocoins: 250,
     rewardPackCode: null,
   },
+  {
+    code: "WEEKLY_RECYCLE_25_DUPS",
+    cadence: "WEEKLY",
+    title: "Recicla 25 repetidas",
+    description: "Recicla 25 cartas duplicadas esta semana en /inventory.",
+    target: 25,
+    rewardLabel: "1x Pack Especial",
+    rewardGutocoins: 0,
+    rewardPackCode: "SPECIAL_PACK",
+  },
 ];
 
 function getTodayUtcDateKey(): { dateKey: string; startOfDay: Date } {
@@ -117,8 +128,15 @@ async function computeDailyMissionsForUser(userId: string): Promise<{
   const { weekKey, startOfWeek } = getCurrentUtcWeekKey();
   const db = getDb();
 
-  const [packsRow, recycleRow, tradesRow, weeklyPacksRow, weeklyTradesRow, claimedRows] =
-    await Promise.all([
+  const [
+    packsRow,
+    recycleRow,
+    tradesRow,
+    weeklyPacksRow,
+    weeklyTradesRow,
+    weeklyRecycleRow,
+    claimedRows,
+  ] = await Promise.all([
       db
         .select({ count: sql<number>`COUNT(*)::int` })
         .from(schema.packOpenings)
@@ -165,6 +183,16 @@ async function computeDailyMissionsForUser(userId: string): Promise<{
           ),
         ),
       db
+        .select({ total: sql<number>`COALESCE(SUM(ABS(${schema.inventoryMovements.delta})), 0)::int` })
+        .from(schema.inventoryMovements)
+        .where(
+          and(
+            eq(schema.inventoryMovements.userId, userId),
+            inArray(schema.inventoryMovements.movementType, ["DUPLICATE_RECYCLE", "CRAFT_CONSUME"]),
+            gte(schema.inventoryMovements.createdAt, startOfWeek),
+          ),
+        ),
+      db
         .select({
           missionCode: schema.userDailyMissionClaims.missionCode,
           missionDate: schema.userDailyMissionClaims.missionDate,
@@ -184,6 +212,7 @@ async function computeDailyMissionsForUser(userId: string): Promise<{
     COMPLETE_1_TRADE: tradesRow[0]?.count ?? 0,
     WEEKLY_OPEN_15_PACKS: weeklyPacksRow[0]?.count ?? 0,
     WEEKLY_COMPLETE_5_TRADES: weeklyTradesRow[0]?.count ?? 0,
+    WEEKLY_RECYCLE_25_DUPS: weeklyRecycleRow[0]?.total ?? 0,
   };
   const claimedSet = new Set(claimedRows.map((r) => `${r.missionDate}:${r.missionCode}`));
 
@@ -221,6 +250,7 @@ const claimSchema = z.object({
     "COMPLETE_1_TRADE",
     "WEEKLY_OPEN_15_PACKS",
     "WEEKLY_COMPLETE_5_TRADES",
+    "WEEKLY_RECYCLE_25_DUPS",
   ]),
 });
 

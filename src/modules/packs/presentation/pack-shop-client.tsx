@@ -482,11 +482,17 @@ export function PackShopClient({
       }
     };
 
+    const onForceSync = () => {
+      void syncFromServer();
+    };
+
     window.addEventListener("focus", onVisibilityOrFocus);
+    window.addEventListener("vc:packs-sync", onForceSync);
     document.addEventListener("visibilitychange", onVisibilityOrFocus);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", onVisibilityOrFocus);
+      window.removeEventListener("vc:packs-sync", onForceSync);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };
   }, [syncFromServer]);

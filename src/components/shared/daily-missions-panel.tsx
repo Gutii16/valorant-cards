@@ -43,7 +43,8 @@ export function DailyMissionsPanel() {
       };
       if (res.ok && json.data) {
         setMissions(json.data.missions);
-        setNotice(`¡Recompensa reclamada: ${json.data.rewardLabel}!`);
+        setNotice(`¡Recompensa reclamada: ${json.data.rewardLabel}! Ya está disponible abajo.`);
+        window.dispatchEvent(new CustomEvent("vc:packs-sync"));
         router.refresh();
       }
     } finally {
