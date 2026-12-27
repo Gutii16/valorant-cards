@@ -405,26 +405,75 @@ export function PackOpeningStage({
                         whileTap={{ scale: 0.97 }}
                         onClick={() => revealCard(item)}
                         className={cn(
-                          "group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-graphite-900 to-obsidian p-4 shadow-2xl cursor-pointer",
+                          "group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4 shadow-2xl cursor-pointer",
                           item.card.rarityCode === "LEGENDARY"
-                            ? "border-crimson-500/85 shadow-[0_0_32px_rgba(255,46,76,0.45)]"
+                            ? "border-amber-400/80 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_34px_rgba(255,46,76,0.55)]"
                             : item.card.rarityCode === "EPIC"
-                              ? "border-purple-500/70 shadow-[0_0_24px_rgba(192,132,252,0.3)]"
-                              : "border-white/20 hover:border-crimson-500/60",
+                              ? "border-purple-400/75 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_26px_rgba(192,132,252,0.38)]"
+                              : item.card.rarityCode === "RARE"
+                                ? "border-sky-400/65 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_22px_rgba(56,189,248,0.28)]"
+                                : item.card.rarityCode === "UNCOMMON"
+                                  ? "border-emerald-400/55 bg-gradient-to-br from-[#0a2b20] via-[#0a1c17] to-[#06100d] shadow-[0_0_20px_rgba(52,211,153,0.22)]"
+                                  : "border-crimson-500/55 bg-gradient-to-br from-[#330b17] via-[#1c0810] to-[#0d0509] hover:border-crimson-400/80 shadow-[0_0_22px_rgba(255,46,76,0.25)]",
                         )}
                       >
-                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.18),transparent_65%)]" />
+                        {/* Colored tactical radial glow */}
+                        <div
+                          className={cn(
+                            "pointer-events-none absolute inset-0",
+                            item.card.rarityCode === "LEGENDARY"
+                              ? "bg-[radial-gradient(circle_at_50%_38%,rgba(255,46,76,0.42),rgba(251,191,36,0.12)_48%,transparent_72%)]"
+                              : item.card.rarityCode === "EPIC"
+                                ? "bg-[radial-gradient(circle_at_50%_38%,rgba(192,132,252,0.34),transparent_70%)]"
+                                : item.card.rarityCode === "RARE"
+                                  ? "bg-[radial-gradient(circle_at_50%_38%,rgba(56,189,248,0.3),transparent_70%)]"
+                                  : item.card.rarityCode === "UNCOMMON"
+                                    ? "bg-[radial-gradient(circle_at_50%_38%,rgba(52,211,153,0.28),transparent_70%)]"
+                                    : "bg-[radial-gradient(circle_at_50%_38%,rgba(255,46,76,0.32),transparent_70%)]",
+                          )}
+                        />
+                        {/* Subtle diagonal tactical pattern */}
+                        <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.03)_0px,rgba(255,255,255,0.03)_2px,transparent_2px,transparent_12px)]" />
+                        {/* Inner ornamental card-back frame */}
+                        <div
+                          className={cn(
+                            "pointer-events-none absolute inset-2.5 rounded-lg border",
+                            item.card.rarityCode === "LEGENDARY"
+                              ? "border-amber-400/35"
+                              : item.card.rarityCode === "EPIC"
+                                ? "border-purple-400/30"
+                                : item.card.rarityCode === "RARE"
+                                  ? "border-sky-400/25"
+                                  : item.card.rarityCode === "UNCOMMON"
+                                    ? "border-emerald-400/25"
+                                    : "border-crimson-500/30",
+                          )}
+                        />
                         <div className="relative z-10 flex flex-col items-center gap-3">
-                          <div className="tactical-clip flex h-20 w-20 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_28px_rgba(255,46,76,0.55)] ring-1 ring-crimson-400/60 transition-transform duration-300 group-hover:scale-110">
-                            <span className="font-display text-2xl font-black tracking-tighter text-white">
-                              VC
-                            </span>
-                            <span className="mt-1 rounded-xs bg-obsidian/85 px-1.5 py-[2px] font-mono text-[9px] font-extrabold tracking-[0.16em] text-crimson-300">
-                              GTD
-                            </span>
+                          <div
+                            className={cn(
+                              "relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black transition-transform duration-300 group-hover:scale-110",
+                              item.card.rarityCode === "LEGENDARY"
+                                ? "border-amber-400/80 shadow-[0_0_30px_rgba(255,46,76,0.65)]"
+                                : item.card.rarityCode === "EPIC"
+                                  ? "border-purple-400/75 shadow-[0_0_26px_rgba(192,132,252,0.5)]"
+                                  : item.card.rarityCode === "RARE"
+                                    ? "border-sky-400/70 shadow-[0_0_24px_rgba(56,189,248,0.45)]"
+                                    : item.card.rarityCode === "UNCOMMON"
+                                      ? "border-emerald-400/65 shadow-[0_0_22px_rgba(52,211,153,0.4)]"
+                                      : "border-crimson-500/70 shadow-[0_0_26px_rgba(255,46,76,0.5)]",
+                            )}
+                          >
+                            <Image
+                              src="/logo.png"
+                              alt="GutaCrew Cards"
+                              width={96}
+                              height={96}
+                              className="h-full w-full scale-105 object-cover"
+                            />
                           </div>
                           <div className="flex flex-col items-center gap-0.5 text-center">
-                            <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/90">
+                            <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/95">
                               GUTACREW CARDS
                             </span>
                             <span className="font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-crimson-300">
@@ -433,7 +482,7 @@ export function PackOpeningStage({
                           </div>
                         </div>
                         {item.wasGuaranteedSlot ? (
-                          <Badge variant="crimson" className="text-[9px]">
+                          <Badge variant="crimson" className="relative z-10 text-[9px]">
                             Slot Garantizado
                           </Badge>
                         ) : null}
