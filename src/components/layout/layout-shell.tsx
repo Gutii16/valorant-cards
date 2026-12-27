@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Clock, ExternalLink, ShieldAlert, Tv, Wrench } from "lucide-react";
@@ -156,6 +157,20 @@ export function LayoutShell({
 
   return (
     <>
+      {/* Subtle global GT logo watermark across all web tabs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden select-none"
+      >
+        <Image
+          src="/logo.png"
+          alt=""
+          width={720}
+          height={720}
+          priority={false}
+          className="h-[460px] w-[460px] object-contain opacity-[0.055] mix-blend-screen sm:h-[640px] sm:w-[640px]"
+        />
+      </div>
       {maintenance?.enabled && isAdminUser ? (
         <div className="border-b border-crimson-500/50 bg-crimson-500/20 px-4 py-2 text-center text-xs font-semibold text-crimson-100">
           <span className="inline-flex items-center gap-2">
@@ -190,7 +205,7 @@ export function LayoutShell({
           </span>
         </div>
       ) : null}
-      <main className="flex-1">{children}</main>
+      <main className="relative z-10 flex-1">{children}</main>
       <LivePresenceBar />
       {footer}
       <CookieConsentManager />
