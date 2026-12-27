@@ -58,10 +58,7 @@ export function TradesClient({
   initialRequestedCardName?: string;
 }) {
   const router = useRouter();
-  const hasPrefill = Boolean(initialRecipient || initialRequestedCardId);
-  const [tab, setTab] = React.useState<"incoming" | "outgoing" | "history" | "new">(
-    hasPrefill ? "new" : "incoming",
-  );
+  const [tab, setTab] = React.useState<"incoming" | "outgoing" | "history" | "new">("new");
 
   // Step 1: Trade Partner picker
   const [partnerSearch, setPartnerSearch] = React.useState("");
@@ -424,10 +421,10 @@ export function TradesClient({
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
         {[
+          { id: "new", label: "Crear Intercambio" },
           { id: "incoming", label: `Recibidas (${incoming.length})` },
           { id: "outgoing", label: `Enviadas (${outgoing.length})` },
           { id: "history", label: `Historial (${history.length})` },
-          { id: "new", label: "Crear Intercambio" },
         ].map((item) => (
           <button
             key={item.id}
