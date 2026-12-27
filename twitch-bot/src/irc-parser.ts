@@ -228,7 +228,7 @@ export function extractBotEvents(
       if (rawCmd === "!pack") {
         canonical = "pack";
         commandArgs = parts.slice(1);
-      } else if (rawCmd === "!vc") {
+      } else if (rawCmd === "!vc" || rawCmd === "!gt" || rawCmd === "!cartas") {
         const sub = (parts[1] ?? "").toLowerCase();
         canonical = sub ? (VC_SUBCOMMAND_ALIASES[sub] ?? "ayuda") : "ayuda";
         commandArgs = sub && VC_SUBCOMMAND_ALIASES[sub] ? parts.slice(2) : [];
