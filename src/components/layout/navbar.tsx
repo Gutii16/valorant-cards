@@ -35,6 +35,7 @@ export interface NavbarUser {
   walletBalance: number;
   isAdmin: boolean;
   nextFreePackAt: string | null;
+  pendingIncomingTrades?: number;
 }
 
 function formatShortTimer(seconds: number): string {
@@ -130,6 +131,8 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const isPacks = item.href === "/packs";
+            const isTrades = item.href === "/trades";
+            const pendingTrades = user?.pendingIncomingTrades ?? 0;
             return (
               <Link
                 key={item.href}
@@ -139,7 +142,9 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                     ? freePackRemainingSec === 0
                       ? "¡Tienes tu pack gratis listo para abrir!"
                       : `Próximo pack gratis en ${formatShortTimer(freePackRemainingSec)}`
-                    : undefined
+                    : isTrades && pendingTrades > 0
+                      ? `Tienes ${pendingTrades} ${pendingTrades === 1 ? "oferta pendiente" : "ofertas pendientes"}`
+                      : undefined
                 }
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] transition-colors",
@@ -150,6 +155,11 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 {item.label}
+                {isTrades && pendingTrades > 0 ? (
+                  <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-crimson-500 px-1 font-mono text-[10px] font-black leading-none text-white shadow-[0_0_10px_rgba(255,46,76,0.75)]">
+                    {pendingTrades}
+                  </span>
+                ) : null}
                 {isPacks && user ? (
                   <span
                     className={cn(
@@ -271,6 +281,11 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                   >
                     <Icon className="h-4 w-4" />
                     {item.label}
+                    {item.href === "/trades" && (user?.pendingIncomingTrades ?? 0) > 0 ? (
+                      <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-crimson-500 px-1.5 font-mono text-[10px] font-black text-white">
+                        {user?.pendingIncomingTrades}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}

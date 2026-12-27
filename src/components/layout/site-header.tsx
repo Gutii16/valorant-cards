@@ -1,18 +1,22 @@
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 import { isAdmin } from "@/modules/auth/domain/types";
 import { packsRepository } from "@/modules/packs/infrastructure/packs.repository";
+import { tradesRepository } from "@/modules/trades/infrastructure/trades.repository";
 import { Navbar, type NavbarUser } from "./navbar";
 
 export async function SiteHeader() {
   const auth = await getCurrentAuthContext();
   let nextFreePackAt: string | null = null;
+  let pendingIncomingTrades = 0;
   if (auth) {
-    try {
-      const cooldown = await packsRepository.getFreePackCooldownStatus(auth.user.id);
-      nextFreePackAt = cooldown.nextClaimAt;
-    } catch {
-      nextFreePackAt = null;
-    }
+    const [cooldownRes, tradesRes] = await Promise.all([
+      packsRepository.getFreePackCooldownStatus(auth.user.id).catch(() => null),
+      tradesRepository.listTradesForUser(auth.user.id, "PENDING").catch(() => []),
+    ]);
+    nextFreePackAt = cooldownRes?.nextClaimAt ?? null;
+    pendingIncomingTrades = tradesRes.filter(
+      (t) => t.direction === "INCOMING" && t.status === "PENDING",
+    ).length;
   }
 
   const user: NavbarUser | null = auth
@@ -24,6 +28,7 @@ export async function SiteHeader() {
         walletBalance: auth.walletBalance,
         isAdmin: isAdmin(auth.user),
         nextFreePackAt,
+        pendingIncomingTrades,
       }
     : null;
 

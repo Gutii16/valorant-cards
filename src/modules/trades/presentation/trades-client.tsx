@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Check, Clock, Plus, Search, Send, Sparkles, User, Users, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock, Plus, Search, Send, Sparkles, Users, X, Zap } from "lucide-react";
 import type { TradePartnerSummaryDto } from "@/app/api/v1/trades/partners/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { EmptyState, ErrorBanner } from "@/components/feedback/states";
+import { TwitchAvatar } from "@/components/shared/twitch-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,15 @@ const STATUS_BADGES: Record<
   CANCELLED: { label: "Cancelado", variant: "default" },
   EXPIRED: { label: "Expirado", variant: "default" },
 };
+
+const RARITY_FILTERS = [
+  { code: "ALL", label: "Todas" },
+  { code: "LEGENDARY", label: "Legendaria" },
+  { code: "EPIC", label: "Épica" },
+  { code: "RARE", label: "Rara" },
+  { code: "UNCOMMON", label: "Poco Común" },
+  { code: "COMMON", label: "Común" },
+] as const;
 
 const RARITY_RANK: Record<string, number> = {
   LEGENDARY: 5,
@@ -71,16 +81,27 @@ export function TradesClient({
       : null,
   );
 
-  // Step 2: Offered card (from my inventory)
+  // Step 2: Offered card (from my inventory) — default to duplicates if user has any
+  const hasAnyMyDupes = React.useMemo(
+    () => ownedCards.some((e) => e.availableQuantity > 0 && e.duplicates > 0),
+    [ownedCards],
+  );
   const [offerSearch, setOfferSearch] = React.useState("");
-  const [offerOnlyDupes, setOfferOnlyDupes] = React.useState(false);
-  const [offeredCardId, setOfferedCardId] = React.useState(ownedCards[0]?.card.id ?? "");
+  const [offerRarity, setOfferRarity] = React.useState<string>("ALL");
+  const [offerOnlyDupes, setOfferOnlyDupes] = React.useState(hasAnyMyDupes);
+  const [offeredCardId, setOfferedCardId] = React.useState(
+    () =>
+      ownedCards.find((e) => e.availableQuantity > 0 && e.duplicates > 0)?.card.id ??
+      ownedCards.find((e) => e.availableQuantity > 0)?.card.id ??
+      "",
+  );
 
   // Step 3: Requested card (real cards owned by selectedPartner!)
   const [partnerCards, setPartnerCards] = React.useState<InventoryCardEntry[]>([]);
   const [loadingPartnerCards, setLoadingPartnerCards] = React.useState(false);
   const [partnerCardsError, setPartnerCardsError] = React.useState<string | null>(null);
   const [requestSearch, setRequestSearch] = React.useState("");
+  const [requestRarity, setRequestRarity] = React.useState<string>("ALL");
   const [onlyMissingForMe, setOnlyMissingForMe] = React.useState(true);
   const [requestedCardId, setRequestedCardId] = React.useState(initialRequestedCardId ?? "");
 
@@ -204,6 +225,7 @@ export function TradesClient({
     const q = offerSearch.trim().toLowerCase();
     return availableMyCards.filter((e) => {
       if (offerOnlyDupes && e.duplicates <= 0) return false;
+      if (offerRarity !== "ALL" && e.card.rarity.code !== offerRarity) return false;
       if (!q) return true;
       return (
         e.card.name.toLowerCase().includes(q) ||
@@ -211,12 +233,13 @@ export function TradesClient({
         e.card.rarity.name.toLowerCase().includes(q)
       );
     });
-  }, [availableMyCards, offerSearch, offerOnlyDupes]);
+  }, [availableMyCards, offerSearch, offerOnlyDupes, offerRarity]);
 
   const filteredPartnerCards = React.useMemo(() => {
     const q = requestSearch.trim().toLowerCase();
-    const list = partnerCards.filter((e) => {
+    return partnerCards.filter((e) => {
       if (onlyMissingForMe && myOwnedCardIds.has(e.card.id)) return false;
+      if (requestRarity !== "ALL" && e.card.rarity.code !== requestRarity) return false;
       if (!q) return true;
       return (
         e.card.name.toLowerCase().includes(q) ||
@@ -224,8 +247,67 @@ export function TradesClient({
         e.card.rarity.name.toLowerCase().includes(q)
       );
     });
-    return list;
-  }, [partnerCards, requestSearch, onlyMissingForMe, myOwnedCardIds]);
+  }, [partnerCards, requestSearch, onlyMissingForMe, requestRarity, myOwnedCardIds]);
+
+  const partnerOwnedCardIds = React.useMemo(
+    () => new Set(partnerCards.map((e) => e.card.id)),
+    [partnerCards],
+  );
+
+  // Smart "Match Perfecto" suggestions: my dupes they don't own <-> their cards I don't own (preferring same rarity & their dupes)
+  const smartMatches = React.useMemo(() => {
+    if (!selectedPartner || partnerCards.length === 0) return [];
+    const myDupesForThem = availableMyCards.filter(
+      (e) => e.duplicates > 0 && !partnerOwnedCardIds.has(e.card.id),
+    );
+    const theirCardsForMe = partnerCards
+      .filter((e) => !myOwnedCardIds.has(e.card.id))
+      .sort((a, b) => {
+        const aDupe = a.duplicates > 0 ? 1 : 0;
+        const bDupe = b.duplicates > 0 ? 1 : 0;
+        if (aDupe !== bDupe) return bDupe - aDupe;
+        return (RARITY_RANK[b.card.rarity.code] ?? 0) - (RARITY_RANK[a.card.rarity.code] ?? 0);
+      });
+
+    if (myDupesForThem.length === 0 || theirCardsForMe.length === 0) return [];
+
+    const pairs: Array<{ offer: InventoryCardEntry; request: InventoryCardEntry; sameRarity: boolean }> = [];
+    const usedOffers = new Set<string>();
+    const usedRequests = new Set<string>();
+
+    // First pass: exact same rarity matches
+    for (const req of theirCardsForMe) {
+      if (pairs.length >= 3) break;
+      const match = myDupesForThem.find(
+        (o) => !usedOffers.has(o.card.id) && o.card.rarity.code === req.card.rarity.code,
+      );
+      if (match) {
+        usedOffers.add(match.card.id);
+        usedRequests.add(req.card.id);
+        pairs.push({ offer: match, request: req, sameRarity: true });
+      }
+    }
+
+    // Second pass: fill up to 3 with best available
+    if (pairs.length < 3) {
+      for (const req of theirCardsForMe) {
+        if (pairs.length >= 3) break;
+        if (usedRequests.has(req.card.id)) continue;
+        const match = myDupesForThem.find((o) => !usedOffers.has(o.card.id));
+        if (match) {
+          usedOffers.add(match.card.id);
+          usedRequests.add(req.card.id);
+          pairs.push({
+            offer: match,
+            request: req,
+            sameRarity: match.card.rarity.code === req.card.rarity.code,
+          });
+        }
+      }
+    }
+
+    return pairs;
+  }, [selectedPartner, partnerCards, availableMyCards, partnerOwnedCardIds, myOwnedCardIds]);
 
   const selectedOfferedEntry = React.useMemo(
     () => availableMyCards.find((e) => e.card.id === offeredCardId) ?? null,
@@ -430,18 +512,12 @@ export function TradesClient({
                               : "border-white/10 bg-obsidian/70 hover:border-white/30 hover:bg-white/[0.04]",
                           )}
                         >
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-graphite-900">
-                            {p.avatarUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={p.avatarUrl}
-                                alt={p.displayName}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <User className="h-4 w-4 text-slate-400" />
-                            )}
-                          </div>
+                          <TwitchAvatar
+                            avatarUrl={p.avatarUrl}
+                            displayName={p.displayName}
+                            size="sm"
+                            className="rounded-lg"
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-bold text-white">
                               @{p.displayName}
@@ -457,6 +533,64 @@ export function TradesClient({
                 )}
               </TacticalPanelContent>
             </TacticalPanel>
+
+            {/* SMART MATCHES: 1-click "Match Perfecto" suggestions */}
+            {smartMatches.length > 0 && selectedPartner ? (
+              <TacticalPanel className="border-emerald-500/40 bg-gradient-to-r from-emerald-950/35 via-graphite-900/90 to-crimson-950/30">
+                <TacticalPanelContent className="flex flex-col gap-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
+                        <Zap className="h-3.5 w-3.5" />
+                      </span>
+                      <h3 className="font-display text-sm font-black uppercase tracking-wider text-white">
+                        Match Perfecto con @{selectedPartner.displayName}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      Tus repetidas que le faltan ⇄ Sus cartas que te faltan
+                    </span>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {smartMatches.map((m) => {
+                      const active =
+                        offeredCardId === m.offer.card.id && requestedCardId === m.request.card.id;
+                      return (
+                        <button
+                          key={`${m.offer.card.id}-${m.request.card.id}`}
+                          type="button"
+                          onClick={() => {
+                            setOfferedCardId(m.offer.card.id);
+                            setRequestedCardId(m.request.card.id);
+                          }}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition-all cursor-pointer",
+                            active
+                              ? "border-emerald-400 bg-emerald-500/15 shadow-[0_0_18px_rgba(16,185,129,0.25)]"
+                              : "border-white/10 bg-obsidian/75 hover:border-emerald-400/50",
+                          )}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[11px] font-bold text-crimson-200">
+                              Das: {m.offer.card.name}
+                            </p>
+                            <p className="truncate text-[11px] font-bold text-emerald-200">
+                              Recibes: {m.request.card.name}
+                            </p>
+                            {m.sameRarity ? (
+                              <span className="mt-1 inline-block rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                                Misma rareza · {m.offer.card.rarity.name}
+                              </span>
+                            ) : null}
+                          </div>
+                          <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </TacticalPanelContent>
+              </TacticalPanel>
+            ) : null}
 
             {/* STEP 2 & STEP 3: Visual Card Pickers Side by Side */}
             <div className="grid gap-6 lg:grid-cols-2">
@@ -495,6 +629,23 @@ export function TradesClient({
                       placeholder="Buscar en tus cartas..."
                       className="h-9 pl-8 text-xs"
                     />
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {RARITY_FILTERS.map((rf) => (
+                      <button
+                        key={rf.code}
+                        type="button"
+                        onClick={() => setOfferRarity(rf.code)}
+                        className={cn(
+                          "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer",
+                          offerRarity === rf.code
+                            ? "bg-crimson-500/25 text-crimson-200 ring-1 ring-crimson-400/60"
+                            : "bg-obsidian/70 text-slate-400 hover:text-white",
+                        )}
+                      >
+                        {rf.label}
+                      </button>
+                    ))}
                   </div>
 
                   {filteredMyCards.length === 0 ? (
@@ -609,6 +760,23 @@ export function TradesClient({
                           placeholder={`Buscar en las cartas de @${selectedPartner.displayName}...`}
                           className="h-9 pl-8 text-xs"
                         />
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {RARITY_FILTERS.map((rf) => (
+                          <button
+                            key={rf.code}
+                            type="button"
+                            onClick={() => setRequestRarity(rf.code)}
+                            className={cn(
+                              "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer",
+                              requestRarity === rf.code
+                                ? "bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/60"
+                                : "bg-obsidian/70 text-slate-400 hover:text-white",
+                            )}
+                          >
+                            {rf.label}
+                          </button>
+                        ))}
                       </div>
 
                       {filteredPartnerCards.length === 0 ? (
@@ -732,10 +900,32 @@ export function TradesClient({
                     )}
                   </div>
 
-                  <div className="flex justify-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian text-crimson-300">
+                  <div className="flex flex-col items-center justify-center gap-1.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian text-crimson-300 shadow-[0_0_16px_rgba(255,46,76,0.25)]">
                       <ArrowLeftRight className="h-4 w-4" />
                     </div>
+                    {selectedOfferedEntry && selectedRequestedEntry ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wider",
+                          (RARITY_RANK[selectedOfferedEntry.card.rarity.code] ?? 0) ===
+                            (RARITY_RANK[selectedRequestedEntry.card.rarity.code] ?? 0)
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : (RARITY_RANK[selectedOfferedEntry.card.rarity.code] ?? 0) >
+                                (RARITY_RANK[selectedRequestedEntry.card.rarity.code] ?? 0)
+                              ? "bg-amber-500/20 text-amber-200"
+                              : "bg-sky-500/20 text-sky-200",
+                        )}
+                      >
+                        {(RARITY_RANK[selectedOfferedEntry.card.rarity.code] ?? 0) ===
+                        (RARITY_RANK[selectedRequestedEntry.card.rarity.code] ?? 0)
+                          ? "Misma rareza"
+                          : (RARITY_RANK[selectedOfferedEntry.card.rarity.code] ?? 0) >
+                              (RARITY_RANK[selectedRequestedEntry.card.rarity.code] ?? 0)
+                            ? "Oferta generosa"
+                            : "Pides superior"}
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="flex items-center gap-3.5 rounded-lg border border-emerald-500/30 bg-obsidian/80 p-3">
@@ -818,7 +1008,17 @@ export function TradesClient({
               <TacticalPanel key={trade.id}>
                 <TacticalPanelContent className="flex flex-col gap-5 p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <TwitchAvatar
+                        avatarUrl={null}
+                        displayName={
+                          trade.direction === "INCOMING"
+                            ? trade.initiator.displayName
+                            : trade.recipient.displayName
+                        }
+                        size="xs"
+                        className="rounded-md"
+                      />
                       <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                       <span className="text-sm font-semibold text-white">
                         {trade.direction === "INCOMING"
@@ -857,7 +1057,16 @@ export function TradesClient({
                                 />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate font-semibold text-white">{item.name}</p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="truncate font-semibold text-white">{item.name}</p>
+                                  {trade.direction === "INCOMING" &&
+                                  !myOwnedCardIds.has(item.cardId) ? (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-obsidian">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      ¡NUEVA PARA TI!
+                                    </span>
+                                  ) : null}
+                                </div>
                                 <p className="text-[11px] text-slate-400">
                                   {item.categoryName} ·{" "}
                                   <span style={{ color: item.rarityColorHex }}>
@@ -898,7 +1107,16 @@ export function TradesClient({
                                 />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate font-semibold text-white">{item.name}</p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="truncate font-semibold text-white">{item.name}</p>
+                                  {trade.direction === "INCOMING" &&
+                                  !myOwnedCardIds.has(item.cardId) ? (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-obsidian">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      ¡NUEVA PARA TI!
+                                    </span>
+                                  ) : null}
+                                </div>
                                 <p className="text-[11px] text-slate-400">
                                   {item.categoryName} ·{" "}
                                   <span style={{ color: item.rarityColorHex }}>
