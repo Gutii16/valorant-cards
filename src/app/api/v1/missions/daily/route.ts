@@ -10,7 +10,13 @@ import { mutationRateLimiter } from "@/lib/security/rate-limit";
 import { requireApiAuth } from "@/modules/auth/application/guards";
 
 export interface DailyMissionDto {
-  code: "OPEN_3_PACKS" | "RECYCLE_5_DUPS" | "COMPLETE_1_TRADE";
+  code:
+    | "OPEN_3_PACKS"
+    | "RECYCLE_5_DUPS"
+    | "COMPLETE_1_TRADE"
+    | "WEEKLY_OPEN_15_PACKS"
+    | "WEEKLY_COMPLETE_5_TRADES";
+  cadence: "DAILY" | "WEEKLY";
   title: string;
   description: string;
   progress: number;
@@ -24,6 +30,7 @@ export interface DailyMissionDto {
 
 const MISSION_DEFS: Array<{
   code: DailyMissionDto["code"];
+  cadence: DailyMissionDto["cadence"];
   title: string;
   description: string;
   target: number;
@@ -33,6 +40,7 @@ const MISSION_DEFS: Array<{
 }> = [
   {
     code: "OPEN_3_PACKS",
+    cadence: "DAILY",
     title: "Abre 3 packs hoy",
     description: "Desde la web o con !pack en Twitch.",
     target: 3,
@@ -42,6 +50,7 @@ const MISSION_DEFS: Array<{
   },
   {
     code: "RECYCLE_5_DUPS",
+    cadence: "DAILY",
     title: "Recicla 5 repetidas",
     description: "Usa el reciclaje de duplicados en /inventory.",
     target: 5,
@@ -51,12 +60,33 @@ const MISSION_DEFS: Array<{
   },
   {
     code: "COMPLETE_1_TRADE",
+    cadence: "DAILY",
     title: "Completa 1 intercambio",
     description: "Acepta o completa un trade en /trades.",
     target: 1,
     rewardLabel: "1x Pack Táctico Básico",
     rewardGutocoins: 0,
     rewardPackCode: "BASIC_PACK",
+  },
+  {
+    code: "WEEKLY_OPEN_15_PACKS",
+    cadence: "WEEKLY",
+    title: "Abre 15 packs esta semana",
+    description: "Acumula 15 aperturas entre la web y !pack en Twitch.",
+    target: 15,
+    rewardLabel: "1x Pack División Platino",
+    rewardGutocoins: 0,
+    rewardPackCode: "PREMIUM_PACK",
+  },
+  {
+    code: "WEEKLY_COMPLETE_5_TRADES",
+    cadence: "WEEKLY",
+    title: "Completa 5 intercambios",
+    description: "Cierra 5 intercambios aceptados esta semana en /trades.",
+    target: 5,
+    rewardLabel: "+250 GC",
+    rewardGutocoins: 250,
+    rewardPackCode: null,
   },
 ];
 
@@ -67,67 +97,108 @@ function getTodayUtcDateKey(): { dateKey: string; startOfDay: Date } {
   return { dateKey, startOfDay };
 }
 
+function getCurrentUtcWeekKey(): { weekKey: string; startOfWeek: Date } {
+  const now = new Date();
+  const utcDay = now.getUTCDay(); // 0 = Sunday, 1 = Monday, ...
+  const diffToMonday = utcDay === 0 ? -6 : 1 - utcDay;
+  const monday = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diffToMonday, 0, 0, 0),
+  );
+  const weekKey = `W-${monday.toISOString().slice(0, 10)}`;
+  return { weekKey, startOfWeek: monday };
+}
+
 async function computeDailyMissionsForUser(userId: string): Promise<{
   dateKey: string;
+  weekKey: string;
   missions: DailyMissionDto[];
 }> {
   const { dateKey, startOfDay } = getTodayUtcDateKey();
+  const { weekKey, startOfWeek } = getCurrentUtcWeekKey();
   const db = getDb();
 
-  const [packsRow, recycleRow, tradesRow, claimedRows] = await Promise.all([
-    db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(schema.packOpenings)
-      .where(and(eq(schema.packOpenings.userId, userId), gte(schema.packOpenings.openedAt, startOfDay))),
-    db
-      .select({ total: sql<number>`COALESCE(SUM(ABS(${schema.inventoryMovements.delta})), 0)::int` })
-      .from(schema.inventoryMovements)
-      .where(
-        and(
-          eq(schema.inventoryMovements.userId, userId),
-          inArray(schema.inventoryMovements.movementType, ["DUPLICATE_RECYCLE", "CRAFT_CONSUME"]),
-          gte(schema.inventoryMovements.createdAt, startOfDay),
+  const [packsRow, recycleRow, tradesRow, weeklyPacksRow, weeklyTradesRow, claimedRows] =
+    await Promise.all([
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.packOpenings)
+        .where(
+          and(eq(schema.packOpenings.userId, userId), gte(schema.packOpenings.openedAt, startOfDay)),
         ),
-      ),
-    db
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(schema.trades)
-      .where(
-        and(
-          or(eq(schema.trades.initiatorUserId, userId), eq(schema.trades.recipientUserId, userId)),
-          eq(schema.trades.status, "ACCEPTED"),
-          gte(schema.trades.resolvedAt, startOfDay),
+      db
+        .select({ total: sql<number>`COALESCE(SUM(ABS(${schema.inventoryMovements.delta})), 0)::int` })
+        .from(schema.inventoryMovements)
+        .where(
+          and(
+            eq(schema.inventoryMovements.userId, userId),
+            inArray(schema.inventoryMovements.movementType, ["DUPLICATE_RECYCLE", "CRAFT_CONSUME"]),
+            gte(schema.inventoryMovements.createdAt, startOfDay),
+          ),
         ),
-      ),
-    db
-      .select({ missionCode: schema.userDailyMissionClaims.missionCode })
-      .from(schema.userDailyMissionClaims)
-      .where(
-        and(
-          eq(schema.userDailyMissionClaims.userId, userId),
-          eq(schema.userDailyMissionClaims.missionDate, dateKey),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.trades)
+        .where(
+          and(
+            or(eq(schema.trades.initiatorUserId, userId), eq(schema.trades.recipientUserId, userId)),
+            eq(schema.trades.status, "ACCEPTED"),
+            gte(schema.trades.resolvedAt, startOfDay),
+          ),
         ),
-      ),
-  ]);
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.packOpenings)
+        .where(
+          and(
+            eq(schema.packOpenings.userId, userId),
+            gte(schema.packOpenings.openedAt, startOfWeek),
+          ),
+        ),
+      db
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.trades)
+        .where(
+          and(
+            or(eq(schema.trades.initiatorUserId, userId), eq(schema.trades.recipientUserId, userId)),
+            eq(schema.trades.status, "ACCEPTED"),
+            gte(schema.trades.resolvedAt, startOfWeek),
+          ),
+        ),
+      db
+        .select({
+          missionCode: schema.userDailyMissionClaims.missionCode,
+          missionDate: schema.userDailyMissionClaims.missionDate,
+        })
+        .from(schema.userDailyMissionClaims)
+        .where(
+          and(
+            eq(schema.userDailyMissionClaims.userId, userId),
+            inArray(schema.userDailyMissionClaims.missionDate, [dateKey, weekKey]),
+          ),
+        ),
+    ]);
 
   const progressByCode: Record<DailyMissionDto["code"], number> = {
     OPEN_3_PACKS: packsRow[0]?.count ?? 0,
     RECYCLE_5_DUPS: recycleRow[0]?.total ?? 0,
     COMPLETE_1_TRADE: tradesRow[0]?.count ?? 0,
+    WEEKLY_OPEN_15_PACKS: weeklyPacksRow[0]?.count ?? 0,
+    WEEKLY_COMPLETE_5_TRADES: weeklyTradesRow[0]?.count ?? 0,
   };
-  const claimedSet = new Set(claimedRows.map((r) => r.missionCode));
+  const claimedSet = new Set(claimedRows.map((r) => `${r.missionDate}:${r.missionCode}`));
 
   const missions: DailyMissionDto[] = MISSION_DEFS.map((def) => {
     const progress = Math.min(def.target, progressByCode[def.code] ?? 0);
+    const periodKey = def.cadence === "WEEKLY" ? weekKey : dateKey;
     return {
       ...def,
       progress,
       completed: progress >= def.target,
-      claimed: claimedSet.has(def.code),
+      claimed: claimedSet.has(`${periodKey}:${def.code}`),
     };
   });
 
-  return { dateKey, missions };
+  return { dateKey, weekKey, missions };
 }
 
 export async function GET(request: NextRequest) {
@@ -144,7 +215,13 @@ export async function GET(request: NextRequest) {
 }
 
 const claimSchema = z.object({
-  missionCode: z.enum(["OPEN_3_PACKS", "RECYCLE_5_DUPS", "COMPLETE_1_TRADE"]),
+  missionCode: z.enum([
+    "OPEN_3_PACKS",
+    "RECYCLE_5_DUPS",
+    "COMPLETE_1_TRADE",
+    "WEEKLY_OPEN_15_PACKS",
+    "WEEKLY_COMPLETE_5_TRADES",
+  ]),
 });
 
 export async function POST(request: NextRequest) {
@@ -154,7 +231,7 @@ export async function POST(request: NextRequest) {
     mutationRateLimiter.consume(`daily-mission-claim:${auth.user.id}`);
 
     const body = claimSchema.parse(await request.json());
-    const { dateKey, missions } = await computeDailyMissionsForUser(auth.user.id);
+    const { dateKey, weekKey, missions } = await computeDailyMissionsForUser(auth.user.id);
     const targetMission = missions.find((m) => m.code === body.missionCode);
 
     if (!targetMission) {
@@ -164,14 +241,17 @@ export async function POST(request: NextRequest) {
       throw new ValidationError("Aún no has completado esta misión.");
     }
     if (targetMission.claimed) {
-      throw new ConflictError("Ya has reclamado esta misión hoy.");
+      throw new ConflictError("Ya has reclamado esta misión.");
     }
+
+    const periodKey = targetMission.cadence === "WEEKLY" ? weekKey : dateKey;
+    const cadenceLabel = targetMission.cadence === "WEEKLY" ? "Misión semanal" : "Misión diaria";
 
     const db = getDb();
     await db.transaction(async (tx) => {
       await tx.insert(schema.userDailyMissionClaims).values({
         userId: auth.user.id,
-        missionDate: dateKey,
+        missionDate: periodKey,
         missionCode: targetMission.code,
         rewardGutocoins: targetMission.rewardGutocoins,
         rewardPackCode: targetMission.rewardPackCode,
@@ -201,9 +281,9 @@ export async function POST(request: NextRequest) {
             amount: targetMission.rewardGutocoins,
             balanceAfter: nextBalance,
             txType: "DAILY_BONUS",
-            reason: `Misión diaria: ${targetMission.title}`,
+            reason: `${cadenceLabel}: ${targetMission.title}`,
             referenceType: "DAILY_MISSION",
-            idempotencyKey: `mission:${auth.user.id}:${dateKey}:${targetMission.code}`,
+            idempotencyKey: `mission:${auth.user.id}:${periodKey}:${targetMission.code}`,
           });
         }
       }
@@ -212,10 +292,10 @@ export async function POST(request: NextRequest) {
         await tx.insert(schema.userPackVouchers).values({
           userId: auth.user.id,
           voucherType: "EVENT_REWARD",
-          label: `Misión diaria · ${targetMission.title}`,
+          label: `${cadenceLabel} · ${targetMission.title}`,
           allowedPackCodes: [targetMission.rewardPackCode],
           source: "EVENT",
-          idempotencyKey: `mission-pack:${auth.user.id}:${dateKey}:${targetMission.code}:${randomUUID()}`,
+          idempotencyKey: `mission-pack:${auth.user.id}:${periodKey}:${targetMission.code}:${randomUUID()}`,
         });
       }
     });

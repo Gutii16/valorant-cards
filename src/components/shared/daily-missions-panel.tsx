@@ -60,19 +60,22 @@ export function DailyMissionsPanel() {
           <div className="flex items-center gap-2">
             <Flame className="h-4 w-4 text-amber-400" />
             <h2 className="font-display text-sm font-black uppercase tracking-wider text-white">
-              Misiones Diarias de Directo
+              Misiones Diarias / Semanales
             </h2>
           </div>
           {notice ? (
             <span className="text-xs font-semibold text-emerald-300">{notice}</span>
           ) : (
-            <span className="font-mono text-[11px] text-slate-400">Se reinician cada día</span>
+            <span className="font-mono text-[11px] text-slate-400">
+              Diarias cada día · Semanales cada lunes
+            </span>
           )}
         </div>
 
         <div className="grid gap-3 md:grid-cols-3">
           {missions.map((m) => {
             const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+            const isWeekly = m.cadence === "WEEKLY";
             return (
               <div
                 key={m.code}
@@ -82,19 +85,33 @@ export function DailyMissionsPanel() {
                     ? "border-emerald-500/35 bg-emerald-500/5"
                     : m.completed
                       ? "border-amber-400/60 bg-amber-500/10"
-                      : "border-white/10 bg-obsidian/70",
+                      : isWeekly
+                        ? "border-purple-400/35 bg-purple-950/20"
+                        : "border-white/10 bg-obsidian/70",
                 )}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-display text-xs font-bold uppercase tracking-wide text-white">
-                      {m.title}
-                    </p>
-                    <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider",
+                          isWeekly
+                            ? "bg-purple-500/25 text-purple-200 ring-1 ring-purple-400/40"
+                            : "bg-crimson-500/20 text-crimson-200 ring-1 ring-crimson-400/35",
+                        )}
+                      >
+                        {isWeekly ? "Semanal" : "Diaria"}
+                      </span>
+                      <p className="font-display text-xs font-bold uppercase tracking-wide text-white">
+                        {m.title}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
                       {m.rewardLabel}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">{m.description}</p>
+                  <p className="mt-1.5 text-[11px] text-slate-400">{m.description}</p>
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
