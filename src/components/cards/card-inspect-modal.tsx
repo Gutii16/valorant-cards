@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -80,8 +81,20 @@ export function CardInspectModal({
             <div className="flex flex-col items-center gap-3 md:col-span-5">
               <div
                 className={cn(
-                  "relative flex aspect-[3/4.2] w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-5 shadow-2xl",
-                  isLocked ? "border-dashed border-white/15" : rarityStyle.borderClass,
+                  "relative flex aspect-[3/4.2] w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border-2 p-5 shadow-2xl",
+                  isLocked
+                    ? "border-dashed border-white/15 bg-graphite-900"
+                    : showBack
+                      ? card.rarity.code === "LEGENDARY"
+                        ? "border-amber-400/85 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_34px_rgba(255,46,76,0.5)]"
+                        : card.rarity.code === "EPIC"
+                          ? "border-purple-400/80 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_26px_rgba(192,132,252,0.38)]"
+                          : card.rarity.code === "RARE"
+                            ? "border-sky-400/75 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_22px_rgba(56,189,248,0.3)]"
+                            : card.rarity.code === "UNCOMMON"
+                              ? "border-emerald-400/70 bg-gradient-to-br from-[#0a2b20] via-[#0a1c17] to-[#06100d] shadow-[0_0_20px_rgba(52,211,153,0.25)]"
+                              : "border-slate-400/60 bg-gradient-to-br from-[#232734] via-[#151822] to-[#0c0e14] shadow-[0_0_20px_rgba(148,163,184,0.2)]"
+                      : cn("bg-graphite-900", rarityStyle.borderClass),
                 )}
               >
                 {isLocked ? (
@@ -94,17 +107,65 @@ export function CardInspectModal({
                     </p>
                   </div>
                 ) : showBack ? (
-                  <div className="m-auto flex flex-col items-center gap-3 text-center">
-                    <div className="tactical-clip flex h-24 w-24 items-center justify-center border border-crimson-500/50 bg-obsidian shadow-[0_0_25px_rgba(255,46,76,0.25)]">
-                      <span className="font-display text-3xl font-black tracking-widest text-white">
-                        VC
-                      </span>
+                  <>
+                    <div
+                      className={cn(
+                        "pointer-events-none absolute inset-0",
+                        card.rarity.code === "LEGENDARY"
+                          ? "bg-[radial-gradient(circle_at_50%_38%,rgba(255,46,76,0.42),rgba(251,191,36,0.12)_48%,transparent_72%)]"
+                          : card.rarity.code === "EPIC"
+                            ? "bg-[radial-gradient(circle_at_50%_38%,rgba(192,132,252,0.34),transparent_70%)]"
+                            : card.rarity.code === "RARE"
+                              ? "bg-[radial-gradient(circle_at_50%_38%,rgba(56,189,248,0.3),transparent_70%)]"
+                              : card.rarity.code === "UNCOMMON"
+                                ? "bg-[radial-gradient(circle_at_50%_38%,rgba(52,211,153,0.28),transparent_70%)]"
+                                : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
+                      )}
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.03)_0px,rgba(255,255,255,0.03)_2px,transparent_2px,transparent_12px)]" />
+                    <div
+                      className={cn(
+                        "pointer-events-none absolute inset-2.5 rounded-lg border",
+                        card.rarity.code === "LEGENDARY"
+                          ? "border-amber-400/35"
+                          : card.rarity.code === "EPIC"
+                            ? "border-purple-400/30"
+                            : card.rarity.code === "RARE"
+                              ? "border-sky-400/25"
+                              : card.rarity.code === "UNCOMMON"
+                                ? "border-emerald-400/25"
+                                : "border-slate-400/25",
+                      )}
+                    />
+                    <div className="relative z-10 m-auto flex flex-col items-center gap-3 text-center">
+                      <div
+                        className={cn(
+                          "relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
+                          card.rarity.code === "LEGENDARY"
+                            ? "border-amber-400/80 shadow-[0_0_30px_rgba(255,46,76,0.65)]"
+                            : card.rarity.code === "EPIC"
+                              ? "border-purple-400/75 shadow-[0_0_26px_rgba(192,132,252,0.5)]"
+                              : card.rarity.code === "RARE"
+                                ? "border-sky-400/70 shadow-[0_0_24px_rgba(56,189,248,0.45)]"
+                                : card.rarity.code === "UNCOMMON"
+                                  ? "border-emerald-400/65 shadow-[0_0_22px_rgba(52,211,153,0.4)]"
+                                  : "border-slate-400/60 shadow-[0_0_20px_rgba(148,163,184,0.3)]",
+                        )}
+                      >
+                        <Image
+                          src="/logo.png"
+                          alt="GutaCrew Cards"
+                          width={96}
+                          height={96}
+                          className="h-full w-full scale-105 object-cover"
+                        />
+                      </div>
+                      <p className="font-display text-xs font-black uppercase tracking-[0.2em] text-white/95">
+                        GUTACREW CARDS
+                      </p>
+                      <p className="text-[11px] text-slate-300">{entry.collectionName}</p>
                     </div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-crimson-400">
-                      GUTACREW ARCHIVE
-                    </p>
-                    <p className="text-[11px] text-slate-400">{entry.collectionName}</p>
-                  </div>
+                  </>
                 ) : (
                   <>
                     <div
