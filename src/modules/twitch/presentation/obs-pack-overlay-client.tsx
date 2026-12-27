@@ -45,7 +45,7 @@ const TEST_PACK_EVENT: ObsOverlayPackEvent = {
   collectorAvatarUrl: null,
   packCode: "PREMIUM_PACK",
   packName: "Pack División Platino",
-  packImageUrl: "/packs/premium-pack.svg",
+  packImageUrl: "/packs/premium-pack.jpg",
   source: "TWITCH_COMMAND",
   cards: [
     {
@@ -130,7 +130,7 @@ const TEST_GOD_PACK_EVENT: ObsOverlayPackEvent = {
   collectorAvatarUrl: null,
   packCode: "LEGENDARY_PACK",
   packName: "Pack Sangre Inmortal",
-  packImageUrl: "/packs/legendary-pack.svg",
+  packImageUrl: "/packs/legendary-pack.jpg",
   source: "TWITCH_COMMAND",
   cards: [
     {

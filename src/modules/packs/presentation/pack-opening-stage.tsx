@@ -35,12 +35,12 @@ import type {
 } from "@/modules/packs/infrastructure/packs.repository";
 
 const PACK_ARTWORK_BY_CODE: Record<string, string> = {
-  BASIC_PACK: "/packs/basic-pack.svg",
-  PREMIUM_PACK: "/packs/premium-pack.svg",
-  SPECIAL_PACK: "/packs/special-pack.svg",
-  LEGENDARY_PACK: "/packs/legendary-pack.svg",
-  RADIANT_PACK: "/packs/radiant-pack.svg",
-  EVENT_PACK: "/packs/event-pack.svg",
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  RADIANT_PACK: "/packs/radiant-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.jpg",
 };
 
 const RARITY_RANK: Record<string, number> = {
