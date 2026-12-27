@@ -12,7 +12,7 @@ export function DailyMissionsPanel() {
   const router = useRouter();
   const [missions, setMissions] = React.useState<DailyMissionDto[] | null>(null);
   const [claiming, setClaiming] = React.useState<string | null>(null);
-  const [notice, setNotice] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -40,13 +40,24 @@ export function DailyMissionsPanel() {
       });
       const json = (await res.json()) as {
         data?: { missions: DailyMissionDto[]; rewardLabel: string };
+        error?: { message?: string };
       };
       if (res.ok && json.data) {
         setMissions(json.data.missions);
-        setNotice(`¡Recompensa reclamada: ${json.data.rewardLabel}! Ya está disponible abajo.`);
+        setNotice({
+          type: "ok",
+          text: `¡Recompensa reclamada: ${json.data.rewardLabel}! Ya está disponible abajo.`,
+        });
         window.dispatchEvent(new CustomEvent("vc:packs-sync"));
         router.refresh();
+      } else {
+        setNotice({
+          type: "err",
+          text: json.error?.message ?? "No se pudo reclamar la misión. Inténtalo de nuevo.",
+        });
       }
+    } catch {
+      setNotice({ type: "err", text: "Error de conexión al reclamar la misión." });
     } finally {
       setClaiming(null);
     }
@@ -65,7 +76,14 @@ export function DailyMissionsPanel() {
             </h2>
           </div>
           {notice ? (
-            <span className="text-xs font-semibold text-emerald-300">{notice}</span>
+            <span
+              className={cn(
+                "text-xs font-semibold",
+                notice.type === "err" ? "text-crimson-300" : "text-emerald-300",
+              )}
+            >
+              {notice.text}
+            </span>
           ) : (
             <span className="font-mono text-[11px] text-slate-400">
               Diarias cada día · Semanales cada lunes

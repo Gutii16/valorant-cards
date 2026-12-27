@@ -321,7 +321,7 @@ export async function POST(request: NextRequest) {
       if (targetMission.rewardPackCode) {
         await tx.insert(schema.userPackVouchers).values({
           userId: auth.user.id,
-          voucherType: "EVENT_REWARD",
+          voucherType: "ADMIN_GIFT",
           label: `${cadenceLabel} · ${targetMission.title}`,
           allowedPackCodes: [targetMission.rewardPackCode],
           source: "EVENT",
