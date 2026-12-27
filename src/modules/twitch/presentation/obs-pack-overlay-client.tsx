@@ -240,20 +240,25 @@ function getSourceLabel(source: string): string {
   }
 }
 
-function getOverlayLayoutClasses(cardCount: number): { containerMaxW: string; gridCols: string } {
+function getOverlayLayoutClasses(cardCount: number): {
+  containerMaxW: string;
+  gridCols: string;
+  cardArtHeight: string;
+} {
   switch (cardCount) {
     case 1:
-      return { containerMaxW: "max-w-[340px]", gridCols: "grid-cols-1" };
+      return { containerMaxW: "max-w-[340px]", gridCols: "grid-cols-1", cardArtHeight: "h-48" };
     case 2:
-      return { containerMaxW: "max-w-[520px]", gridCols: "grid-cols-2" };
+      return { containerMaxW: "max-w-[520px]", gridCols: "grid-cols-2", cardArtHeight: "h-48" };
     case 3:
-      return { containerMaxW: "max-w-[700px]", gridCols: "grid-cols-3" };
+      return { containerMaxW: "max-w-[700px]", gridCols: "grid-cols-3", cardArtHeight: "h-48" };
     case 4:
-      return { containerMaxW: "max-w-[880px]", gridCols: "grid-cols-4" };
+      return { containerMaxW: "max-w-[880px]", gridCols: "grid-cols-4", cardArtHeight: "h-48" };
     case 5:
-      return { containerMaxW: "max-w-[1040px]", gridCols: "grid-cols-5" };
+      return { containerMaxW: "max-w-[1040px]", gridCols: "grid-cols-5", cardArtHeight: "h-48" };
     default:
-      return { containerMaxW: "max-w-[1200px]", gridCols: "grid-cols-6" };
+      // 6 cards -> 3 arriba y 3 abajo (2 filas de 3)
+      return { containerMaxW: "max-w-[760px]", gridCols: "grid-cols-3", cardArtHeight: "h-36" };
   }
 }
 
@@ -668,7 +673,12 @@ export function ObsPackOverlayClient({
                       )}
                     />
                   ) : null}
-                  <div className="relative h-48 w-full overflow-hidden bg-graphite-950">
+                  <div
+                    className={cn(
+                      "relative w-full overflow-hidden bg-graphite-950",
+                      overlayLayout.cardArtHeight,
+                    )}
+                  >
                     <div
                       className="pointer-events-none absolute inset-0 opacity-35"
                       style={{
