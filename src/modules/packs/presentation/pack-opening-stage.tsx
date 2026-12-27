@@ -413,12 +413,25 @@ export function PackOpeningStage({
                               : "border-white/20 hover:border-crimson-500/60",
                         )}
                       >
-                        <div className="tactical-clip flex h-16 w-16 items-center justify-center border border-crimson-500/50 bg-obsidian font-display text-xl font-black text-white transition-transform group-hover:scale-110">
-                          VC
+                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.18),transparent_65%)]" />
+                        <div className="relative z-10 flex flex-col items-center gap-3">
+                          <div className="tactical-clip flex h-20 w-20 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_28px_rgba(255,46,76,0.55)] ring-1 ring-crimson-400/60 transition-transform duration-300 group-hover:scale-110">
+                            <span className="font-display text-2xl font-black tracking-tighter text-white">
+                              VC
+                            </span>
+                            <span className="mt-1 rounded-xs bg-obsidian/85 px-1.5 py-[2px] font-mono text-[9px] font-extrabold tracking-[0.16em] text-crimson-300">
+                              GTD
+                            </span>
+                          </div>
+                          <div className="flex flex-col items-center gap-0.5 text-center">
+                            <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/90">
+                              GUTACREW CARDS
+                            </span>
+                            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-crimson-300">
+                              Pulsa para revelar
+                            </span>
+                          </div>
                         </div>
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-crimson-300">
-                          Pulsa para revelar
-                        </span>
                         {item.wasGuaranteedSlot ? (
                           <Badge variant="crimson" className="text-[9px]">
                             Slot Garantizado
