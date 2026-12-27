@@ -344,10 +344,10 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   const cleanHost = config.apiBaseUrl.replace(/^https?:\/\//, "");
 
   if (event.command === "ayuda") {
-    const modExtra = event.isModOrBroadcaster ? " · !gt regalar · !gt sorteo" : "";
+    const modExtra = event.isModOrBroadcaster ? " · !vc regalar · !vc sorteo" : "";
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comando unificado !gt (o !vc): !gt pack (o !pack, gratis c/10m) · !gt album (cartas y GC) · !gt top (Top 5) · !gt entrar (sorteos)${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos !vc: !vc pack (o !pack, gratis c/10m) · !vc album (cartas y GC) · !vc top (Top 5) · !vc entrar (sorteos)${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
     );
     return;
   }
@@ -560,7 +560,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     if (!targetRaw) {
       sendChat(
         event.channel,
-        `@${event.displayName} Uso: !gt regalar @usuario <cantidad> [basico|platino|diamante|ascenso|inmortal|radiante|elegir]`,
+        `@${event.displayName} Uso: !vc regalar @usuario <cantidad> [basico|platino|diamante|ascenso|inmortal|radiante|elegir]`,
       );
       return;
     }
