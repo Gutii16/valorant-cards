@@ -119,10 +119,35 @@ function getCurrentUtcWeekKey(): { weekKey: string; startOfWeek: Date } {
   return { weekKey, startOfWeek: monday };
 }
 
+export interface AllMissionsBonusDto {
+  code: "ALL_MISSIONS_BONUS";
+  title: string;
+  description: string;
+  progress: number;
+  target: number;
+  rewardLabel: string;
+  rewardGutocoins: number;
+  rewardPackCode: string;
+  rewardPackCount: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
+const ALL_MISSIONS_BONUS_DEF = {
+  code: "ALL_MISSIONS_BONUS" as const,
+  title: "Gran Premio · Todas las Misiones",
+  description: "Completa las 6 misiones (3 diarias + 3 semanales) para desbloquear este cofre.",
+  rewardLabel: "3x Pack División Platino + 250 GC",
+  rewardGutocoins: 250,
+  rewardPackCode: "PREMIUM_PACK",
+  rewardPackCount: 3,
+};
+
 async function computeDailyMissionsForUser(userId: string): Promise<{
   dateKey: string;
   weekKey: string;
   missions: DailyMissionDto[];
+  allMissionsBonus: AllMissionsBonusDto;
 }> {
   const { dateKey, startOfDay } = getTodayUtcDateKey();
   const { weekKey, startOfWeek } = getCurrentUtcWeekKey();
@@ -227,7 +252,16 @@ async function computeDailyMissionsForUser(userId: string): Promise<{
     };
   });
 
-  return { dateKey, weekKey, missions };
+  const completedCount = missions.filter((m) => m.completed).length;
+  const allMissionsBonus: AllMissionsBonusDto = {
+    ...ALL_MISSIONS_BONUS_DEF,
+    progress: completedCount,
+    target: missions.length,
+    completed: completedCount >= missions.length,
+    claimed: claimedSet.has(`${weekKey}:${ALL_MISSIONS_BONUS_DEF.code}`),
+  };
+
+  return { dateKey, weekKey, missions, allMissionsBonus };
 }
 
 export async function GET(request: NextRequest) {
@@ -251,6 +285,7 @@ const claimSchema = z.object({
     "WEEKLY_OPEN_15_PACKS",
     "WEEKLY_COMPLETE_5_TRADES",
     "WEEKLY_RECYCLE_25_DUPS",
+    "ALL_MISSIONS_BONUS",
   ]),
 });
 
@@ -261,33 +296,60 @@ export async function POST(request: NextRequest) {
     mutationRateLimiter.consume(`daily-mission-claim:${auth.user.id}`);
 
     const body = claimSchema.parse(await request.json());
-    const { dateKey, weekKey, missions } = await computeDailyMissionsForUser(auth.user.id);
-    const targetMission = missions.find((m) => m.code === body.missionCode);
+    const { dateKey, weekKey, missions, allMissionsBonus } = await computeDailyMissionsForUser(
+      auth.user.id,
+    );
 
-    if (!targetMission) {
+    const isGrandBonus = body.missionCode === "ALL_MISSIONS_BONUS";
+    const targetMission = isGrandBonus
+      ? null
+      : missions.find((m) => m.code === body.missionCode) ?? null;
+
+    if (!isGrandBonus && !targetMission) {
       throw new ValidationError("Misión no encontrada.");
     }
-    if (!targetMission.completed) {
-      throw new ValidationError("Aún no has completado esta misión.");
-    }
-    if (targetMission.claimed) {
-      throw new ConflictError("Ya has reclamado esta misión.");
-    }
 
-    const periodKey = targetMission.cadence === "WEEKLY" ? weekKey : dateKey;
-    const cadenceLabel = targetMission.cadence === "WEEKLY" ? "Misión semanal" : "Misión diaria";
+    const completed = isGrandBonus ? allMissionsBonus.completed : targetMission!.completed;
+    const claimed = isGrandBonus ? allMissionsBonus.claimed : targetMission!.claimed;
+    const title = isGrandBonus ? allMissionsBonus.title : targetMission!.title;
+    const rewardLabel = isGrandBonus ? allMissionsBonus.rewardLabel : targetMission!.rewardLabel;
+    const rewardGutocoins = isGrandBonus
+      ? allMissionsBonus.rewardGutocoins
+      : targetMission!.rewardGutocoins;
+    const rewardPackCode = isGrandBonus
+      ? allMissionsBonus.rewardPackCode
+      : targetMission!.rewardPackCode;
+    const rewardPackCount = isGrandBonus ? allMissionsBonus.rewardPackCount : rewardPackCode ? 1 : 0;
+    const periodKey =
+      isGrandBonus || targetMission!.cadence === "WEEKLY" ? weekKey : dateKey;
+    const cadenceLabel = isGrandBonus
+      ? "Gran Premio Misiones"
+      : targetMission!.cadence === "WEEKLY"
+        ? "Misión semanal"
+        : "Misión diaria";
+
+    if (!completed) {
+      throw new ValidationError(
+        isGrandBonus
+          ? "Completa las 6 misiones primero para reclamar el Gran Premio."
+          : "Aún no has completado esta misión.",
+      );
+    }
+    if (claimed) {
+      throw new ConflictError("Ya has reclamado esta recompensa.");
+    }
 
     const db = getDb();
     await db.transaction(async (tx) => {
       await tx.insert(schema.userDailyMissionClaims).values({
         userId: auth.user.id,
         missionDate: periodKey,
-        missionCode: targetMission.code,
-        rewardGutocoins: targetMission.rewardGutocoins,
-        rewardPackCode: targetMission.rewardPackCode,
+        missionCode: body.missionCode,
+        rewardGutocoins,
+        rewardPackCode,
       });
 
-      if (targetMission.rewardGutocoins > 0) {
+      if (rewardGutocoins > 0) {
         const walletRows = await tx
           .select({ id: schema.walletAccounts.id, balance: schema.walletAccounts.balance })
           .from(schema.walletAccounts)
@@ -295,12 +357,12 @@ export async function POST(request: NextRequest) {
           .limit(1);
 
         if (walletRows[0]) {
-          const nextBalance = walletRows[0].balance + targetMission.rewardGutocoins;
+          const nextBalance = walletRows[0].balance + rewardGutocoins;
           await tx
             .update(schema.walletAccounts)
             .set({
               balance: nextBalance,
-              lifetimeEarned: sql`${schema.walletAccounts.lifetimeEarned} + ${targetMission.rewardGutocoins}`,
+              lifetimeEarned: sql`${schema.walletAccounts.lifetimeEarned} + ${rewardGutocoins}`,
               updatedAt: new Date(),
             })
             .where(eq(schema.walletAccounts.id, walletRows[0].id));
@@ -308,31 +370,32 @@ export async function POST(request: NextRequest) {
           await tx.insert(schema.walletTransactions).values({
             walletAccountId: walletRows[0].id,
             userId: auth.user.id,
-            amount: targetMission.rewardGutocoins,
+            amount: rewardGutocoins,
             balanceAfter: nextBalance,
             txType: "DAILY_BONUS",
-            reason: `${cadenceLabel}: ${targetMission.title}`,
+            reason: `${cadenceLabel}: ${title}`,
             referenceType: "DAILY_MISSION",
-            idempotencyKey: `mission:${auth.user.id}:${periodKey}:${targetMission.code}`,
+            idempotencyKey: `mission:${auth.user.id}:${periodKey}:${body.missionCode}`,
           });
         }
       }
 
-      if (targetMission.rewardPackCode) {
-        await tx.insert(schema.userPackVouchers).values({
+      if (rewardPackCode && rewardPackCount > 0) {
+        const voucherRows = Array.from({ length: rewardPackCount }, () => ({
           userId: auth.user.id,
           voucherType: "ADMIN_GIFT",
-          label: `${cadenceLabel} · ${targetMission.title}`,
-          allowedPackCodes: [targetMission.rewardPackCode],
+          label: `${cadenceLabel} · ${title}`,
+          allowedPackCodes: [rewardPackCode],
           source: "EVENT",
-          idempotencyKey: `mission-pack:${auth.user.id}:${periodKey}:${targetMission.code}:${randomUUID()}`,
-        });
+          idempotencyKey: `mission-pack:${auth.user.id}:${periodKey}:${body.missionCode}:${randomUUID()}`,
+        }));
+        await tx.insert(schema.userPackVouchers).values(voucherRows);
       }
     });
 
     const updated = await computeDailyMissionsForUser(auth.user.id);
     return apiOk(
-      { ...updated, claimedCode: targetMission.code, rewardLabel: targetMission.rewardLabel },
+      { ...updated, claimedCode: body.missionCode, rewardLabel },
       { status: 201, requestId: getRequestId(request) },
     );
   } catch (error) {
