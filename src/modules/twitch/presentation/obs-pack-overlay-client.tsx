@@ -40,7 +40,7 @@ const TEST_PACK_EVENT: ObsOverlayPackEvent = {
   collectorUsername: "gutaardo16_",
   collectorAvatarUrl: null,
   packCode: "PREMIUM_PACK",
-  packName: "Pack División Oro",
+  packName: "Pack División Platino",
   packImageUrl: "/packs/premium-pack.svg",
   source: "TWITCH_COMMAND",
   cards: [

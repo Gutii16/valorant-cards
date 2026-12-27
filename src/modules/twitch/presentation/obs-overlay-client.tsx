@@ -43,7 +43,7 @@ const TEST_EPIC_EVENT: ObsOverlayPullEvent = {
   openedAt: new Date().toISOString(),
   collectorDisplayName: "gutaardo16_",
   collectorUsername: "gutaardo16_",
-  packName: "Pack División Oro",
+  packName: "Pack División Platino",
   source: "TWITCH_COMMAND",
   wasNewDiscovery: true,
   card: {

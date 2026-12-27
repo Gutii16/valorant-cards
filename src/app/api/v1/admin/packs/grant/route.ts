@@ -32,7 +32,7 @@ const PACK_DISPLAY_NAMES: Record<string, string> = {
   STANDARD_3: "Pack a elegir (Básico, Premium o Especial)",
   ELITE_3: "Pack Élite a elegir (GutaCrew, Legendario o Supremo)",
   BASIC_PACK: "Pack Táctico Básico",
-  PREMIUM_PACK: "Pack División Oro",
+  PREMIUM_PACK: "Pack División Platino",
   SPECIAL_PACK: "Pack Élite Diamante",
   EVENT_PACK: "Pack Ascenso GutaCrew",
   LEGENDARY_PACK: "Pack Sangre Inmortal",

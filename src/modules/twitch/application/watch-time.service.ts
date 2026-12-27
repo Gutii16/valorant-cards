@@ -213,7 +213,7 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
           nextStreak === 3
             ? { code: "BASIC_PACK", label: "Racha de 3 directos · Pack Táctico Básico" }
             : nextStreak === 5
-              ? { code: "PREMIUM_PACK", label: "Racha de 5 directos · Pack División Oro" }
+              ? { code: "PREMIUM_PACK", label: "Racha de 5 directos · Pack División Platino" }
               : nextStreak > 0 && nextStreak % 7 === 0
                 ? { code: "SPECIAL_PACK", label: `Racha de ${nextStreak} directos · Pack Élite Diamante` }
                 : null;
