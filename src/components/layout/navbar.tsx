@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -104,11 +105,15 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-          <div className="tactical-clip flex h-9 w-9 shrink-0 flex-col items-center justify-center bg-gradient-to-br from-crimson-500 to-crimson-600 leading-none shadow-[0_0_20px_rgba(255,46,76,0.45)] transition-transform group-hover:scale-105">
-            <span className="font-display text-xs font-black tracking-tighter text-white">VC</span>
-            <span className="mt-0.5 rounded-xs bg-obsidian/80 px-1 py-[1px] font-mono text-[7px] font-extrabold tracking-[0.12em] text-crimson-300">
-              GTD
-            </span>
+          <div className="tactical-clip relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden bg-black shadow-[0_0_20px_rgba(255,46,76,0.45)] ring-1 ring-crimson-500/40 transition-transform group-hover:scale-105">
+            <Image
+              src="/logo.png"
+              alt="GutaCrew Cards"
+              width={36}
+              height={36}
+              priority
+              className="h-full w-full object-cover"
+            />
           </div>
           <div className="flex flex-col leading-none lg:hidden xl:flex">
             <span className="whitespace-nowrap font-display text-xs font-bold uppercase tracking-[0.14em] text-white">
