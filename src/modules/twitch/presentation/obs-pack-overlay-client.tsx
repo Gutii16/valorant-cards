@@ -749,7 +749,7 @@ export function ObsPackOverlayClient({
             {/* Footer */}
             <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
               <span>Usa !pack en el chat para abrir tu sobre gratis</span>
-              <span>gutacrew.valorantcards.com · @gutaardo16_</span>
+              <span>cards.gutacrew.com · @gutaardo16_</span>
             </div>
           </motion.div>
         ) : null}

@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
       return apiOk(
         {
           granted: false,
-          chatMessage: `@${body.giftedBy} El usuario @${cleanTarget} aún no ha entrado en gutacrew.valorantcards.com con Twitch.`,
+          chatMessage: `@${body.giftedBy} El usuario @${cleanTarget} aún no ha entrado en cards.gutacrew.com con Twitch.`,
         },
         { requestId: getRequestId(request) },
       );
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
         targetUsername: target.username,
         quantity: body.quantity,
         packLabel: resolved.label,
-        chatMessage: `🎁 ¡@${body.giftedBy} ha regalado ${body.quantity}x ${resolved.label} a @${target.displayName}! Ábrelos ya en gutacrew.valorantcards.com/packs`,
+        chatMessage: `🎁 ¡@${body.giftedBy} ha regalado ${body.quantity}x ${resolved.label} a @${target.displayName}! Ábrelos ya en cards.gutacrew.com/packs`,
       },
       { status: 201, requestId: getRequestId(request) },
     );

@@ -45,7 +45,7 @@ export default function OpenGraphImage() {
                 GUTACREW · @GUTAARDO16_
               </span>
               <span style={{ fontSize: "22px", fontWeight: 800, color: "#E2E8F0" }}>
-                gutacrew.valorantcards.com
+                cards.gutacrew.com
               </span>
             </div>
           </div>

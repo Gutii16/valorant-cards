@@ -362,7 +362,7 @@ export function ObsOverlayClient({
                 {active.card.name}
               </h2>
               <p className="mt-2 font-mono text-[11px] text-slate-400">
-                gutacrew.valorantcards.com · @gutaardo16_
+                cards.gutacrew.com · @gutaardo16_
               </p>
             </div>
           </motion.div>
@@ -408,7 +408,7 @@ export function ObsOverlayClient({
             </div>
 
             <p className="font-mono text-xs text-slate-300">
-              Canjéalos ya → <span className="text-crimson-300">gutacrew.valorantcards.com</span>
+              Canjéalos ya → <span className="text-crimson-300">cards.gutacrew.com</span>
             </p>
           </motion.div>
         ) : null}

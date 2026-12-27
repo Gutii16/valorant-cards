@@ -29,13 +29,15 @@ export function proxy(request: NextRequest): NextResponse {
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   const { pathname, search } = request.nextUrl;
 
-  // Canonical 308 redirect from apex/www valorantcards.com to gutacrew.valorantcards.com (except /api/*)
+  // Canonical 308 redirect from old valorantcards.com domains to cards.gutacrew.com (except /api/*)
   const rawHost = (request.headers.get("host") ?? "").toLowerCase().split(":")[0];
   if (
-    (rawHost === "valorantcards.com" || rawHost === "www.valorantcards.com") &&
+    (rawHost === "valorantcards.com" ||
+      rawHost === "www.valorantcards.com" ||
+      rawHost === "gutacrew.valorantcards.com") &&
     !pathname.startsWith("/api/")
   ) {
-    const targetUrl = new URL(`https://gutacrew.valorantcards.com${pathname}${search}`);
+    const targetUrl = new URL(`https://cards.gutacrew.com${pathname}${search}`);
     const redirectResponse = NextResponse.redirect(targetUrl, 308);
     redirectResponse.headers.set("X-Request-Id", requestId);
     return redirectResponse;

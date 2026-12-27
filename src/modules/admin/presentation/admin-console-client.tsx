@@ -362,16 +362,16 @@ export function AdminConsoleClient({
   }
 
   const obsPacksOverlayUrl = obsOverlayToken
-    ? `https://gutacrew.valorantcards.com/overlay/packs?token=${obsOverlayToken}`
+    ? `https://cards.gutacrew.com/overlay/packs?token=${obsOverlayToken}`
     : "";
   const obsPullsOverlayUrl = obsOverlayToken
-    ? `https://gutacrew.valorantcards.com/overlay/pulls?token=${obsOverlayToken}`
+    ? `https://cards.gutacrew.com/overlay/pulls?token=${obsOverlayToken}`
     : "";
   const obsGoalOverlayUrl = obsOverlayToken
-    ? `https://gutacrew.valorantcards.com/overlay/goal?token=${obsOverlayToken}`
+    ? `https://cards.gutacrew.com/overlay/goal?token=${obsOverlayToken}`
     : "";
   const obsOverlayUrl = obsOverlayToken
-    ? `https://gutacrew.valorantcards.com/overlay?token=${obsOverlayToken}`
+    ? `https://cards.gutacrew.com/overlay?token=${obsOverlayToken}`
     : "";
 
   const initialDiscordWebhook = React.useMemo(() => {

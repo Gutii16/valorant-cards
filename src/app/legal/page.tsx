@@ -85,7 +85,7 @@ export default function LegalPage() {
             </li>
             <li>
               <strong className="text-white">Dominio:</strong>{" "}
-              <code className="text-slate-200">https://gutacrew.valorantcards.com</code>
+              <code className="text-slate-200">https://cards.gutacrew.com</code>
             </li>
           </ul>
           <p className="text-xs leading-relaxed text-slate-400">
