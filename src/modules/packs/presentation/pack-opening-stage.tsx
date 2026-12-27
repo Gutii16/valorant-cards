@@ -253,7 +253,7 @@ export function PackOpeningStage({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-obsidian/95 p-4 backdrop-blur-xl sm:p-8",
+        "fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain bg-obsidian/97 p-4 sm:bg-obsidian/94 sm:p-8 sm:backdrop-blur-md",
         isBulkOpening ? "justify-start" : "justify-center",
       )}
     >
@@ -497,15 +497,16 @@ export function PackOpeningStage({
                 return (
                   <motion.div
                     key={`${opening.openingId}-${item.slotIndex}`}
-                    initial={{ opacity: 0, y: 24, scale: 0.92 }}
+                    initial={{ opacity: 0, y: 20, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{
-                      delay: isBulkOpening ? Math.min(idx * 0.025, 0.45) : idx * 0.08,
+                      delay: isBulkOpening ? Math.min(idx * 0.025, 0.45) : idx * 0.07,
                       type: "spring",
-                      stiffness: 260,
-                      damping: 22,
+                      stiffness: 280,
+                      damping: 24,
                     }}
                     className={cn(
+                      "card-stage-3d",
                       isBulkOpening
                         ? "w-[calc(50%-0.5rem)] sm:w-[180px] lg:w-[196px]"
                         : opening.items.length <= 3
@@ -543,7 +544,7 @@ export function PackOpeningStage({
                             }
                             onClick={() => revealCard(item)}
                             className={cn(
-                              "group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4 transition-all cursor-pointer",
+                              "card-gpu touch-manipulation group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4 transition-colors cursor-pointer",
                               isChargingLeg
                                 ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_55px_rgba(255,46,76,0.85)]"
                                 : isChargingEpic
@@ -626,11 +627,11 @@ export function PackOpeningStage({
                       })()
                     ) : (
                       <motion.div
-                        initial={{ rotateY: 90, opacity: 0.4, scale: 0.95 }}
+                        initial={{ rotateY: 85, opacity: 0.45, scale: 0.95 }}
                         animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 24 }}
                         className={cn(
-                          "holo-sheen relative flex aspect-[3/4.3] w-full flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 shadow-2xl",
+                          "card-gpu holo-sheen relative flex aspect-[3/4.3] w-full flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 shadow-2xl",
                           rarityStyle.borderClass,
                         )}
                       >

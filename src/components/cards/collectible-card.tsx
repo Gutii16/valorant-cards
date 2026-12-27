@@ -40,9 +40,10 @@ export function CollectibleCard({
       <motion.button
         type="button"
         whileHover={{ y: -3 }}
+        whileTap={{ scale: 0.98 }}
         onClick={onSelect}
         className={cn(
-          "group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/90 p-3.5 text-left transition-all cursor-pointer",
+          "card-gpu touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/95 p-3.5 text-left transition-colors cursor-pointer",
           rarityStyle.ringClass,
           "hover:border-white/30",
         )}
@@ -72,10 +73,10 @@ export function CollectibleCard({
           ) : null}
           <div className="pointer-events-none absolute inset-0 bg-obsidian/20" />
           <div className="relative z-10 flex flex-col items-center justify-center gap-2">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-obsidian/80 text-slate-300 shadow-lg backdrop-blur-sm transition-colors group-hover:border-crimson-500/50 group-hover:text-crimson-300">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-obsidian/90 text-slate-300 shadow-lg transition-colors group-hover:border-crimson-500/50 group-hover:text-crimson-300">
               <Lock className="h-5 w-5" />
             </div>
-            <span className="rounded-full border border-white/10 bg-obsidian/80 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-300 backdrop-blur-sm">
+            <span className="rounded-full border border-white/10 bg-obsidian/90 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-300">
               Bloqueada
             </span>
           </div>
@@ -111,11 +112,12 @@ export function CollectibleCard({
   return (
     <motion.button
       type="button"
-      whileHover={{ y: -6, scale: 1.015 }}
-      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+      whileHover={{ y: -5, scale: 1.015 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ type: "spring", stiffness: 340, damping: 26 }}
       onClick={onSelect}
       className={cn(
-        "group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
+        "card-gpu touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
         rarityStyle.borderClass,
         rarityStyle.holoClass,
       )}

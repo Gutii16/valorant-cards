@@ -43,11 +43,31 @@
       100% 100%,
       48px 48px,
       48px 48px;
-    background-attachment: fixed;
+    background-attachment: scroll;
     color: #f5f7fa;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  @media (min-width: 1024px) and (hover: hover) {
+    body {
+      background-attachment: fixed;
+    }
+  }
+}
+
+.card-stage-3d {
+  perspective: 1100px;
+  -webkit-perspective: 1100px;
+}
+
+.card-gpu {
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 
 .tactical-clip {
@@ -86,10 +106,10 @@
 
 @keyframes holo-sweep {
   0% {
-    transform: translateX(-120%) skewX(-18deg);
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
   }
   100% {
-    transform: translateX(220%) skewX(-18deg);
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
   }
 }
 
@@ -103,12 +123,15 @@
     rgba(255, 255, 255, 0.14) 50%,
     transparent 65%
   );
-  transform: translateX(-120%) skewX(-18deg);
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  will-change: transform;
   pointer-events: none;
 }
 
-.holo-sheen:hover::after {
-  animation: holo-sweep 0.9s ease-out;
+@media (hover: hover) {
+  .holo-sheen:hover::after {
+    animation: holo-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
