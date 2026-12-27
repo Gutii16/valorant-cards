@@ -12,6 +12,7 @@ import {
   type LeaderboardEntryDto,
   type LeaderboardMetric,
 } from "@/modules/leaderboard/domain/types";
+import { syncMissingTwitchAvatars } from "@/modules/twitch/application/watch-time.service";
 
 const METRIC_META: Record<
   LeaderboardMetric,
@@ -67,6 +68,22 @@ async function loadLeaderboard(rawMetric?: string): Promise<LeaderboardLoadResul
 
   try {
     const res = await getLeaderboardService({ metric: safeMetric, page: 1, pageSize: 25 });
+    const missingAny = res.entries.some((e) => !e.avatarUrl);
+    if (missingAny) {
+      const synced = await syncMissingTwitchAvatars(
+        res.entries.map((e) => ({
+          userId: e.userId,
+          username: e.username,
+          avatarUrl: e.avatarUrl,
+        })),
+      );
+      if (synced.size > 0) {
+        for (const entry of res.entries) {
+          const freshAvatar = synced.get(entry.userId);
+          if (freshAvatar) entry.avatarUrl = freshAvatar;
+        }
+      }
+    }
     return { status: "ok", metric: res.metric, entries: res.entries };
   } catch {
     return { status: "unavailable", metric: safeMetric };

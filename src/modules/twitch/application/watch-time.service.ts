@@ -28,6 +28,81 @@ interface CachedStreamStatus {
 
 let cachedAppToken: CachedToken | null = null;
 let cachedStreamStatus: CachedStreamStatus | null = null;
+const avatarLookupCooldown = new Map<string, number>();
+
+/**
+ * Backfills missing Twitch profile photos (`profile_image_url`) via Twitch Helix Users API
+ * for users created through Twitch chat (!pack / watch-time) who haven't signed in on web yet.
+ */
+export async function syncMissingTwitchAvatars(
+  candidates: Array<{ userId: string; username: string; avatarUrl: string | null }>,
+): Promise<Map<string, string>> {
+  const resolved = new Map<string, string>();
+  const now = Date.now();
+  const missing = candidates
+    .filter((c) => {
+      if (c.avatarUrl && c.avatarUrl.trim().length > 0) return false;
+      const login = c.username.trim().toLowerCase();
+      if (!login) return false;
+      const lastAttempt = avatarLookupCooldown.get(login) ?? 0;
+      return now - lastAttempt > 10 * 60_000;
+    })
+    .slice(0, 100);
+
+  if (missing.length === 0) return resolved;
+
+  const env = getServerEnv();
+  const token = await getTwitchAppAccessToken();
+  if (!token || !env.TWITCH_CLIENT_ID) return resolved;
+
+  for (const m of missing) {
+    avatarLookupCooldown.set(m.username.trim().toLowerCase(), now);
+  }
+
+  try {
+    const params = new URLSearchParams();
+    for (const m of missing) {
+      params.append("login", m.username.trim().toLowerCase());
+    }
+    const res = await fetch(`https://api.twitch.tv/helix/users?${params.toString()}`, {
+      headers: {
+        "Client-Id": env.TWITCH_CLIENT_ID,
+        Authorization: `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return resolved;
+
+    const json = (await res.json()) as {
+      data?: Array<{ login?: string; profile_image_url?: string }>;
+    };
+    const byLogin = new Map<string, string>();
+    for (const u of json.data ?? []) {
+      if (u.login && u.profile_image_url) {
+        byLogin.set(u.login.toLowerCase(), u.profile_image_url);
+      }
+    }
+    if (byLogin.size === 0) return resolved;
+
+    const db = getDb();
+    await Promise.all(
+      missing.map(async (m) => {
+        const avatar = byLogin.get(m.username.trim().toLowerCase());
+        if (!avatar) return;
+        resolved.set(m.userId, avatar);
+        await db
+          .update(schema.users)
+          .set({ avatarUrl: avatar })
+          .where(eq(schema.users.id, m.userId))
+          .catch(() => undefined);
+      }),
+    );
+  } catch {
+    // Non-fatal: fallback to styled initials avatar if Helix is unreachable
+  }
+
+  return resolved;
+}
 
 async function getTwitchAppAccessToken(): Promise<string | null> {
   const now = Date.now();
