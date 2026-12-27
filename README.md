@@ -4,7 +4,7 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 
 > **Estado actual**: **`BETA` (en actualización continua)** — Consulta el historial de versiones en [CHANGELOG.md](./CHANGELOG.md).
 
-> **Propiedad y Aviso Legal**: Software privado con **todos los derechos reservados © 2026 Diego (`@gutaardo16_` / GutaCrew)** — ver [LICENSE](./LICENSE). Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**GutoCredits**) sin dinero real, pagos ni compraventa.
+> **Propiedad y Aviso Legal**: Licencia **Source-Available (Solo lectura / Portfolio · Todos los derechos reservados © 2026 Diego `@gutaardo16_`)** — ver [LICENSE](./LICENSE). Puedes consultar el código en GitHub y la guía de arquitectura [AI_CONTEXT.md](./AI_CONTEXT.md), pero no copiarlo, desplegarlo ni redistribuirlo sin permiso expreso. Proyecto comunitario fan 100% gratuito bajo la política *Legal Jibber Jabber* de Riot Games, no afiliado ni respaldado por Riot Games, Inc. ni Twitch Interactive, Inc. Economía 100% virtual (**GutoCredits**) sin dinero real, pagos ni compraventa.
 
 ---
 
@@ -18,13 +18,10 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
   - Colección `Edición Radiante — Especiales GutaCrew` reservada (`0` cartas) para futuras cartas originales inventadas de la comunidad.
   - Álbum interactivo con siluetas para cartas bloqueadas, filtros, búsqueda, ordenación, paginación y modal de inspección con volteo anverso/reverso.
 - **6 Packs Progresivos, Lotes con Descuento, RNG Criptográfico, God Pack, Pity y Economía (`/packs`, `/inventory`)**:
-  - 6 packs con portadas 3D propias y probabilidades estrictamente crecientes según su coste en GutoCredits (más probabilidad ultra-rara de **God Pack** del **0,05%** con todo Legendarias y sesgo natural de duplicados para alargar el álbum):
-    - `BASIC_PACK` (**160 GC**, **5 cartas** · `0,5%` Legendaria) — gratis cada **10 min** + lotes x5 (-10%) y x10 (-20%).
-    - `PREMIUM_PACK` (**260 GC**, **5 cartas** · `1,5%` Legendaria / `10%` Épica).
-    - `SPECIAL_PACK` (**420 GC**, **5 cartas** · `3,5%` Legendaria / `15%` Épica · 1 Rara+ garantizada).
-    - `EVENT_PACK` (**580 GC**, **5 cartas** · `6%` Legendaria / `20%` Épica · 1 Rara+ garantizada).
-    - `LEGENDARY_PACK` (**900 GC**, **4 cartas** · `11%` Legendaria / `28%` Épica · 1 Épica+ garantizada).
-    - `RADIANT_PACK` (**1.600 GC**, **4 cartas** · `18%` Legendaria / `35%` Épica · 1 Épica+ garantizada).
+  - **6 Packs Progresivos con Portadas 3D de Rangos**: *Básico (Plata)*, *División Platino*, *Élite Diamante*, *Ascenso GutaCrew (Ascendente)*, *Sangre Inmortal (Inmortal)* y *Top 1 Radiante*, con lotes x5 (-10%) / x10 (-20%), protección Pity Legendaria hasta 67% y probabilidad ultra-rara de **God Pack (0,05%)**.
+  - **Sonidos Progresivos y Suspense**: audio escalonado por rareza (excepto Común) + retardo de suspense, vibración y onda expansiva en cartas **Épicas** y **Legendarias** tanto en la web como en el overlay de OBS.
+  - **Misiones Diarias y Semanales**: 3 misiones diarias + 3 semanales con entrega instantánea de packs/GC y **Gran Premio** (`3x Pack División Platino + 250 GC`) al completar las 6.
+  - **Centro de Intercambios 2.0 (`/trades`)**: apertura directa en *Crear Intercambio*, sugerencias automáticas **Match Perfecto** en 1 clic, filtros por rareza, indicador de equilibrio y badge de ofertas pendientes en la barra superior.
   - **Pack de Bienvenida**: `500 GutoCredits + 1 Pack Normal Gratis` al registrarse.
   - **Temporizador en vivo** del pack gratis cada **10 minutos** en la barra superior y en `/packs` (sincronizado con `!pack`; requiere **30 min viendo el directo** para abrir packs).
   - **Protección Pity Legendaria**: probabilidad progresiva desde el pack 10 hasta **67%** en el pack 15.
@@ -45,12 +42,13 @@ Plataforma web full-stack de álbum digital de cartas coleccionables de **VALORA
 ```text
 valorant-cards/
 ├── src/
-│   ├── app/                  # App Router: páginas SSR/RSC, favicon VC/GTD y Route Handlers /api/v1/*
-│   ├── components/           # UI reutilizable, layout, presencia en vivo, cartas HD y estados
-│   ├── lib/                  # DB/Drizzle (Supavisor), env, seguridad (OAuth/CSRF/profanity/upload), site-config
+│   ├── app/                  # App Router: páginas SSR/RSC, favicon circular GT y Route Handlers /api/v1/*
+│   ├── components/           # UI reutilizable, layout, marca de agua GT, presencia en vivo, cartas HD y estados
+│   ├── lib/                  # DB/Drizzle (Supavisor), env, audio, seguridad (OAuth/CSRF/profanity/upload), site-config
 │   └── modules/              # 13 dominios modulares (domain / application / infrastructure / presentation)
 ├── public/
-│   ├── packs/                # 6 portadas propias de sobres (5 JPG 3D + radiant-pack.svg)
+│   ├── logo-transparent.png  # Logo GT transparente (navbar y marca de agua global)
+│   ├── packs/                # 6 portadas 3D de sobres con emblemas de rango (.jpg)
 │   └── collections/          # Portadas propias de Amuletos, Títulos y Especiales GutaCrew
 ├── supabase/migrations/      # 22 migraciones SQL versionadas (0001–0022)
 ├── twitch-bot/               # Bot autónomo de chat Twitch (IRC/TLS, iniciar-bot.bat + Dockerfile)
@@ -90,6 +88,7 @@ npm run dev
 
 ## Documentación Técnica y Control Operativo
 
+- **[Contexto para IA y Arquitectura General (`AI_CONTEXT.md`)](./AI_CONTEXT.md)**
 - **[Historial de Versiones (Changelog)](./CHANGELOG.md)**
 - **[Panel de Control, Todas las URLs y Guía de Operación](./docs/CONTROL_PANEL_Y_URLS.md)** *(empieza por aquí)*
 - [Arquitectura](./docs/ARCHITECTURE.md)
