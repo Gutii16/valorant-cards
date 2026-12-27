@@ -61,8 +61,19 @@ export function PackOpeningStage({
 }) {
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
+  const [chargingSlots, setChargingSlots] = React.useState<Record<number, "EPIC" | "LEGENDARY">>(
+    {},
+  );
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [epicFlash, setEpicFlash] = React.useState<OpenedCardDto | null>(null);
+  const suspenseTimersRef = React.useRef<number[]>([]);
+
+  React.useEffect(() => {
+    const timers = suspenseTimersRef.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, []);
   const [soundMuted, setSoundMuted] = React.useState<boolean>(() => isLegendarySoundMuted());
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
 
@@ -123,13 +134,20 @@ export function PackOpeningStage({
   const epicCount = opening.items.filter((i) => i.card.rarityCode === "EPIC").length;
   const rareCount = opening.items.filter((i) => i.card.rarityCode === "RARE").length;
 
-  function revealCard(item: OpenedCardDto) {
-    if (revealedIndices.has(item.slotIndex)) return;
+  function completeReveal(item: OpenedCardDto, playEffects = true) {
+    setChargingSlots((prev) => {
+      if (!(item.slotIndex in prev)) return prev;
+      const next = { ...prev };
+      delete next[item.slotIndex];
+      return next;
+    });
     setRevealedIndices((prev) => {
+      if (prev.has(item.slotIndex)) return prev;
       const next = new Set(prev);
       next.add(item.slotIndex);
       return next;
     });
+    if (!playEffects) return;
     if (item.card.rarityCode === "LEGENDARY") {
       playLegendaryRewardSound();
       setEpicFlash(null);
@@ -154,34 +172,72 @@ export function PackOpeningStage({
     }
   }
 
+  function revealCard(item: OpenedCardDto) {
+    if (revealedIndices.has(item.slotIndex) || item.slotIndex in chargingSlots) return;
+
+    if (item.card.rarityCode === "LEGENDARY" || item.card.rarityCode === "EPIC") {
+      const rarity = item.card.rarityCode;
+      const delayMs = rarity === "LEGENDARY" ? 1450 : 950;
+      setChargingSlots((prev) => ({ ...prev, [item.slotIndex]: rarity }));
+      const t = window.setTimeout(() => {
+        completeReveal(item, true);
+      }, delayMs);
+      suspenseTimersRef.current.push(t);
+      return;
+    }
+
+    completeReveal(item, true);
+  }
+
   function revealAll() {
-    const unrevealedLeg = opening.items.find(
-      (i) => i.card.rarityCode === "LEGENDARY" && !revealedIndices.has(i.slotIndex),
+    const unrevealed = opening.items.filter(
+      (i) => !revealedIndices.has(i.slotIndex) && !(i.slotIndex in chargingSlots),
     );
-    const unrevealedEpic = opening.items.find(
-      (i) => i.card.rarityCode === "EPIC" && !revealedIndices.has(i.slotIndex),
+    if (unrevealed.length === 0) return;
+
+    const normalItems = unrevealed.filter(
+      (i) => i.card.rarityCode !== "LEGENDARY" && i.card.rarityCode !== "EPIC",
     );
-    const unrevealedRare = opening.items.find(
-      (i) => i.card.rarityCode === "RARE" && !revealedIndices.has(i.slotIndex),
-    );
-    const unrevealedUncommon = opening.items.find(
-      (i) => i.card.rarityCode === "UNCOMMON" && !revealedIndices.has(i.slotIndex),
-    );
-    const all = new Set(opening.items.map((i) => i.slotIndex));
-    setRevealedIndices(all);
-    if (unrevealedLeg) {
-      playLegendaryRewardSound();
-      setEpicFlash(null);
-      setLegendaryFlash(unrevealedLeg);
-      window.setTimeout(() => setLegendaryFlash(null), 2400);
-    } else if (unrevealedEpic) {
-      playEpicRewardSound();
-      setEpicFlash(unrevealedEpic);
-      window.setTimeout(() => setEpicFlash(null), 1900);
-    } else if (unrevealedRare) {
-      playRareRewardSound();
-    } else if (unrevealedUncommon) {
-      playUncommonRewardSound();
+    const epicItems = unrevealed.filter((i) => i.card.rarityCode === "EPIC");
+    const legItems = unrevealed.filter((i) => i.card.rarityCode === "LEGENDARY");
+
+    if (normalItems.length > 0) {
+      setRevealedIndices((prev) => {
+        const next = new Set(prev);
+        for (const item of normalItems) next.add(item.slotIndex);
+        return next;
+      });
+    }
+
+    if (legItems.length === 0 && epicItems.length === 0) {
+      if (normalItems.some((i) => i.card.rarityCode === "RARE")) {
+        playRareRewardSound();
+      } else if (normalItems.some((i) => i.card.rarityCode === "UNCOMMON")) {
+        playUncommonRewardSound();
+      }
+      return;
+    }
+
+    // Suspense buildup for Epic & Legendary cards even on "Revelar todas"
+    setChargingSlots((prev) => {
+      const next = { ...prev };
+      for (const item of epicItems) next[item.slotIndex] = "EPIC";
+      for (const item of legItems) next[item.slotIndex] = "LEGENDARY";
+      return next;
+    });
+
+    if (epicItems.length > 0) {
+      const tEpic = window.setTimeout(() => {
+        epicItems.forEach((item, idx) => completeReveal(item, idx === 0 && legItems.length === 0));
+      }, 950);
+      suspenseTimersRef.current.push(tEpic);
+    }
+
+    if (legItems.length > 0) {
+      const tLeg = window.setTimeout(() => {
+        legItems.forEach((item, idx) => completeReveal(item, idx === 0));
+      }, 1500);
+      suspenseTimersRef.current.push(tLeg);
     }
   }
 
@@ -458,44 +514,116 @@ export function PackOpeningStage({
                     )}
                   >
                     {!isRevealed ? (
-                      <motion.button
-                        type="button"
-                        whileHover={{ y: -6, scale: 1.03 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => revealCard(item)}
-                        className="group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] p-4 shadow-[0_0_24px_rgba(15,23,42,0.65)] transition-colors hover:border-slate-300/75 cursor-pointer"
-                      >
-                        {/* Neutral tactical radial glow */}
-                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]" />
-                        {/* Subtle diagonal tactical pattern */}
-                        <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
-                        {/* Inner ornamental card-back frame */}
-                        <div className="pointer-events-none absolute inset-2.5 rounded-lg border border-slate-400/25" />
-                        <div className="relative z-10 flex flex-col items-center gap-3">
-                          <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-slate-400/60 bg-black shadow-[0_0_24px_rgba(148,163,184,0.3)] transition-transform duration-300 group-hover:scale-110">
-                            <Image
-                              src="/logo.png"
-                              alt="GutaCrew Cards"
-                              width={96}
-                              height={96}
-                              className="h-full w-full scale-105 object-cover"
+                      (() => {
+                        const chargingRarity = chargingSlots[item.slotIndex] ?? null;
+                        const isChargingLeg = chargingRarity === "LEGENDARY";
+                        const isChargingEpic = chargingRarity === "EPIC";
+                        return (
+                          <motion.button
+                            type="button"
+                            whileHover={chargingRarity ? undefined : { y: -6, scale: 1.03 }}
+                            whileTap={chargingRarity ? undefined : { scale: 0.97 }}
+                            animate={
+                              isChargingLeg
+                                ? {
+                                    x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
+                                    scale: [1, 1.04, 1.07, 1.1],
+                                  }
+                                : isChargingEpic
+                                  ? {
+                                      x: [0, -4, 4, -5, 5, -3, 3, 0],
+                                      scale: [1, 1.03, 1.06],
+                                    }
+                                  : undefined
+                            }
+                            transition={
+                              chargingRarity
+                                ? { duration: isChargingLeg ? 1.4 : 0.9, ease: "easeInOut" }
+                                : undefined
+                            }
+                            onClick={() => revealCard(item)}
+                            className={cn(
+                              "group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4 transition-all cursor-pointer",
+                              isChargingLeg
+                                ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_55px_rgba(255,46,76,0.85)]"
+                                : isChargingEpic
+                                  ? "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_45px_rgba(168,85,247,0.75)]"
+                                  : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-[0_0_24px_rgba(15,23,42,0.65)] hover:border-slate-300/75",
+                            )}
+                          >
+                            {/* Neutral or suspense-charged radial glow */}
+                            <div
+                              className={cn(
+                                "pointer-events-none absolute inset-0",
+                                isChargingLeg
+                                  ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.55),rgba(251,191,36,0.22)_50%,transparent_75%)]"
+                                  : isChargingEpic
+                                    ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.5),transparent_72%)]"
+                                    : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
+                              )}
                             />
-                          </div>
-                          <div className="flex flex-col items-center gap-0.5 text-center">
-                            <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/95">
-                              GUTACREW CARDS
-                            </span>
-                            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-slate-300">
-                              Pulsa para revelar
-                            </span>
-                          </div>
-                        </div>
-                        {item.wasGuaranteedSlot ? (
-                          <Badge variant="crimson" className="relative z-10 text-[9px]">
-                            Slot Garantizado
-                          </Badge>
-                        ) : null}
-                      </motion.button>
+                            {/* Subtle diagonal tactical pattern */}
+                            <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
+                            {/* Inner ornamental card-back frame */}
+                            <div
+                              className={cn(
+                                "pointer-events-none absolute inset-2.5 rounded-lg border",
+                                isChargingLeg
+                                  ? "border-amber-400/60"
+                                  : isChargingEpic
+                                    ? "border-purple-400/55"
+                                    : "border-slate-400/25",
+                              )}
+                            />
+                            <div className="relative z-10 flex flex-col items-center gap-3">
+                              <div
+                                className={cn(
+                                  "relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black transition-transform duration-300 group-hover:scale-110",
+                                  isChargingLeg
+                                    ? "border-amber-400 shadow-[0_0_38px_rgba(255,46,76,0.85)]"
+                                    : isChargingEpic
+                                      ? "border-purple-400 shadow-[0_0_32px_rgba(168,85,247,0.8)]"
+                                      : "border-slate-400/60 shadow-[0_0_24px_rgba(148,163,184,0.3)]",
+                                )}
+                              >
+                                <Image
+                                  src="/logo.png"
+                                  alt="GutaCrew Cards"
+                                  width={96}
+                                  height={96}
+                                  className="h-full w-full scale-105 object-cover"
+                                />
+                              </div>
+                              <div className="flex flex-col items-center gap-0.5 text-center">
+                                <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/95">
+                                  {isChargingLeg
+                                    ? "¡ALERTA LEGENDARIA!"
+                                    : isChargingEpic
+                                      ? "¡ENERGÍA ÉPICA!"
+                                      : "GUTACREW CARDS"}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "font-mono text-[9px] font-bold uppercase tracking-[0.22em]",
+                                    isChargingLeg
+                                      ? "animate-pulse text-amber-300"
+                                      : isChargingEpic
+                                        ? "animate-pulse text-fuchsia-300"
+                                        : "text-slate-300",
+                                  )}
+                                >
+                                  {chargingRarity ? "Desbloqueando..." : "Pulsa para revelar"}
+                                </span>
+                              </div>
+                            </div>
+                            {item.wasGuaranteedSlot ? (
+                              <Badge variant="crimson" className="relative z-10 text-[9px]">
+                                Slot Garantizado
+                              </Badge>
+                            ) : null}
+                          </motion.button>
+                        );
+                      })()
                     ) : (
                       <motion.div
                         initial={{ rotateY: 90, opacity: 0.4, scale: 0.95 }}

@@ -262,6 +262,24 @@ function getOverlayLayoutClasses(cardCount: number): {
   }
 }
 
+function computeCardRevealDelaysSec(cards: ObsOverlayPackCard[], isGodPack: boolean): number[] {
+  const delays: number[] = [];
+  let cursor = 0.35;
+  for (let i = 0; i < cards.length; i += 1) {
+    const card = cards[i]!;
+    if (!isGodPack) {
+      if (card.rarityCode === "LEGENDARY") {
+        cursor += 1.45;
+      } else if (card.rarityCode === "EPIC") {
+        cursor += 0.95;
+      }
+    }
+    delays.push(cursor);
+    cursor += 0.65;
+  }
+  return delays;
+}
+
 function selectVisibleCards(cards: ObsOverlayPackCard[]): {
   visible: ObsOverlayPackCard[];
   hiddenCount: number;
@@ -398,10 +416,15 @@ export function ObsPackOverlayClient({
   React.useEffect(() => {
     if (!active) return;
     const godPack = isGodPackEvent(active);
+    const { visible } = selectVisibleCards(active.cards);
+    const delays = computeCardRevealDelaysSec(visible, godPack);
+    const lastCardRevealMs = Math.round((delays[delays.length - 1] ?? 3) * 1000);
+    const introMs = godPack ? 2800 : 2400;
+    const totalHideMs = Math.max(godPack ? 15500 : 12500, introMs + lastCardRevealMs + 5500);
 
     const revealTimer = window.setTimeout(() => {
       setPhase("reveal");
-    }, godPack ? 2800 : 2400);
+    }, introMs);
 
     const hideTimer = window.setTimeout(() => {
       setActive(null);
@@ -414,7 +437,7 @@ export function ObsPackOverlayClient({
             : prev,
         );
       }
-    }, godPack ? 15500 : 12500);
+    }, totalHideMs);
 
     return () => {
       window.clearTimeout(revealTimer);
@@ -422,14 +445,15 @@ export function ObsPackOverlayClient({
     };
   }, [active, testMode, loop]);
 
-  // Play staggered rarity sounds as each card flips in during the reveal phase
+  // Play staggered rarity sounds synced with each card's reveal delay (including Epic/Legendary suspense)
   React.useEffect(() => {
     if (!active || phase !== "reveal" || muted || isGodPackEvent(active)) return;
     const { visible } = selectVisibleCards(active.cards);
+    const delays = computeCardRevealDelaysSec(visible, false);
     const timers: number[] = [];
 
     visible.forEach((card, idx) => {
-      const delayMs = Math.round((0.35 + idx * 0.65) * 1000);
+      const delayMs = Math.round((delays[idx] ?? 0.35 + idx * 0.65) * 1000);
       const t = window.setTimeout(() => {
         const opts = { volume: Math.min(1, volume), ignoreMutePreference: true };
         if (card.rarityCode === "LEGENDARY") {
@@ -458,13 +482,14 @@ export function ObsPackOverlayClient({
     ? selectVisibleCards(active.cards)
     : { visible: [], hiddenCount: 0 };
   const overlayLayout = getOverlayLayoutClasses(visibleCards.length);
+  const isGodPack = active ? isGodPackEvent(active) : false;
+  const cardRevealDelays = computeCardRevealDelaysSec(visibleCards, isGodPack);
 
   const legendaryCount = active
     ? active.cards.filter((c) => c.rarityCode === "LEGENDARY").length
     : 0;
   const epicCount = active ? active.cards.filter((c) => c.rarityCode === "EPIC").length : 0;
   const newCount = active ? active.cards.filter((c) => c.wasNewDiscovery).length : 0;
-  const isGodPack = active ? isGodPackEvent(active) : false;
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
@@ -640,15 +665,17 @@ export function ObsPackOverlayClient({
 
             {/* Cards Row */}
             <div className={cn("grid gap-3", overlayLayout.gridCols)}>
-              {visibleCards.map((card, idx) => (
+              {visibleCards.map((card, idx) => {
+                const revealDelay = cardRevealDelays[idx] ?? 0.35 + idx * 0.65;
+                return (
                 <motion.div
                   key={card.itemId}
                   initial={{ opacity: 0, y: 32, scale: 0.84, rotateY: 75 }}
                   animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
                   transition={{
-                    duration: 0.7,
+                    duration: card.rarityCode === "LEGENDARY" ? 0.9 : 0.7,
                     ease: [0.22, 1, 0.36, 1],
-                    delay: 0.35 + idx * 0.65,
+                    delay: revealDelay,
                   }}
                   className={cn(
                     "relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
@@ -662,7 +689,7 @@ export function ObsPackOverlayClient({
                       animate={{ opacity: 0, scale: 1.5 }}
                       transition={{
                         duration: 0.9,
-                        delay: 0.45 + idx * 0.65,
+                        delay: revealDelay + 0.1,
                         ease: "easeOut",
                       }}
                       className={cn(
@@ -715,7 +742,8 @@ export function ObsPackOverlayClient({
                     </p>
                   </div>
                 </motion.div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Footer */}
