@@ -21,6 +21,7 @@ import {
   playGodPackCelebrationSound,
   playLegendaryRewardSound,
   playRareRewardSound,
+  playUncommonRewardSound,
   setLegendarySoundMuted,
 } from "@/lib/audio/legendary-sound";
 import { CardArtwork } from "@/components/cards/card-artwork";
@@ -61,6 +62,7 @@ export function PackOpeningStage({
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
+  const [epicFlash, setEpicFlash] = React.useState<OpenedCardDto | null>(null);
   const [soundMuted, setSoundMuted] = React.useState<boolean>(() => isLegendarySoundMuted());
   const [sortBestFirst, setSortBestFirst] = React.useState(false);
 
@@ -130,6 +132,7 @@ export function PackOpeningStage({
     });
     if (item.card.rarityCode === "LEGENDARY") {
       playLegendaryRewardSound();
+      setEpicFlash(null);
       setLegendaryFlash(item);
       window.setTimeout(() => {
         setLegendaryFlash((current) =>
@@ -138,8 +141,16 @@ export function PackOpeningStage({
       }, 2400);
     } else if (item.card.rarityCode === "EPIC") {
       playEpicRewardSound();
+      setEpicFlash(item);
+      window.setTimeout(() => {
+        setEpicFlash((current) =>
+          current?.slotIndex === item.slotIndex ? null : current,
+        );
+      }, 1900);
     } else if (item.card.rarityCode === "RARE") {
       playRareRewardSound();
+    } else if (item.card.rarityCode === "UNCOMMON") {
+      playUncommonRewardSound();
     }
   }
 
@@ -153,16 +164,24 @@ export function PackOpeningStage({
     const unrevealedRare = opening.items.find(
       (i) => i.card.rarityCode === "RARE" && !revealedIndices.has(i.slotIndex),
     );
+    const unrevealedUncommon = opening.items.find(
+      (i) => i.card.rarityCode === "UNCOMMON" && !revealedIndices.has(i.slotIndex),
+    );
     const all = new Set(opening.items.map((i) => i.slotIndex));
     setRevealedIndices(all);
     if (unrevealedLeg) {
       playLegendaryRewardSound();
+      setEpicFlash(null);
       setLegendaryFlash(unrevealedLeg);
       window.setTimeout(() => setLegendaryFlash(null), 2400);
     } else if (unrevealedEpic) {
       playEpicRewardSound();
+      setEpicFlash(unrevealedEpic);
+      window.setTimeout(() => setEpicFlash(null), 1900);
     } else if (unrevealedRare) {
       playRareRewardSound();
+    } else if (unrevealedUncommon) {
+      playUncommonRewardSound();
     }
   }
 
@@ -210,6 +229,40 @@ export function PackOpeningStage({
         ) : null}
       </AnimatePresence>
 
+      {/* Epic Shockwave Overlay */}
+      <AnimatePresence>
+        {epicFlash && !legendaryFlash ? (
+          <motion.div
+            key="epic-burst"
+            initial={{ opacity: 0, scale: 0.75 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.12 }}
+            transition={{ duration: 0.32 }}
+            className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-radial from-purple-500/35 via-fuchsia-500/15 to-transparent"
+          >
+            <motion.div
+              initial={{ scale: 0.4, opacity: 0.9 }}
+              animate={{ scale: 2.3, opacity: 0 }}
+              transition={{ duration: 0.85, ease: "easeOut" }}
+              className="absolute h-56 w-56 rounded-full border-2 border-purple-400/80 shadow-[0_0_50px_rgba(168,85,247,0.7)]"
+            />
+            <motion.div
+              initial={{ y: 20, opacity: 0, scale: 0.9 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              className="relative flex flex-col items-center gap-2 rounded-xl border border-purple-400/80 bg-obsidian/92 px-8 py-4 shadow-[0_0_65px_rgba(168,85,247,0.6)]"
+            >
+              <Sparkles className="h-8 w-8 animate-pulse text-fuchsia-300" />
+              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-purple-300">
+                ¡Carta Épica!
+              </p>
+              <p className="font-display text-lg font-bold uppercase text-white">
+                {epicFlash.card.name}
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
       {/* Legendary Shockwave Overlay */}
       <AnimatePresence>
         {legendaryFlash ? (
@@ -219,15 +272,21 @@ export function PackOpeningStage({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.15 }}
             transition={{ duration: 0.35 }}
-            className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-radial from-crimson-500/35 via-amber-500/15 to-transparent"
+            className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-radial from-crimson-500/40 via-amber-500/18 to-transparent"
           >
             <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              className="flex flex-col items-center gap-2 rounded-xl border border-crimson-500/70 bg-obsidian/90 px-8 py-4 shadow-[0_0_60px_rgba(255,46,76,0.55)]"
+              initial={{ scale: 0.35, opacity: 0.95 }}
+              animate={{ scale: 2.6, opacity: 0 }}
+              transition={{ duration: 0.95, ease: "easeOut" }}
+              className="absolute h-64 w-64 rounded-full border-2 border-amber-400/90 shadow-[0_0_65px_rgba(255,46,76,0.85)]"
+            />
+            <motion.div
+              initial={{ y: 20, opacity: 0, scale: 0.9 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              className="relative flex flex-col items-center gap-2 rounded-xl border-2 border-amber-400/80 bg-obsidian/92 px-8 py-5 shadow-[0_0_80px_rgba(255,46,76,0.65)]"
             >
-              <Crown className="h-8 w-8 text-amber-400" />
-              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-crimson-300">
+              <Crown className="h-9 w-9 animate-bounce text-amber-400" />
+              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-amber-300">
                 ¡Carta Legendaria!
               </p>
               <p className="font-display text-lg font-bold uppercase text-white">

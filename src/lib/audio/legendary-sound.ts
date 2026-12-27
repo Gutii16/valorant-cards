@@ -298,6 +298,67 @@ export function playEpicRewardSound(options?: {
 }
 
 /**
+ * Plays a soft, crisp emerald-tier 2-note chime whenever a user reveals an UNCOMMON card.
+ * Respects the mute preference on the web unless `ignoreMutePreference` is set.
+ */
+export function playUncommonRewardSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.03, Math.min(1, options.volume))
+        : 0.06;
+
+    const scheduleChime = () => {
+      const now = ctx.currentTime + 0.015;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(ctx.destination);
+
+      // Soft emerald-tier 2-note chime: D5 -> A5
+      const notes: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 587.33, offset: 0.0, dur: 0.16 },
+        { freq: 880.0, offset: 0.065, dur: 0.26 },
+      ];
+
+      for (const note of notes) {
+        const start = now + note.offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(note.freq, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.4, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + note.dur);
+
+        osc.connect(gain);
+        gain.connect(master);
+
+        osc.start(start);
+        osc.stop(start + note.dur + 0.02);
+      }
+    };
+
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(scheduleChime).catch(() => undefined);
+    } else {
+      scheduleChime();
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}
+
+/**
  * Plays a crisp, subtle blue-tier chime whenever a user reveals a RARE card.
  * Respects the mute preference on the web unless `ignoreMutePreference` is set.
  */

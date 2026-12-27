@@ -10,18 +10,22 @@ import type {
 } from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
 import {
+  playEpicRewardSound,
   playGodPackCelebrationSound,
+  playLegendaryRewardSound,
   playPackOpenSound,
+  playRareRewardSound,
+  playUncommonRewardSound,
 } from "@/lib/audio/legendary-sound";
 import { cn } from "@/lib/utils";
 
 const PACK_ARTWORK_BY_CODE: Record<string, string> = {
-  BASIC_PACK: "/packs/basic-pack.svg",
-  PREMIUM_PACK: "/packs/premium-pack.svg",
-  SPECIAL_PACK: "/packs/special-pack.svg",
-  LEGENDARY_PACK: "/packs/legendary-pack.svg",
-  RADIANT_PACK: "/packs/radiant-pack.svg",
-  EVENT_PACK: "/packs/event-pack.svg",
+  BASIC_PACK: "/packs/basic-pack.jpg",
+  PREMIUM_PACK: "/packs/premium-pack.jpg",
+  SPECIAL_PACK: "/packs/special-pack.jpg",
+  LEGENDARY_PACK: "/packs/legendary-pack.jpg",
+  RADIANT_PACK: "/packs/radiant-pack.jpg",
+  EVENT_PACK: "/packs/event-pack.jpg",
 };
 
 const RARITY_ORDER: Record<string, number> = {
@@ -413,9 +417,37 @@ export function ObsPackOverlayClient({
     };
   }, [active, testMode, loop]);
 
+  // Play staggered rarity sounds as each card flips in during the reveal phase
+  React.useEffect(() => {
+    if (!active || phase !== "reveal" || muted || isGodPackEvent(active)) return;
+    const { visible } = selectVisibleCards(active.cards);
+    const timers: number[] = [];
+
+    visible.forEach((card, idx) => {
+      const delayMs = Math.round((0.35 + idx * 0.65) * 1000);
+      const t = window.setTimeout(() => {
+        const opts = { volume: Math.min(1, volume), ignoreMutePreference: true };
+        if (card.rarityCode === "LEGENDARY") {
+          playLegendaryRewardSound(opts);
+        } else if (card.rarityCode === "EPIC") {
+          playEpicRewardSound(opts);
+        } else if (card.rarityCode === "RARE") {
+          playRareRewardSound({ ...opts, volume: Math.min(1, volume * 0.85) });
+        } else if (card.rarityCode === "UNCOMMON") {
+          playUncommonRewardSound({ ...opts, volume: Math.min(1, volume * 0.7) });
+        }
+      }, delayMs);
+      timers.push(t);
+    });
+
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [active, phase, muted, volume]);
+
   const packArtwork = active
-    ? PACK_ARTWORK_BY_CODE[active.packCode] || active.packImageUrl || "/packs/basic-pack.svg"
-    : "/packs/basic-pack.svg";
+    ? PACK_ARTWORK_BY_CODE[active.packCode] || active.packImageUrl || "/packs/basic-pack.jpg"
+    : "/packs/basic-pack.jpg";
 
   const { visible: visibleCards, hiddenCount } = active
     ? selectVisibleCards(active.cards)
@@ -518,6 +550,32 @@ export function ObsPackOverlayClient({
                 </span>
                 <Crown className="h-5 w-5 text-amber-300" />
               </div>
+            ) : legendaryCount > 0 ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88, y: -8 }}
+                animate={{ opacity: 1, scale: [1, 1.02, 1], y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="relative flex items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-amber-400/80 bg-gradient-to-r from-crimson-600/35 via-amber-500/25 to-crimson-600/35 px-4 py-2 text-center shadow-[0_0_35px_rgba(255,46,76,0.45)]"
+              >
+                <Crown className="h-5 w-5 animate-bounce text-amber-300" />
+                <span className="font-display text-base font-black uppercase tracking-[0.24em] text-amber-200">
+                  ¡PULL LEGENDARIA EN DIRECTO!
+                </span>
+                <Crown className="h-5 w-5 animate-bounce text-amber-300" />
+              </motion.div>
+            ) : epicCount > 0 ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88, y: -8 }}
+                animate={{ opacity: 1, scale: [1, 1.02, 1], y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="relative flex items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-purple-400/80 bg-gradient-to-r from-purple-600/35 via-fuchsia-500/25 to-purple-600/35 px-4 py-2 text-center shadow-[0_0_30px_rgba(168,85,247,0.45)]"
+              >
+                <Sparkles className="h-5 w-5 animate-pulse text-fuchsia-300" />
+                <span className="font-display text-base font-black uppercase tracking-[0.24em] text-purple-200">
+                  ¡PULL ÉPICA EN DIRECTO!
+                </span>
+                <Sparkles className="h-5 w-5 animate-pulse text-fuchsia-300" />
+              </motion.div>
             ) : null}
             {/* Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -589,9 +647,27 @@ export function ObsPackOverlayClient({
                   }}
                   className={cn(
                     "relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
+                    (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
                     getCardFrameClasses(card.rarityCode),
                   )}
                 >
+                  {card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC" ? (
+                    <motion.div
+                      initial={{ opacity: 0.9, scale: 0.6 }}
+                      animate={{ opacity: 0, scale: 1.5 }}
+                      transition={{
+                        duration: 0.9,
+                        delay: 0.45 + idx * 0.65,
+                        ease: "easeOut",
+                      }}
+                      className={cn(
+                        "pointer-events-none absolute inset-0 z-20 rounded-xl border-2",
+                        card.rarityCode === "LEGENDARY"
+                          ? "border-amber-300 bg-amber-400/25 shadow-[0_0_40px_rgba(255,46,76,0.9)]"
+                          : "border-fuchsia-300 bg-purple-400/20 shadow-[0_0_32px_rgba(168,85,247,0.85)]",
+                      )}
+                    />
+                  ) : null}
                   <div className="relative h-48 w-full overflow-hidden bg-graphite-950">
                     <div
                       className="pointer-events-none absolute inset-0 opacity-35"
