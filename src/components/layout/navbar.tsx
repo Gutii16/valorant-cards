@@ -46,10 +46,10 @@ function formatShortTimer(seconds: number): string {
 }
 
 const NAV_ITEMS = [
-  { href: "/album", label: "Álbum", icon: BookOpen },
-  { href: "/collection", label: "Colecciones", icon: Layers },
   { href: "/packs", label: "Packs", icon: PackageOpen },
+  { href: "/album", label: "Álbum", icon: BookOpen },
   { href: "/inventory", label: "Inventario", icon: Shield },
+  { href: "/collection", label: "Colecciones", icon: Layers },
   { href: "/trades", label: "Intercambios", icon: ArrowLeftRight },
   { href: "/leaderboard", label: "Ranking", icon: Trophy },
 ] as const;
@@ -126,20 +126,24 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
           </div>
         </Link>
 
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
+        <nav
+          aria-label="Navegación principal"
+          className="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 lg:flex"
+        >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const isPacks = item.href === "/packs";
             const isTrades = item.href === "/trades";
             const pendingTrades = user?.pendingIncomingTrades ?? 0;
+            const freePackReady = isPacks && Boolean(user) && freePackRemainingSec === 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 title={
                   isPacks && user
-                    ? freePackRemainingSec === 0
+                    ? freePackReady
                       ? "¡Tienes tu pack gratis listo para abrir!"
                       : `Próximo pack gratis en ${formatShortTimer(freePackRemainingSec)}`
                     : isTrades && pendingTrades > 0
@@ -147,10 +151,12 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                       : undefined
                 }
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] transition-colors",
+                  "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] transition-all",
                   active
-                    ? "bg-crimson-500/15 text-crimson-300 ring-1 ring-crimson-500/35"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white",
+                    ? "bg-crimson-500/20 text-crimson-200 ring-1 ring-crimson-500/45 shadow-[0_0_16px_rgba(255,46,76,0.2)]"
+                    : freePackReady
+                      ? "bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/15"
+                      : "text-slate-300 hover:bg-white/6 hover:text-white",
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -163,14 +169,18 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 {isPacks && user ? (
                   <span
                     className={cn(
-                      "ml-0.5 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none",
-                      freePackRemainingSec === 0
-                        ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/45"
+                      "ml-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none",
+                      freePackReady
+                        ? "bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/55"
                         : "bg-white/10 text-slate-300",
                     )}
                   >
-                    <Clock className="h-2.5 w-2.5 shrink-0" />
-                    {freePackRemainingSec === 0 ? "Listo" : formatShortTimer(freePackRemainingSec)}
+                    {freePackReady ? (
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    ) : (
+                      <Clock className="h-2.5 w-2.5 shrink-0" />
+                    )}
+                    {freePackReady ? "Listo" : formatShortTimer(freePackRemainingSec)}
                   </span>
                 ) : null}
               </Link>
@@ -180,29 +190,20 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
 
         <div className="flex shrink-0 items-center gap-2">
           {user ? (
-            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
               <div
                 title="Saldo de GutoCredits"
-                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-crimson-500/30 bg-crimson-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-crimson-200"
+                className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-crimson-500/35 bg-crimson-500/10 px-2.5 font-mono text-xs font-bold text-crimson-200"
               >
                 <Coins className="h-3.5 w-3.5 shrink-0 text-crimson-400" />
                 {user.walletBalance.toLocaleString("es-ES")}
               </div>
 
-              {user.isAdmin ? (
-                <Button asChild size="sm" variant="secondary" className="h-8 shrink-0 px-2.5 text-xs">
-                  <Link href="/admin" title="Panel de Administración">
-                    <ShieldAlert className="h-3.5 w-3.5 text-crimson-400" />
-                    <span className="hidden xl:inline">Admin</span>
-                  </Link>
-                </Button>
-              ) : null}
-
               <Button
                 asChild
                 size="sm"
                 variant={pathname === "/profile" ? "primary" : "secondary"}
-                className="h-8 shrink-0 border border-white/15 px-2.5 text-xs"
+                className="h-8 shrink-0 rounded-lg border border-white/15 px-2.5 text-xs"
               >
                 <Link href="/profile" title={`Mi Perfil (${user.displayName})`}>
                   <TwitchAvatar
@@ -218,18 +219,33 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                 </Link>
               </Button>
 
+              {user.isAdmin ? (
+                <Button
+                  asChild
+                  size="sm"
+                  variant={pathname === "/admin" ? "primary" : "secondary"}
+                  className="h-8 shrink-0 rounded-lg px-2.5 text-xs"
+                >
+                  <Link href="/admin" title="Panel de Administración">
+                    <ShieldAlert className="h-3.5 w-3.5 text-crimson-400" />
+                    <span className="hidden xl:inline">Admin</span>
+                  </Link>
+                </Button>
+              ) : null}
+
+              <span aria-hidden="true" className="h-5 w-px bg-white/10" />
+
               <Button
                 type="button"
-                size="sm"
+                size="icon"
                 variant="ghost"
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
                 disabled={loggingOut}
                 onClick={handleLogout}
-                className="h-8 shrink-0 border border-white/10 px-2.5 text-slate-300 hover:border-crimson-500/50 hover:bg-crimson-500/15 hover:text-crimson-200"
+                className="h-8 w-8 shrink-0 rounded-lg border border-white/10 text-slate-400 hover:border-crimson-500/50 hover:bg-crimson-500/15 hover:text-crimson-200"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden xl:inline text-xs">Salir</span>
               </Button>
             </div>
           ) : (
