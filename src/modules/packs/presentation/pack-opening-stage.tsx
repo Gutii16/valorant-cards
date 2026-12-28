@@ -61,9 +61,9 @@ export function PackOpeningStage({
 }) {
   const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
-  const [chargingSlots, setChargingSlots] = React.useState<Record<number, "EPIC" | "LEGENDARY">>(
-    {},
-  );
+  const [chargingSlots, setChargingSlots] = React.useState<
+    Record<number, "RARE" | "EPIC" | "LEGENDARY">
+  >({});
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [epicFlash, setEpicFlash] = React.useState<OpenedCardDto | null>(null);
   const suspenseTimersRef = React.useRef<number[]>([]);
@@ -175,9 +175,13 @@ export function PackOpeningStage({
   function revealCard(item: OpenedCardDto) {
     if (revealedIndices.has(item.slotIndex) || item.slotIndex in chargingSlots) return;
 
-    if (item.card.rarityCode === "LEGENDARY" || item.card.rarityCode === "EPIC") {
+    if (
+      item.card.rarityCode === "LEGENDARY" ||
+      item.card.rarityCode === "EPIC" ||
+      item.card.rarityCode === "RARE"
+    ) {
       const rarity = item.card.rarityCode;
-      const delayMs = rarity === "LEGENDARY" ? 1450 : 950;
+      const delayMs = rarity === "LEGENDARY" ? 1450 : rarity === "EPIC" ? 950 : 550;
       setChargingSlots((prev) => ({ ...prev, [item.slotIndex]: rarity }));
       const t = window.setTimeout(() => {
         completeReveal(item, true);
@@ -519,6 +523,7 @@ export function PackOpeningStage({
                         const chargingRarity = chargingSlots[item.slotIndex] ?? null;
                         const isChargingLeg = chargingRarity === "LEGENDARY";
                         const isChargingEpic = chargingRarity === "EPIC";
+                        const isChargingRare = chargingRarity === "RARE";
                         return (
                           <motion.button
                             type="button"
@@ -535,11 +540,19 @@ export function PackOpeningStage({
                                       x: [0, -4, 4, -5, 5, -3, 3, 0],
                                       scale: [1, 1.03, 1.06],
                                     }
-                                  : undefined
+                                  : isChargingRare
+                                    ? {
+                                        x: [0, -3, 3, -3, 3, 0],
+                                        scale: [1, 1.02, 1.04],
+                                      }
+                                    : undefined
                             }
                             transition={
                               chargingRarity
-                                ? { duration: isChargingLeg ? 1.4 : 0.9, ease: "easeInOut" }
+                                ? {
+                                    duration: isChargingLeg ? 1.4 : isChargingEpic ? 0.9 : 0.5,
+                                    ease: "easeInOut",
+                                  }
                                 : undefined
                             }
                             onClick={() => revealCard(item)}
@@ -549,7 +562,9 @@ export function PackOpeningStage({
                                 ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_55px_rgba(255,46,76,0.85)]"
                                 : isChargingEpic
                                   ? "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_45px_rgba(168,85,247,0.75)]"
-                                  : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-[0_0_24px_rgba(15,23,42,0.65)] hover:border-slate-300/75",
+                                  : isChargingRare
+                                    ? "border-sky-400 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_35px_rgba(56,189,248,0.65)]"
+                                    : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-[0_0_24px_rgba(15,23,42,0.65)] hover:border-slate-300/75",
                             )}
                           >
                             {/* Neutral or suspense-charged radial glow */}
@@ -560,7 +575,9 @@ export function PackOpeningStage({
                                   ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.55),rgba(251,191,36,0.22)_50%,transparent_75%)]"
                                   : isChargingEpic
                                     ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.5),transparent_72%)]"
-                                    : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
+                                    : isChargingRare
+                                      ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.45),transparent_72%)]"
+                                      : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
                               )}
                             />
                             {/* Subtle diagonal tactical pattern */}
@@ -573,7 +590,9 @@ export function PackOpeningStage({
                                   ? "border-amber-400/60"
                                   : isChargingEpic
                                     ? "border-purple-400/55"
-                                    : "border-slate-400/25",
+                                    : isChargingRare
+                                      ? "border-sky-400/50"
+                                      : "border-slate-400/25",
                               )}
                             />
                             <div className="relative z-10 flex flex-col items-center gap-3">
@@ -584,7 +603,9 @@ export function PackOpeningStage({
                                     ? "border-amber-400 shadow-[0_0_38px_rgba(255,46,76,0.85)]"
                                     : isChargingEpic
                                       ? "border-purple-400 shadow-[0_0_32px_rgba(168,85,247,0.8)]"
-                                      : "border-slate-400/60 shadow-[0_0_24px_rgba(148,163,184,0.3)]",
+                                      : isChargingRare
+                                        ? "border-sky-400 shadow-[0_0_26px_rgba(56,189,248,0.75)]"
+                                        : "border-slate-400/60 shadow-[0_0_24px_rgba(148,163,184,0.3)]",
                                 )}
                               >
                                 <Image
@@ -601,7 +622,9 @@ export function PackOpeningStage({
                                     ? "¡ALERTA LEGENDARIA!"
                                     : isChargingEpic
                                       ? "¡ENERGÍA ÉPICA!"
-                                      : "GUTACREW CARDS"}
+                                      : isChargingRare
+                                        ? "¡ENERGÍA RARA!"
+                                        : "GUTACREW CARDS"}
                                 </span>
                                 <span
                                   className={cn(
@@ -610,7 +633,9 @@ export function PackOpeningStage({
                                       ? "animate-pulse text-amber-300"
                                       : isChargingEpic
                                         ? "animate-pulse text-fuchsia-300"
-                                        : "text-slate-300",
+                                        : isChargingRare
+                                          ? "animate-pulse text-sky-300"
+                                          : "text-slate-300",
                                   )}
                                 >
                                   {chargingRarity ? "Desbloqueando..." : "Pulsa para revelar"}

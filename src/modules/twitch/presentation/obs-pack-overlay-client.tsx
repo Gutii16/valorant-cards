@@ -279,22 +279,40 @@ function getOverlayLayoutClasses(cardCount: number): {
   }
 }
 
-function computeCardRevealDelaysSec(cards: ObsOverlayPackCard[], isGodPack: boolean): number[] {
-  const delays: number[] = [];
-  let cursor = 0.35;
+interface CardRevealScheduleItem {
+  chargeAtSec: number;
+  revealAtSec: number;
+  hasSuspense: boolean;
+}
+
+function computeCardRevealSchedule(
+  cards: ObsOverlayPackCard[],
+  isGodPack: boolean,
+): CardRevealScheduleItem[] {
+  const schedule: CardRevealScheduleItem[] = [];
+  let cursor = 0.55;
   for (let i = 0; i < cards.length; i += 1) {
     const card = cards[i]!;
+    const chargeAtSec = cursor;
+    let suspenseSec = 0;
     if (!isGodPack) {
       if (card.rarityCode === "LEGENDARY") {
-        cursor += 1.45;
+        suspenseSec = 1.45;
       } else if (card.rarityCode === "EPIC") {
-        cursor += 0.95;
+        suspenseSec = 0.95;
+      } else if (card.rarityCode === "RARE") {
+        suspenseSec = 0.55;
       }
     }
-    delays.push(cursor);
-    cursor += 0.65;
+    const revealAtSec = chargeAtSec + suspenseSec;
+    schedule.push({
+      chargeAtSec,
+      revealAtSec,
+      hasSuspense: suspenseSec > 0,
+    });
+    cursor = revealAtSec + 0.7;
   }
-  return delays;
+  return schedule;
 }
 
 function selectVisibleCards(cards: ObsOverlayPackCard[]): {
@@ -338,6 +356,9 @@ export function ObsPackOverlayClient({
   );
   const [active, setActive] = React.useState<ObsOverlayPackEvent | null>(null);
   const [phase, setPhase] = React.useState<"intro" | "reveal">("intro");
+  const [cardStates, setCardStates] = React.useState<
+    Record<string, "back" | "charging" | "revealed">
+  >({});
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
@@ -432,10 +453,11 @@ export function ObsPackOverlayClient({
   // Manage intro -> reveal -> hide lifecycle (slower, suspenseful pacing for OBS + stream)
   React.useEffect(() => {
     if (!active) return;
+    setCardStates({});
     const godPack = isGodPackEvent(active);
     const { visible } = selectVisibleCards(active.cards);
-    const delays = computeCardRevealDelaysSec(visible, godPack);
-    const lastCardRevealMs = Math.round((delays[delays.length - 1] ?? 3) * 1000);
+    const schedule = computeCardRevealSchedule(visible, godPack);
+    const lastCardRevealMs = Math.round((schedule[schedule.length - 1]?.revealAtSec ?? 3) * 1000);
     const introMs = godPack ? 2800 : 2400;
     const totalHideMs = Math.max(godPack ? 15500 : 12500, introMs + lastCardRevealMs + 5500);
 
@@ -448,6 +470,7 @@ export function ObsPackOverlayClient({
 
     const hideTimer = window.setTimeout(() => {
       setActive(null);
+      setCardStates({});
       broadcastPackBusyUntil(0);
       if (testMode && loop) {
         testRunRef.current += 1;
@@ -472,28 +495,41 @@ export function ObsPackOverlayClient({
     };
   }, []);
 
-  // Play staggered rarity sounds synced with each card's reveal delay (including Epic/Legendary suspense)
+  // Drive card-by-card neutral back -> suspense charging (Rare/Epic/Legendary) -> flip reveal + sound
   React.useEffect(() => {
-    if (!active || phase !== "reveal" || muted || isGodPackEvent(active)) return;
+    if (!active || phase !== "reveal") return;
+    const godPack = isGodPackEvent(active);
     const { visible } = selectVisibleCards(active.cards);
-    const delays = computeCardRevealDelaysSec(visible, false);
+    const schedule = computeCardRevealSchedule(visible, godPack);
     const timers: number[] = [];
 
     visible.forEach((card, idx) => {
-      const delayMs = Math.round((delays[idx] ?? 0.35 + idx * 0.65) * 1000);
-      const t = window.setTimeout(() => {
-        const opts = { volume: Math.min(1, volume), ignoreMutePreference: true };
-        if (card.rarityCode === "LEGENDARY") {
-          playLegendaryRewardSound(opts);
-        } else if (card.rarityCode === "EPIC") {
-          playEpicRewardSound(opts);
-        } else if (card.rarityCode === "RARE") {
-          playRareRewardSound({ ...opts, volume: Math.min(1, volume * 0.85) });
-        } else if (card.rarityCode === "UNCOMMON") {
-          playUncommonRewardSound({ ...opts, volume: Math.min(1, volume * 0.7) });
+      const slot = schedule[idx];
+      if (!slot) return;
+
+      if (slot.hasSuspense) {
+        const chargeTimer = window.setTimeout(() => {
+          setCardStates((prev) => ({ ...prev, [card.itemId]: "charging" }));
+        }, Math.round(slot.chargeAtSec * 1000));
+        timers.push(chargeTimer);
+      }
+
+      const revealTimer = window.setTimeout(() => {
+        setCardStates((prev) => ({ ...prev, [card.itemId]: "revealed" }));
+        if (!muted && !godPack) {
+          const opts = { volume: Math.min(1, volume), ignoreMutePreference: true };
+          if (card.rarityCode === "LEGENDARY") {
+            playLegendaryRewardSound(opts);
+          } else if (card.rarityCode === "EPIC") {
+            playEpicRewardSound(opts);
+          } else if (card.rarityCode === "RARE") {
+            playRareRewardSound({ ...opts, volume: Math.min(1, volume * 0.85) });
+          } else if (card.rarityCode === "UNCOMMON") {
+            playUncommonRewardSound({ ...opts, volume: Math.min(1, volume * 0.7) });
+          }
         }
-      }, delayMs);
-      timers.push(t);
+      }, Math.round(slot.revealAtSec * 1000));
+      timers.push(revealTimer);
     });
 
     return () => {
@@ -510,13 +546,11 @@ export function ObsPackOverlayClient({
     : { visible: [], hiddenCount: 0 };
   const overlayLayout = getOverlayLayoutClasses(visibleCards.length);
   const isGodPack = active ? isGodPackEvent(active) : false;
-  const cardRevealDelays = computeCardRevealDelaysSec(visibleCards, isGodPack);
 
-  const legendaryCount = active
-    ? active.cards.filter((c) => c.rarityCode === "LEGENDARY").length
-    : 0;
-  const epicCount = active ? active.cards.filter((c) => c.rarityCode === "EPIC").length : 0;
-  const newCount = active ? active.cards.filter((c) => c.wasNewDiscovery).length : 0;
+  const revealedVisibleCards = visibleCards.filter((c) => cardStates[c.itemId] === "revealed");
+  const legendaryCount = revealedVisibleCards.filter((c) => c.rarityCode === "LEGENDARY").length;
+  const epicCount = revealedVisibleCards.filter((c) => c.rarityCode === "EPIC").length;
+  const newCount = revealedVisibleCards.filter((c) => c.wasNewDiscovery).length;
 
   return (
     <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
@@ -691,39 +725,166 @@ export function ObsPackOverlayClient({
             </div>
 
             {/* Cards Row */}
-            <div className={cn("grid gap-3", overlayLayout.gridCols)}>
-              {visibleCards.map((card, idx) => {
-                const revealDelay = cardRevealDelays[idx] ?? 0.35 + idx * 0.65;
+            <div className={cn("card-stage-3d grid gap-3", overlayLayout.gridCols)}>
+              {visibleCards.map((card) => {
+                const state = cardStates[card.itemId] ?? "back";
+                const isRevealed = state === "revealed";
+                const isCharging = state === "charging";
+                const isChargingLeg = isCharging && card.rarityCode === "LEGENDARY";
+                const isChargingEpic = isCharging && card.rarityCode === "EPIC";
+                const isChargingRare = isCharging && card.rarityCode === "RARE";
+
+                if (!isRevealed) {
+                  return (
+                    <motion.div
+                      key={`${card.itemId}-back`}
+                      initial={{ opacity: 0, y: 18, scale: 0.92 }}
+                      animate={
+                        isChargingLeg
+                          ? {
+                              opacity: 1,
+                              y: 0,
+                              x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
+                              scale: [1, 1.04, 1.08, 1.1],
+                            }
+                          : isChargingEpic
+                            ? {
+                                opacity: 1,
+                                y: 0,
+                                x: [0, -4, 4, -5, 5, -3, 3, 0],
+                                scale: [1, 1.03, 1.06],
+                              }
+                            : isChargingRare
+                              ? {
+                                  opacity: 1,
+                                  y: 0,
+                                  x: [0, -3, 3, -3, 3, 0],
+                                  scale: [1, 1.02, 1.04],
+                                }
+                              : { opacity: 1, y: 0, scale: 1 }
+                      }
+                      transition={
+                        isCharging
+                          ? {
+                              duration: isChargingLeg ? 1.4 : isChargingEpic ? 0.9 : 0.5,
+                              ease: "easeInOut",
+                            }
+                          : { duration: 0.35 }
+                      }
+                      className={cn(
+                        "card-gpu relative flex min-h-[228px] flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border-2 p-3",
+                        isChargingLeg
+                          ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_50px_rgba(255,46,76,0.85)]"
+                          : isChargingEpic
+                            ? "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_40px_rgba(168,85,247,0.75)]"
+                            : isChargingRare
+                              ? "border-sky-400 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_32px_rgba(56,189,248,0.65)]"
+                              : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-lg",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-0",
+                          isChargingLeg
+                            ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.55),rgba(251,191,36,0.22)_50%,transparent_75%)]"
+                            : isChargingEpic
+                              ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.5),transparent_72%)]"
+                              : isChargingRare
+                                ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.45),transparent_72%)]"
+                                : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
+                        )}
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute inset-2 rounded-lg border",
+                          isChargingLeg
+                            ? "border-amber-400/60"
+                            : isChargingEpic
+                              ? "border-purple-400/55"
+                              : isChargingRare
+                                ? "border-sky-400/50"
+                                : "border-slate-400/25",
+                        )}
+                      />
+                      <div className="relative z-10 flex flex-col items-center gap-2">
+                        <div
+                          className={cn(
+                            "relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
+                            isChargingLeg
+                              ? "border-amber-400 shadow-[0_0_32px_rgba(255,46,76,0.85)]"
+                              : isChargingEpic
+                                ? "border-purple-400 shadow-[0_0_28px_rgba(168,85,247,0.8)]"
+                                : isChargingRare
+                                  ? "border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.75)]"
+                                  : "border-slate-400/60 shadow-[0_0_18px_rgba(148,163,184,0.3)]",
+                          )}
+                        >
+                          <Image
+                            src="/logo.png"
+                            alt="GutaCrew Cards"
+                            width={80}
+                            height={80}
+                            className="h-full w-full scale-105 object-cover"
+                          />
+                        </div>
+                        <span
+                          className={cn(
+                            "font-display text-[10px] font-black uppercase tracking-[0.18em]",
+                            isChargingLeg
+                              ? "animate-pulse text-amber-300"
+                              : isChargingEpic
+                                ? "animate-pulse text-fuchsia-300"
+                                : isChargingRare
+                                  ? "animate-pulse text-sky-300"
+                                  : "text-white/85",
+                          )}
+                        >
+                          {isChargingLeg
+                            ? "¡LEGENDARIA!"
+                            : isChargingEpic
+                              ? "¡ÉPICA!"
+                              : isChargingRare
+                                ? "¡RARA!"
+                                : "GUTACREW"}
+                        </span>
+                      </div>
+                    </motion.div>
+                  );
+                }
+
                 return (
                 <motion.div
-                  key={card.itemId}
-                  initial={{ opacity: 0, y: 32, scale: 0.84, rotateY: 75 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
+                  key={`${card.itemId}-front`}
+                  initial={{ opacity: 0.45, scale: 0.92, rotateY: 85 }}
+                  animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                   transition={{
-                    duration: card.rarityCode === "LEGENDARY" ? 0.9 : 0.7,
+                    duration: card.rarityCode === "LEGENDARY" ? 0.65 : 0.48,
                     ease: [0.22, 1, 0.36, 1],
-                    delay: revealDelay,
                   }}
                   className={cn(
-                    "relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
+                    "card-gpu relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
                     (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
                     getCardFrameClasses(card.rarityCode),
                   )}
                 >
-                  {card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC" ? (
+                  {card.rarityCode === "LEGENDARY" ||
+                  card.rarityCode === "EPIC" ||
+                  card.rarityCode === "RARE" ? (
                     <motion.div
                       initial={{ opacity: 0.9, scale: 0.6 }}
                       animate={{ opacity: 0, scale: 1.5 }}
                       transition={{
-                        duration: 0.9,
-                        delay: revealDelay + 0.1,
+                        duration: 0.85,
                         ease: "easeOut",
                       }}
                       className={cn(
                         "pointer-events-none absolute inset-0 z-20 rounded-xl border-2",
                         card.rarityCode === "LEGENDARY"
                           ? "border-amber-300 bg-amber-400/25 shadow-[0_0_40px_rgba(255,46,76,0.9)]"
-                          : "border-fuchsia-300 bg-purple-400/20 shadow-[0_0_32px_rgba(168,85,247,0.85)]",
+                          : card.rarityCode === "EPIC"
+                            ? "border-fuchsia-300 bg-purple-400/20 shadow-[0_0_32px_rgba(168,85,247,0.85)]"
+                            : "border-sky-300 bg-sky-400/15 shadow-[0_0_24px_rgba(56,189,248,0.7)]",
                       )}
                     />
                   ) : null}
