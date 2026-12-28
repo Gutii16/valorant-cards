@@ -2542,7 +2542,7 @@ export function AdminConsoleClient({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[11px] text-slate-400">
-                          OBS recomendado: 1120×440
+                          OBS recomendado: 720×660
                         </span>
                         <Button
                           type="button"
@@ -2566,8 +2566,8 @@ export function AdminConsoleClient({
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
-                      Un único enlace para todos los sobres (3, 4, 5 y 6 cartas en 1 fila fija
-                      centrada · <code className="text-slate-200">OBS 1120×440</code>).
+                      Un único enlace para todos los sobres (3 → 2+1, 4 → 2+2, 5 → 3+2 y 6 → 3+3 ·{" "}
+                      <code className="text-slate-200">OBS 720×660</code>).
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <input

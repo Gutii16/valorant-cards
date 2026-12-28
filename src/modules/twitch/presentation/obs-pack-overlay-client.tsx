@@ -213,15 +213,15 @@ function isGodPackEvent(ev: ObsOverlayPackEvent): boolean {
 function getCardFrameClasses(rarityCode: string): string {
   switch (rarityCode) {
     case "LEGENDARY":
-      return "border-amber-400 shadow-[0_0_32px_rgba(255,46,76,0.65)] ring-1 ring-crimson-500/80";
+      return "border-amber-400/85 shadow-[0_0_18px_rgba(255,46,76,0.38)] ring-1 ring-crimson-500/55";
     case "EPIC":
-      return "border-purple-400 shadow-[0_0_28px_rgba(168,85,247,0.58)] ring-1 ring-fuchsia-400/70";
+      return "border-purple-400/85 shadow-[0_0_16px_rgba(168,85,247,0.35)] ring-1 ring-fuchsia-400/50";
     case "RARE":
-      return "border-sky-400/85 shadow-[0_0_20px_rgba(56,189,248,0.35)]";
+      return "border-sky-400/75 shadow-[0_0_12px_rgba(56,189,248,0.25)]";
     case "UNCOMMON":
-      return "border-emerald-400/75 shadow-[0_0_16px_rgba(16,185,129,0.28)]";
+      return "border-emerald-400/70 shadow-[0_0_10px_rgba(16,185,129,0.2)]";
     default:
-      return "border-slate-500/60 shadow-lg";
+      return "border-slate-500/55 shadow-md";
   }
 }
 
@@ -257,18 +257,25 @@ function broadcastPackBusyUntil(busyUntilMs: number) {
   }
 }
 
-function getOverlayLayoutClasses(): {
+function getOverlayLayoutClasses(cardCount: number): {
   containerClass: string;
+  topRowCount: number;
   cardWidthClass: string;
   cardHeightClass: string;
   cardArtHeight: string;
 } {
-  // Uniform fixed compact broadcast layout for 1–6 cards (fits cleanly inside 1120x440 OBS source)
+  // Uniform compact 2-row broadcast container for 3, 4, 5, and 6 cards (fits cleanly inside 720x660 OBS source):
+  // - 3 cards: 2 arriba + 1 abajo
+  // - 4 cards: 2 arriba + 2 abajo
+  // - 5 cards: 3 arriba + 2 abajo
+  // - 6 cards: 3 arriba + 3 abajo
+  const topRowCount = cardCount <= 4 ? 2 : 3;
   return {
-    containerClass: "w-[1040px] max-w-full",
-    cardWidthClass: "w-[152px] shrink-0",
-    cardHeightClass: "h-[224px]",
-    cardArtHeight: "h-[144px]",
+    containerClass: "w-[620px] max-w-full",
+    topRowCount,
+    cardWidthClass: "w-[178px] shrink-0",
+    cardHeightClass: "h-[208px]",
+    cardArtHeight: "h-[128px]",
   };
 }
 
@@ -537,7 +544,9 @@ export function ObsPackOverlayClient({
   const { visible: visibleCards, hiddenCount } = active
     ? selectVisibleCards(active.cards)
     : { visible: [], hiddenCount: 0 };
-  const overlayLayout = getOverlayLayoutClasses();
+  const overlayLayout = getOverlayLayoutClasses(visibleCards.length);
+  const topRowCards = visibleCards.slice(0, overlayLayout.topRowCount);
+  const bottomRowCards = visibleCards.slice(overlayLayout.topRowCount);
   const isGodPack = active ? isGodPackEvent(active) : false;
 
   const revealedVisibleCards = visibleCards.filter((c) => cardStates[c.itemId] === "revealed");
@@ -546,7 +555,7 @@ export function ObsPackOverlayClient({
   const newCount = revealedVisibleCards.filter((c) => c.wasNewDiscovery).length;
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-4">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-10">
       <AnimatePresence mode="wait">
         {active && phase === "intro" ? (
           <motion.div
@@ -556,10 +565,10 @@ export function ObsPackOverlayClient({
             exit={{ opacity: 0, scale: 1.06, y: -10 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex w-[380px] flex-col items-center gap-3 rounded-3xl border bg-obsidian/90 p-5 text-center backdrop-blur-xl",
+              "relative flex w-[380px] flex-col items-center gap-3 rounded-3xl border bg-obsidian/92 p-5 text-center backdrop-blur-xl",
               isGodPack
-                ? "border-amber-400/55 shadow-[0_14px_55px_rgba(251,191,36,0.32)]"
-                : "border-white/15 shadow-[0_14px_45px_rgba(0,0,0,0.65)]",
+                ? "border-amber-400/50 shadow-[0_0_24px_rgba(251,191,36,0.22),0_10px_28px_rgba(0,0,0,0.55)]"
+                : "border-white/15 shadow-[0_0_20px_rgba(255,46,76,0.14),0_10px_28px_rgba(0,0,0,0.55)]",
             )}
           >
             <div
@@ -615,15 +624,15 @@ export function ObsPackOverlayClient({
             exit={{ opacity: 0, scale: 0.96, y: -14 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex flex-col gap-3 rounded-3xl border bg-obsidian/90 px-5 py-4 backdrop-blur-xl transition-colors duration-500",
+              "relative flex flex-col gap-3 rounded-3xl border bg-obsidian/92 px-5 py-4 backdrop-blur-xl transition-colors duration-500",
               overlayLayout.containerClass,
               isGodPack
-                ? "border-amber-400/55 shadow-[0_14px_60px_rgba(251,191,36,0.35)]"
+                ? "border-amber-400/50 shadow-[0_0_24px_rgba(251,191,36,0.24),0_10px_28px_rgba(0,0,0,0.55)]"
                 : legendaryCount > 0
-                  ? "border-crimson-500/50 shadow-[0_14px_50px_rgba(255,46,76,0.28)]"
+                  ? "border-crimson-500/45 shadow-[0_0_22px_rgba(255,46,76,0.2),0_10px_28px_rgba(0,0,0,0.55)]"
                   : epicCount > 0
-                    ? "border-purple-400/45 shadow-[0_14px_45px_rgba(168,85,247,0.24)]"
-                    : "border-white/12 shadow-[0_14px_45px_rgba(0,0,0,0.65)]",
+                    ? "border-purple-400/40 shadow-[0_0_20px_rgba(168,85,247,0.18),0_10px_28px_rgba(0,0,0,0.55)]"
+                    : "border-white/12 shadow-[0_10px_28px_rgba(0,0,0,0.55)]",
             )}
           >
             {isGodPack ? (
@@ -717,9 +726,13 @@ export function ObsPackOverlayClient({
               </div>
             </div>
 
-            {/* Cards Row — always 1 centered horizontal row of uniform cards */}
-            <div className="card-stage-3d flex items-stretch justify-center gap-3">
-              {visibleCards.map((card) => {
+            {/* Cards Rows: 3 cards (2+1), 4 cards (2+2), 5 cards (3+2), 6 cards (3+3) */}
+            <div className="card-stage-3d flex flex-col items-center gap-3">
+              {[topRowCards, bottomRowCards]
+                .filter((row) => row.length > 0)
+                .map((row, rowIdx) => (
+                  <div key={`row-${rowIdx}`} className="flex items-stretch justify-center gap-3">
+                    {row.map((card) => {
                 const state = cardStates[card.itemId] ?? "back";
                 const isRevealed = state === "revealed";
                 const isCharging = state === "charging";
@@ -929,6 +942,8 @@ export function ObsPackOverlayClient({
                 </motion.div>
                 );
               })}
+                  </div>
+                ))}
             </div>
 
             {/* Footer */}
