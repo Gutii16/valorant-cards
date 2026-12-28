@@ -146,11 +146,39 @@ export const adminGrantCardRewardSchema = z.object({
   reason: z.string().trim().min(5, "El motivo de la entrega es obligatorio").max(250),
 });
 
+const VALID_COMMUNITY_BADGES = new Set(["FOLLOWER", "SUBSCRIBER", "VIP", "MOD", "BROADCASTER"]);
+const COMMUNITY_BADGE_ORDER = ["BROADCASTER", "MOD", "VIP", "SUBSCRIBER", "FOLLOWER"] as const;
+
 export const adminUpdateUserSchema = z.object({
   userId: z.string().uuid(),
   isBanned: z.boolean().optional(),
   grantAdmin: z.boolean().optional(),
-  communityBadge: z.enum(["FOLLOWER", "SUBSCRIBER", "VIP", "MOD", "BROADCASTER"]).optional(),
+  communityBadge: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .refine(
+      (val) => {
+        const parts = val
+          .split(/[,+|/\s]+/)
+          .map((p) => p.trim().toUpperCase())
+          .filter(Boolean);
+        return parts.length > 0 && parts.every((p) => VALID_COMMUNITY_BADGES.has(p));
+      },
+      { message: "Etiqueta comunitaria inválida" },
+    )
+    .transform((val) => {
+      const set = new Set(
+        val
+          .split(/[,+|/\s]+/)
+          .map((p) => p.trim().toUpperCase())
+          .filter((p) => VALID_COMMUNITY_BADGES.has(p)),
+      );
+      if (set.size > 1 && set.has("FOLLOWER")) set.delete("FOLLOWER");
+      return COMMUNITY_BADGE_ORDER.filter((b) => set.has(b)).join(",") || "FOLLOWER";
+    })
+    .optional(),
   reason: z.string().trim().min(5, "Debes indicar un motivo auditable").max(250),
 });
 

@@ -8,8 +8,14 @@ import {
   executeBotPackOpening,
 } from "@/modules/twitch/application/bot-pack.service";
 
+import {
+  COMMUNITY_BADGES,
+  parseCommunityBadges,
+  serializeCommunityBadges,
+} from "@/components/users/community-badge";
+
 const botRateLimiter = new SlidingWindowRateLimiter(60, 60_000);
-const VALID_BADGES = new Set(["FOLLOWER", "SUBSCRIBER", "VIP", "MOD", "BROADCASTER"]);
+const VALID_BADGES = new Set<string>(COMMUNITY_BADGES);
 
 /**
  * Server-to-server endpoint for Twitch chat bots (!pack).
@@ -35,18 +41,22 @@ export async function POST(request: NextRequest) {
       headerIdempotencyKey: request.headers.get("idempotency-key"),
     });
 
-    // Sync Twitch community badge (BROADCASTER/MOD/VIP/SUBSCRIBER/FOLLOWER) non-blockingly
+    // Sync Twitch community badges (supports multi-badges like "VIP,SUBSCRIBER" or "MOD,SUBSCRIBER")
     if (
       body &&
       typeof body === "object" &&
       "communityBadge" in body &&
       typeof (body as { communityBadge?: unknown }).communityBadge === "string"
     ) {
-      const badge = (body as { communityBadge: string }).communityBadge.toUpperCase();
-      if (VALID_BADGES.has(badge) && twitchIdForRateLimit !== "unknown") {
+      const rawBadge = (body as { communityBadge: string }).communityBadge.trim().toUpperCase();
+      const hasValidToken = rawBadge
+        .split(/[,+|/\s]+/)
+        .some((token) => VALID_BADGES.has(token.trim()));
+      if (hasValidToken && twitchIdForRateLimit !== "unknown") {
+        const normalized = serializeCommunityBadges(parseCommunityBadges(rawBadge));
         void getDb()
           .update(schema.users)
-          .set({ communityBadge: badge })
+          .set({ communityBadge: normalized })
           .where(
             and(
               eq(schema.users.twitchId, twitchIdForRateLimit),

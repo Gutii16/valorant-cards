@@ -29,7 +29,12 @@ import {
   Wrench,
 } from "lucide-react";
 import type { AdminLiveAnalyticsDto } from "@/app/api/v1/admin/analytics/live/route";
-import { CommunityRoleBadge } from "@/components/users/community-badge";
+import {
+  CommunityRoleBadge,
+  parseCommunityBadges,
+  serializeCommunityBadges,
+  type CommunityBadgeCode,
+} from "@/components/users/community-badge";
 import { ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1409,33 +1414,63 @@ export function AdminConsoleClient({
                                 <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
                                   {u.isBanned ? "Suspendido" : "Activo"}
                                 </Badge>
-                                <select
-                                  aria-label={`Etiqueta Twitch de ${u.username}`}
-                                  defaultValue={u.communityBadge ?? "FOLLOWER"}
-                                  disabled={busy}
-                                  onChange={(e) =>
-                                    runAdminRequest(
-                                      "/api/v1/admin/users",
-                                      {
-                                        method: "PATCH",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({
-                                          userId: u.id,
-                                          communityBadge: e.target.value,
-                                          reason: `Etiqueta comunitaria de @${u.username} actualizada a ${e.target.value}`,
-                                        }),
-                                      },
-                                      `Etiqueta de @${u.username} actualizada.`,
-                                    )
-                                  }
-                                  className="h-7 rounded border border-white/15 bg-obsidian/90 px-1.5 text-[10px] font-semibold text-slate-200"
+                                <div
+                                  className="inline-flex flex-wrap items-center gap-1"
+                                  aria-label={`Etiquetas Twitch de ${u.username}`}
                                 >
-                                  <option value="FOLLOWER">Follower</option>
-                                  <option value="SUBSCRIBER">Suscriptor</option>
-                                  <option value="VIP">VIP</option>
-                                  <option value="MOD">Mod</option>
-                                  <option value="BROADCASTER">Streamer</option>
-                                </select>
+                                  {(["MOD", "VIP", "SUBSCRIBER", "BROADCASTER"] as CommunityBadgeCode[]).map(
+                                    (code) => {
+                                      const activeBadges = parseCommunityBadges(u.communityBadge);
+                                      const isOn = activeBadges.includes(code);
+                                      const label =
+                                        code === "SUBSCRIBER"
+                                          ? "SUB"
+                                          : code === "BROADCASTER"
+                                            ? "CREATOR"
+                                            : code;
+                                      return (
+                                        <button
+                                          key={code}
+                                          type="button"
+                                          disabled={busy}
+                                          onClick={() => {
+                                            const next = new Set<CommunityBadgeCode>(
+                                              activeBadges.filter((b) => b !== "FOLLOWER"),
+                                            );
+                                            if (isOn) {
+                                              next.delete(code);
+                                            } else {
+                                              next.add(code);
+                                            }
+                                            const serialized = serializeCommunityBadges(
+                                              Array.from(next),
+                                            );
+                                            void runAdminRequest(
+                                              "/api/v1/admin/users",
+                                              {
+                                                method: "PATCH",
+                                                headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({
+                                                  userId: u.id,
+                                                  communityBadge: serialized,
+                                                  reason: `Etiquetas comunitarias de @${u.username} actualizadas a ${serialized}`,
+                                                }),
+                                              },
+                                              `Etiquetas de @${u.username} actualizadas (${serialized}).`,
+                                            );
+                                          }}
+                                          className={`h-6 rounded border px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                                            isOn
+                                              ? "border-crimson-400/70 bg-crimson-500/25 text-white"
+                                              : "border-white/10 bg-obsidian/80 text-slate-400 hover:border-white/25 hover:text-slate-200"
+                                          }`}
+                                        >
+                                          {isOn ? `✓ ${label}` : `+ ${label}`}
+                                        </button>
+                                      );
+                                    },
+                                  )}
+                                </div>
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right">

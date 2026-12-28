@@ -53,18 +53,39 @@ export const COMMUNITY_BADGE_META: Record<
   },
 };
 
-export function normalizeCommunityBadge(value: string | null | undefined): CommunityBadgeCode {
-  const upper = (value ?? "").trim().toUpperCase();
-  if (
-    upper === "BROADCASTER" ||
-    upper === "MOD" ||
-    upper === "VIP" ||
-    upper === "SUBSCRIBER" ||
-    upper === "FOLLOWER"
-  ) {
-    return upper;
+const BADGE_PRIORITY: CommunityBadgeCode[] = [
+  "BROADCASTER",
+  "MOD",
+  "VIP",
+  "SUBSCRIBER",
+  "FOLLOWER",
+];
+
+const VALID_BADGE_SET = new Set<string>(COMMUNITY_BADGES);
+
+export function parseCommunityBadges(value: string | null | undefined): CommunityBadgeCode[] {
+  const tokens = (value ?? "")
+    .split(/[,+|/\s]+/)
+    .map((t) => t.trim().toUpperCase())
+    .filter((t): t is CommunityBadgeCode => VALID_BADGE_SET.has(t));
+
+  const unique = new Set<CommunityBadgeCode>(tokens);
+  if (unique.size === 0) return ["FOLLOWER"];
+
+  // If user has any elevated role/sub badge, omit FOLLOWER to keep pills clean
+  if (unique.size > 1 && unique.has("FOLLOWER")) {
+    unique.delete("FOLLOWER");
   }
-  return "FOLLOWER";
+
+  return BADGE_PRIORITY.filter((code) => unique.has(code));
+}
+
+export function serializeCommunityBadges(badges: readonly CommunityBadgeCode[]): string {
+  return parseCommunityBadges(badges.join(",")).join(",");
+}
+
+export function normalizeCommunityBadge(value: string | null | undefined): CommunityBadgeCode {
+  return parseCommunityBadges(value)[0] ?? "FOLLOWER";
 }
 
 export function CommunityRoleBadge({
@@ -76,21 +97,27 @@ export function CommunityRoleBadge({
   compact?: boolean;
   className?: string;
 }) {
-  const code = normalizeCommunityBadge(badge);
-  const meta = COMMUNITY_BADGE_META[code];
-  const Icon = meta.icon;
+  const codes = parseCommunityBadges(badge);
 
   return (
-    <span
-      title={`Rango en GutaCrew: ${meta.label}`}
-      className={cn(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-        meta.className,
-        className,
-      )}
-    >
-      <Icon className="h-2.5 w-2.5 shrink-0" />
-      {compact ? meta.shortLabel : meta.label}
+    <span className={cn("inline-flex flex-wrap items-center gap-1", className)}>
+      {codes.map((code) => {
+        const meta = COMMUNITY_BADGE_META[code];
+        const Icon = meta.icon;
+        return (
+          <span
+            key={code}
+            title={`Rango en GutaCrew: ${meta.label}`}
+            className={cn(
+              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider",
+              meta.className,
+            )}
+          >
+            <Icon className="h-2.5 w-2.5 shrink-0" />
+            {compact ? meta.shortLabel : meta.label}
+          </span>
+        );
+      })}
     </span>
   );
 }

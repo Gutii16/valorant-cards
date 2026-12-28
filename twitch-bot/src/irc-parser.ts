@@ -11,7 +11,7 @@ export interface ParsedIrcMessage {
   params: string[];
 }
 
-export type TwitchCommunityBadge = "FOLLOWER" | "SUBSCRIBER" | "VIP" | "MOD" | "BROADCASTER";
+export type TwitchCommunityBadge = string;
 
 export type BotActionEvent =
   | {
@@ -154,16 +154,25 @@ function parseCommunityBadgeFromTags(badgesTag: string | undefined): {
   if (badges.includes("broadcaster/")) {
     return { communityBadge: "BROADCASTER", isModOrBroadcaster: true };
   }
+
+  const found: string[] = [];
+  let isModOrBroadcaster = false;
+
   if (badges.includes("moderator/")) {
-    return { communityBadge: "MOD", isModOrBroadcaster: true };
+    found.push("MOD");
+    isModOrBroadcaster = true;
   }
   if (badges.includes("vip/")) {
-    return { communityBadge: "VIP", isModOrBroadcaster: false };
+    found.push("VIP");
   }
   if (badges.includes("subscriber/") || badges.includes("founder/")) {
-    return { communityBadge: "SUBSCRIBER", isModOrBroadcaster: false };
+    found.push("SUBSCRIBER");
   }
-  return { communityBadge: "FOLLOWER", isModOrBroadcaster: false };
+
+  return {
+    communityBadge: found.length > 0 ? found.join(",") : "FOLLOWER",
+    isModOrBroadcaster,
+  };
 }
 
 // Strip invisible characters appended by 7TV/BTTV/Chatterino anti-duplicate bypass (e.g. U+E0000, ZWSP)
