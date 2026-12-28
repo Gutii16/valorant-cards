@@ -67,17 +67,23 @@ export default async function PacksPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
       <LiveSyncOnFocus />
-      <DailyMissionsPanel />
-      <PackShopClient
-        packs={result.packs}
-        initialWallet={result.wallet}
-        initialFreePack={result.freePack}
-        initialVouchers={result.vouchers}
-        initialPity={result.pity}
-        initialWatchTime={result.watchTime}
-      />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+        <div className="min-w-0">
+          <PackShopClient
+            packs={result.packs}
+            initialWallet={result.wallet}
+            initialFreePack={result.freePack}
+            initialVouchers={result.vouchers}
+            initialPity={result.pity}
+            initialWatchTime={result.watchTime}
+          />
+        </div>
+        <aside className="xl:sticky xl:top-20">
+          <DailyMissionsPanel variant="sidebar" />
+        </aside>
+      </div>
     </div>
   );
 }

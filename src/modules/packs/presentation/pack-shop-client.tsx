@@ -1075,7 +1075,7 @@ export function PackShopClient({
               )}
             >
               <Image
-                src="/packs/basic-pack.svg"
+                src="/packs/basic-pack.jpg"
                 alt="Pack Táctico Básico"
                 fill
                 unoptimized

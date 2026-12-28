@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
 
-export function DailyMissionsPanel() {
+export function DailyMissionsPanel({
+  variant = "default",
+}: {
+  variant?: "default" | "sidebar";
+}) {
+  const isSidebar = variant === "sidebar";
   const router = useRouter();
   const [missions, setMissions] = React.useState<DailyMissionDto[] | null>(null);
   const [allMissionsBonus, setAllMissionsBonus] = React.useState<AllMissionsBonusDto | null>(null);
@@ -79,11 +84,16 @@ export function DailyMissionsPanel() {
   if (!missions) return null;
 
   return (
-    <TacticalPanel className="mb-6 border-emerald-500/30 bg-graphite-900/80">
-      <TacticalPanelContent className="flex flex-col gap-3 p-4 sm:p-5">
+    <TacticalPanel
+      className={cn(
+        "border-emerald-500/30 bg-graphite-900/85",
+        !isSidebar && "mb-6",
+      )}
+    >
+      <TacticalPanelContent className={cn("flex flex-col gap-3", isSidebar ? "p-4" : "p-4 sm:p-5")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-amber-400" />
+            <Flame className="h-4 w-4 shrink-0 text-amber-400" />
             <h2 className="font-display text-sm font-black uppercase tracking-wider text-white">
               Misiones Diarias / Semanales
             </h2>
@@ -98,13 +108,18 @@ export function DailyMissionsPanel() {
               {notice.text}
             </span>
           ) : (
-            <span className="font-mono text-[11px] text-slate-400">
-              Diarias cada día · Semanales cada lunes
+            <span className="font-mono text-[10px] text-slate-400">
+              {isSidebar ? "Diarias · Semanales" : "Diarias cada día · Semanales cada lunes"}
             </span>
           )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div
+          className={cn(
+            "grid gap-2.5",
+            isSidebar ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-1" : "md:grid-cols-3 gap-3",
+          )}
+        >
           {missions.map((m) => {
             const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
             const isWeekly = m.cadence === "WEEKLY";
@@ -187,7 +202,8 @@ export function DailyMissionsPanel() {
         {allMissionsBonus ? (
           <div
             className={cn(
-              "mt-1 flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center",
+              "mt-1 flex flex-col justify-between gap-3 rounded-xl border p-3.5",
+              !isSidebar && "sm:flex-row sm:items-center p-4",
               allMissionsBonus.claimed
                 ? "border-emerald-500/45 bg-emerald-500/10"
                 : allMissionsBonus.completed
