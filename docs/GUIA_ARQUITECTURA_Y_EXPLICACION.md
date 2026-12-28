@@ -142,7 +142,7 @@ Cada módulo sigue 4 capas limpias:
 
 ## 6. Infraestructura y Flujo de Despliegue (`v1.0.0`)
 
-1. **Código fuente**: alojado en GitHub (`Gutii16/valorant-cards`, rama `main`, tag oficial `v1.0.0`). Ningún archivo `.env` ni secreto está subido a Git.
+1. **Código fuente**: alojado en GitHub (`gutaardo/valorant-cards`, rama `main`, tag oficial `v1.0.0`). Ningún archivo `.env` ni secreto está subido a Git.
 2. **Despliegue automático (CI/CD)**: cada `git push origin main` dispara automáticamente la compilación y despliegue en **Vercel** en ~45 segundos.
 3. **Dominio y DNS**: `valorantcards.com` está registrado en **IONOS**. El subdominio **`gutacrew.valorantcards.com`** apunta mediante `CNAME` a Vercel (con SSL HTTPS automático), y `src/proxy.ts` redirige `308` automáticamente desde `valorantcards.com` hacia `gutacrew.valorantcards.com`.
 4. **Base de datos y archivos**: alojados 24/7 en **Supabase (París, `eu-west-3`)** con 22 migraciones SQL versionadas (`supabase/migrations/0001`–`0022`).

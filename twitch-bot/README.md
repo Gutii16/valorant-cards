@@ -48,7 +48,7 @@ Pega **el mismo valor exacto** en:
 
 ### Paso 4B: Dejarlo encendido 24/7 en la nube (gratis o ~\$2/mes)
 Este bot incluye `Dockerfile` y endpoint `/health` listos para **Koyeb**, **Railway**, **Render** o **Fly.io**:
-- Conecta tu repo privado `Gutii16/valorant-cards`.
+- Conecta tu repo privado `gutaardo/valorant-cards`.
 - **Root Directory**: `twitch-bot`.
 - Añade las 5 variables de `.env.example` en el panel del hosting.
 - ¡Listo! Tu bot estará en tu chat 24/7 aunque tengas el PC apagado.

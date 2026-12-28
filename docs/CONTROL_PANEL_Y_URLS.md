@@ -33,7 +33,7 @@ Guía centralizada para administrar **GUTACREW CARDS | VALORANT FAN COLLECTION (
 
 | Servicio | URL | Para qué se usa |
 | --- | --- | --- |
-| **Repositorio GitHub** | `https://github.com/Gutii16/valorant-cards` | Código fuente, historial de commits y despliegue automático en Vercel |
+| **Repositorio GitHub** | `https://github.com/gutaardo/valorant-cards` | Código fuente, historial de commits y despliegue automático en Vercel |
 | **Vercel — Proyecto** | `https://vercel.com/gtd-org/valorant-cards` | Hosting 24/7, logs en tiempo real y rollbacks |
 | **Vercel — Variables de Entorno** | `https://vercel.com/gtd-org/valorant-cards/settings/environment-variables` | Claves privadas (`DATABASE_URL`, `TWITCH_*`, `TWITCH_BOT_API_KEY`, etc.) |
 | **Vercel — Dominios** | `https://vercel.com/gtd-org/valorant-cards/settings/domains` | Gestión DNS y SSL de `gutacrew.valorantcards.com` |
