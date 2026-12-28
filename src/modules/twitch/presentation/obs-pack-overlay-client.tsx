@@ -297,7 +297,7 @@ function computeCardRevealSchedule(
     let suspenseSec = 0;
     if (!isGodPack) {
       if (card.rarityCode === "LEGENDARY") {
-        suspenseSec = 1.45;
+        suspenseSec = 1.3;
       } else if (card.rarityCode === "EPIC") {
         suspenseSec = 0.95;
       } else if (card.rarityCode === "RARE") {
@@ -746,33 +746,26 @@ export function ObsPackOverlayClient({
                       key={`${card.itemId}-back`}
                       initial={{ opacity: 0, y: 18, scale: 0.92 }}
                       animate={
-                        isChargingLeg
+                        isChargingLeg || isChargingEpic
                           ? {
                               opacity: 1,
                               y: 0,
-                              x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
-                              scale: [1, 1.04, 1.08, 1.1],
+                              x: [0, -4, 4, -5, 5, -3, 3, 0],
+                              scale: [1, 1.03, 1.06],
                             }
-                          : isChargingEpic
+                          : isChargingRare
                             ? {
                                 opacity: 1,
                                 y: 0,
-                                x: [0, -4, 4, -5, 5, -3, 3, 0],
-                                scale: [1, 1.03, 1.06],
+                                x: [0, -3, 3, -3, 3, 0],
+                                scale: [1, 1.02, 1.04],
                               }
-                            : isChargingRare
-                              ? {
-                                  opacity: 1,
-                                  y: 0,
-                                  x: [0, -3, 3, -3, 3, 0],
-                                  scale: [1, 1.02, 1.04],
-                                }
-                              : { opacity: 1, y: 0, scale: 1 }
+                            : { opacity: 1, y: 0, scale: 1 }
                       }
                       transition={
                         isCharging
                           ? {
-                              duration: isChargingLeg ? 1.4 : isChargingEpic ? 0.9 : 0.5,
+                              duration: isChargingLeg ? 1.25 : isChargingEpic ? 0.9 : 0.5,
                               ease: "easeInOut",
                             }
                           : { duration: 0.35 }

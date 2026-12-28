@@ -181,7 +181,7 @@ export function PackOpeningStage({
       item.card.rarityCode === "RARE"
     ) {
       const rarity = item.card.rarityCode;
-      const delayMs = rarity === "LEGENDARY" ? 1450 : rarity === "EPIC" ? 950 : 550;
+      const delayMs = rarity === "LEGENDARY" ? 1300 : rarity === "EPIC" ? 950 : 550;
       setChargingSlots((prev) => ({ ...prev, [item.slotIndex]: rarity }));
       const t = window.setTimeout(() => {
         completeReveal(item, true);
@@ -530,27 +530,22 @@ export function PackOpeningStage({
                             whileHover={chargingRarity ? undefined : { y: -6, scale: 1.03 }}
                             whileTap={chargingRarity ? undefined : { scale: 0.97 }}
                             animate={
-                              isChargingLeg
+                              isChargingLeg || isChargingEpic
                                 ? {
-                                    x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
-                                    scale: [1, 1.04, 1.07, 1.1],
+                                    x: [0, -4, 4, -5, 5, -3, 3, 0],
+                                    scale: [1, 1.03, 1.06],
                                   }
-                                : isChargingEpic
+                                : isChargingRare
                                   ? {
-                                      x: [0, -4, 4, -5, 5, -3, 3, 0],
-                                      scale: [1, 1.03, 1.06],
+                                      x: [0, -3, 3, -3, 3, 0],
+                                      scale: [1, 1.02, 1.04],
                                     }
-                                  : isChargingRare
-                                    ? {
-                                        x: [0, -3, 3, -3, 3, 0],
-                                        scale: [1, 1.02, 1.04],
-                                      }
-                                    : undefined
+                                  : undefined
                             }
                             transition={
                               chargingRarity
                                 ? {
-                                    duration: isChargingLeg ? 1.4 : isChargingEpic ? 0.9 : 0.5,
+                                    duration: isChargingLeg ? 1.25 : isChargingEpic ? 0.9 : 0.5,
                                     ease: "easeInOut",
                                   }
                                 : undefined

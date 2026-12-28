@@ -327,7 +327,7 @@ export function ObsOverlayClient({
 
     const timers: number[] = [];
     if (active.kind === "card_pull") {
-      const flipDelayMs = active.card.rarityCode === "EPIC" ? 1050 : 1400;
+      const flipDelayMs = active.card.rarityCode === "EPIC" ? 1050 : 1350;
       const flipTimer = window.setTimeout(() => {
         setPullFlipped(true);
         if (!muted) {
@@ -417,19 +417,12 @@ export function ObsOverlayClient({
               {!pullFlipped ? (
                 <motion.div
                   key={`${active.id}-back`}
-                  animate={
-                    active.card.rarityCode === "LEGENDARY"
-                      ? {
-                          x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
-                          scale: [1, 1.03, 1.06, 1.08],
-                        }
-                      : {
-                          x: [0, -4, 4, -5, 5, -3, 3, 0],
-                          scale: [1, 1.02, 1.05],
-                        }
-                  }
+                  animate={{
+                    x: [0, -4, 4, -5, 5, -3, 3, 0],
+                    scale: [1, 1.02, 1.05],
+                  }}
                   transition={{
-                    duration: active.card.rarityCode === "LEGENDARY" ? 1.35 : 1.0,
+                    duration: active.card.rarityCode === "LEGENDARY" ? 1.3 : 1.0,
                     ease: "easeInOut",
                   }}
                   className={cn(
