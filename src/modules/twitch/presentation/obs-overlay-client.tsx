@@ -150,7 +150,10 @@ function getTestEvent(testMode: "epic" | "legendary" | "reward" | null, runIndex
 }
 
 const OBS_PACK_BUSY_KEY = "vc_obs_pack_busy_until";
+const OBS_PACKS_ALIVE_KEY = "vc_obs_packs_alive";
 const OBS_SYNC_CHANNEL = "vc_obs_sync";
+const PACK_SYNC_GRACE_MS = 5_500;
+const PACK_FALLBACK_NO_SPOILER_MS = 14_500;
 
 function getPackOverlayBusyUntil(): number {
   if (typeof window === "undefined") return 0;
@@ -160,6 +163,17 @@ function getPackOverlayBusyUntil(): number {
     return Number.isFinite(parsed) ? parsed : 0;
   } catch {
     return 0;
+  }
+}
+
+function isPacksOverlayAlive(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(OBS_PACKS_ALIVE_KEY);
+    const ts = raw ? Number(raw) : 0;
+    return Number.isFinite(ts) && ts > 0 && Date.now() - ts < 12_000;
+  } catch {
+    return false;
   }
 }
 
@@ -187,7 +201,6 @@ export function ObsOverlayClient({
   const [packBusyTick, setPackBusyTick] = React.useState(0);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const receivedAtRef = React.useRef<Map<string, number>>(new Map());
-  const packsEnabledRef = React.useRef<boolean>(true);
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
 
@@ -228,18 +241,9 @@ export function ObsOverlayClient({
         if (!res.ok || cancelled) return;
 
         const json = (await res.json()) as {
-          data?: {
-            serverTime: string;
-            enabled?: boolean;
-            packsEnabled?: boolean;
-            events: ObsOverlayEvent[];
-          };
+          data?: { serverTime: string; enabled?: boolean; events: ObsOverlayEvent[] };
         };
         if (!json.data || cancelled) return;
-
-        if (typeof json.data.packsEnabled === "boolean") {
-          packsEnabledRef.current = json.data.packsEnabled;
-        }
 
         if (json.data.enabled === false) {
           initializedRef.current = false;
@@ -260,12 +264,12 @@ export function ObsOverlayClient({
         }
 
         const fresh: ObsOverlayEvent[] = [];
-        const nowMs = Date.now();
+        const receivedNow = Date.now();
         for (const ev of json.data.events) {
           if (ev.kind === "pack_opening") continue;
           if (!seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
-            receivedAtRef.current.set(ev.id, nowMs);
+            receivedAtRef.current.set(ev.id, receivedNow);
             fresh.push(ev);
           }
         }
@@ -273,10 +277,6 @@ export function ObsOverlayClient({
         if (seenIdsRef.current.size > 500) {
           const recent = Array.from(seenIdsRef.current).slice(-250);
           seenIdsRef.current = new Set(recent);
-          const recentSet = new Set(recent);
-          for (const key of receivedAtRef.current.keys()) {
-            if (!recentSet.has(key)) receivedAtRef.current.delete(key);
-          }
         }
 
         if (fresh.length > 0) {
@@ -307,20 +307,21 @@ export function ObsOverlayClient({
 
     const busyUntil = isLiveCardPull ? getPackOverlayBusyUntil() : 0;
     const now = Date.now();
-    // Anti-spoiler sync: ALWAYS wait until /overlay/packs finishes before showing a Legendary card alert.
-    // 1) If /overlay/packs broadcasted busyUntil (shared OBS storage/BroadcastChannel), wait until busyUntil + 450ms.
-    // 2) Even if busyUntil is 0 (e.g. pull overlay polled first or isolated browser sources), wait a 13.5s
-    //    fallback window from client receive time whenever packs overlay is enabled so the pack animation finishes first.
+    // Always let /overlay/packs finish before showing Epic/Legendary card alerts (no spoilers!):
+    // 1) If /overlay/packs is currently playing (busyUntil > now), wait until it ends + 450ms.
+    // 2) If /overlay/packs is alive in this OBS session, wait a 5.5s grace window from local receipt
+    //    time (immune to PC/server clock skew) so /overlay/packs claims the lock on its next poll.
+    // 3) Fallback if /overlay/packs is in an isolated browser context: wait 14.5s so pack finishes first.
     let delayMs = 80;
-    if (isLiveCardPull && packsEnabledRef.current) {
+    if (isLiveCardPull) {
       if (busyUntil > now) {
-        delayMs = Math.min(25_000, busyUntil - now + 450);
+        delayMs = Math.min(30_000, busyUntil - now + 450);
       } else {
-        const receivedAt = receivedAtRef.current.get(nextItem.id) ?? now;
-        const elapsedSinceReceive = Math.max(0, now - receivedAt);
-        const minPackAnimationMs = 13_500;
-        if (elapsedSinceReceive < minPackAnimationMs) {
-          delayMs = minPackAnimationMs - elapsedSinceReceive;
+        const receivedMs = receivedAtRef.current.get(nextItem.id) ?? now;
+        const elapsedMs = Math.max(0, now - receivedMs);
+        const minWaitMs = isPacksOverlayAlive() ? PACK_SYNC_GRACE_MS : PACK_FALLBACK_NO_SPOILER_MS;
+        if (elapsedMs < minWaitMs) {
+          delayMs = minWaitMs - elapsedMs;
         }
       }
     }
@@ -331,6 +332,7 @@ export function ObsOverlayClient({
         setPackBusyTick((n) => n + 1);
         return;
       }
+      receivedAtRef.current.delete(nextItem.id);
       setPullFlipped(nextItem.kind !== "card_pull");
       setActive(nextItem);
       setQueue((prev) => prev.slice(1));

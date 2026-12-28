@@ -241,6 +241,7 @@ function getSourceLabel(source: string): string {
 }
 
 const OBS_PACK_BUSY_KEY = "vc_obs_pack_busy_until";
+const OBS_PACKS_ALIVE_KEY = "vc_obs_packs_alive";
 const OBS_SYNC_CHANNEL = "vc_obs_sync";
 
 function broadcastPackBusyUntil(busyUntilMs: number) {
@@ -254,6 +255,19 @@ function broadcastPackBusyUntil(busyUntilMs: number) {
     }
   } catch {
     // Ignore storage/channel restrictions
+  }
+}
+
+function broadcastPacksAlive(alive: boolean) {
+  if (typeof window === "undefined") return;
+  try {
+    if (alive) {
+      window.localStorage.setItem(OBS_PACKS_ALIVE_KEY, String(Date.now()));
+    } else {
+      window.localStorage.removeItem(OBS_PACKS_ALIVE_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
   }
 }
 
@@ -362,6 +376,21 @@ export function ObsPackOverlayClient({
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
+  const queueLengthRef = React.useRef(queue.length);
+
+  React.useEffect(() => {
+    queueLengthRef.current = queue.length;
+  }, [queue.length]);
+
+  // Heartbeat so /overlay/pulls knows /overlay/packs is active in this OBS session
+  React.useEffect(() => {
+    broadcastPacksAlive(true);
+    const hb = window.setInterval(() => broadcastPacksAlive(true), 4000);
+    return () => {
+      window.clearInterval(hb);
+      broadcastPacksAlive(false);
+    };
+  }, []);
 
   // Poll /api/v1/overlay/events?channel=packs every 2.5s
   React.useEffect(() => {
@@ -409,8 +438,8 @@ export function ObsPackOverlayClient({
         }
 
         if (fresh.length > 0) {
-          // Immediately claim the anti-spoiler lock so /overlay/pulls never fires before the pack starts
-          broadcastPackBusyUntil(Date.now() + 14_000);
+          // Immediately claim busy lock before startTimer so /overlay/pulls never spoils the pack
+          broadcastPackBusyUntil(Date.now() + 18_000);
           setQueue((prev) => [...prev, ...fresh]);
         }
       } catch {
@@ -473,7 +502,12 @@ export function ObsPackOverlayClient({
     const hideTimer = window.setTimeout(() => {
       setActive(null);
       setCardStates({});
-      broadcastPackBusyUntil(0);
+      // Keep busy lock if another pack is already queued right behind this one
+      if (queueLengthRef.current > 0) {
+        broadcastPackBusyUntil(Date.now() + 18_000);
+      } else {
+        broadcastPackBusyUntil(0);
+      }
       if (testMode && loop) {
         testRunRef.current += 1;
         const baseEvent = testMode === "godpack" ? TEST_GOD_PACK_EVENT : TEST_PACK_EVENT;
