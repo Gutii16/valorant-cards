@@ -257,60 +257,19 @@ function broadcastPackBusyUntil(busyUntilMs: number) {
   }
 }
 
-function getOverlayLayoutClasses(cardCount: number): {
-  containerMaxW: string;
-  cardWidth: string;
+function getOverlayLayoutClasses(): {
+  containerClass: string;
+  cardWidthClass: string;
+  cardHeightClass: string;
   cardArtHeight: string;
-  cardBackMinH: string;
 } {
-  switch (cardCount) {
-    case 1:
-      return {
-        containerMaxW: "max-w-[340px]",
-        cardWidth: "w-[220px]",
-        cardArtHeight: "h-48",
-        cardBackMinH: "min-h-[240px]",
-      };
-    case 2:
-      return {
-        containerMaxW: "max-w-[520px]",
-        cardWidth: "w-[210px]",
-        cardArtHeight: "h-44",
-        cardBackMinH: "min-h-[232px]",
-      };
-    case 3:
-      // 3 seguidas en 1 fila
-      return {
-        containerMaxW: "max-w-[700px]",
-        cardWidth: "w-[200px]",
-        cardArtHeight: "h-44",
-        cardBackMinH: "min-h-[232px]",
-      };
-    case 4:
-      // 2 arriba y 2 abajo
-      return {
-        containerMaxW: "max-w-[500px]",
-        cardWidth: "w-[200px]",
-        cardArtHeight: "h-32",
-        cardBackMinH: "min-h-[198px]",
-      };
-    case 5:
-      // 3 arriba y 2 abajo centradas
-      return {
-        containerMaxW: "max-w-[680px]",
-        cardWidth: "w-[192px]",
-        cardArtHeight: "h-32",
-        cardBackMinH: "min-h-[198px]",
-      };
-    default:
-      // 6 cartas -> 3 arriba y 3 abajo
-      return {
-        containerMaxW: "max-w-[680px]",
-        cardWidth: "w-[192px]",
-        cardArtHeight: "h-32",
-        cardBackMinH: "min-h-[198px]",
-      };
-  }
+  // Uniform fixed compact broadcast layout for 1–6 cards (fits cleanly inside 1120x440 OBS source)
+  return {
+    containerClass: "w-[1040px] max-w-full",
+    cardWidthClass: "w-[152px] shrink-0",
+    cardHeightClass: "h-[224px]",
+    cardArtHeight: "h-[144px]",
+  };
 }
 
 interface CardRevealScheduleItem {
@@ -368,30 +327,18 @@ function selectVisibleCards(cards: ObsOverlayPackCard[]): {
   };
 }
 
-function matchesSizeFilter(
-  cardCount: number,
-  sizeFilter?: "3" | "4" | "5-6" | null,
-): boolean {
-  if (!sizeFilter) return true;
-  if (sizeFilter === "3") return cardCount <= 3;
-  if (sizeFilter === "4") return cardCount === 4;
-  return cardCount >= 5;
-}
-
 export function ObsPackOverlayClient({
   token,
   muted,
   testMode,
   loop = false,
   volume = 0.65,
-  sizeFilter = null,
 }: {
   token: string;
   muted: boolean;
   testMode: "pack" | "godpack" | null;
   loop?: boolean;
   volume?: number;
-  sizeFilter?: "3" | "4" | "5-6" | null;
 }) {
   const [queue, setQueue] = React.useState<ObsOverlayPackEvent[]>(() =>
     testMode === "godpack"
@@ -446,9 +393,7 @@ export function ObsPackOverlayClient({
         for (const ev of json.data.events) {
           if (ev.kind === "pack_opening" && !seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
-            if (matchesSizeFilter(ev.cards.length, sizeFilter)) {
-              fresh.push(ev);
-            }
+            fresh.push(ev);
           }
         }
 
@@ -472,7 +417,7 @@ export function ObsPackOverlayClient({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [token, testMode, sizeFilter]);
+  }, [token, testMode]);
 
   // Dequeue pack openings one by one
   React.useEffect(() => {
@@ -592,7 +537,7 @@ export function ObsPackOverlayClient({
   const { visible: visibleCards, hiddenCount } = active
     ? selectVisibleCards(active.cards)
     : { visible: [], hiddenCount: 0 };
-  const overlayLayout = getOverlayLayoutClasses(visibleCards.length);
+  const overlayLayout = getOverlayLayoutClasses();
   const isGodPack = active ? isGodPackEvent(active) : false;
 
   const revealedVisibleCards = visibleCards.filter((c) => cardStates[c.itemId] === "revealed");
@@ -601,28 +546,28 @@ export function ObsPackOverlayClient({
   const newCount = revealedVisibleCards.filter((c) => c.wasNewDiscovery).length;
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-4">
       <AnimatePresence mode="wait">
         {active && phase === "intro" ? (
           <motion.div
             key={`${active.id}-intro`}
-            initial={{ opacity: 0, scale: 0.72, y: 36 }}
+            initial={{ opacity: 0, scale: 0.78, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 1.08, y: -12 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 1.06, y: -10 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex w-[420px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-6 text-center backdrop-blur-xl",
+              "relative flex w-[380px] flex-col items-center gap-3 rounded-3xl border bg-obsidian/90 p-5 text-center backdrop-blur-xl",
               isGodPack
-                ? "border-amber-400 shadow-[0_0_110px_rgba(251,191,36,0.75)]"
-                : "border-crimson-500/80 shadow-[0_0_80px_rgba(255,46,76,0.5)]",
+                ? "border-amber-400/55 shadow-[0_14px_55px_rgba(251,191,36,0.32)]"
+                : "border-white/15 shadow-[0_14px_45px_rgba(0,0,0,0.65)]",
             )}
           >
             <div
               className={cn(
                 "flex items-center gap-2 rounded-full border px-4 py-1 text-[11px] font-black uppercase tracking-[0.22em]",
                 isGodPack
-                  ? "border-amber-300 bg-amber-500/25 text-amber-200"
-                  : "border-crimson-400/60 bg-crimson-500/20 text-crimson-200",
+                  ? "border-amber-300/60 bg-amber-500/20 text-amber-200"
+                  : "border-crimson-400/40 bg-crimson-500/15 text-crimson-200",
               )}
             >
               {isGodPack ? (
@@ -641,23 +586,23 @@ export function ObsPackOverlayClient({
             <motion.div
               animate={{ rotate: [-2.5, 2.5, -2.5], scale: [1, 1.04, 1] }}
               transition={{ duration: 0.85, repeat: Infinity, ease: "easeInOut" }}
-              className="relative h-56 w-40 overflow-hidden rounded-xl border-2 border-amber-400/80 bg-graphite-950 shadow-[0_0_45px_rgba(255,46,76,0.45)]"
+              className="relative h-44 w-32 overflow-hidden rounded-2xl border border-white/20 bg-graphite-950 shadow-[0_10px_35px_rgba(0,0,0,0.65)]"
             >
               <Image
                 src={packArtwork}
                 alt={active.packName}
                 fill
                 unoptimized={packArtwork.endsWith(".svg")}
-                sizes="160px"
+                sizes="128px"
                 className="object-cover"
               />
             </motion.div>
 
             <div>
-              <p className="font-display text-xl font-black uppercase tracking-wider text-white">
+              <p className="font-display text-lg font-black uppercase tracking-wider text-white">
                 <span className="text-crimson-400">@{active.collectorDisplayName}</span>
               </p>
-              <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-200">
+              <p className="mt-0.5 text-xs font-bold uppercase tracking-[0.18em] text-amber-200">
                 {active.packName}
               </p>
             </div>
@@ -665,20 +610,20 @@ export function ObsPackOverlayClient({
         ) : active && phase === "reveal" ? (
           <motion.div
             key={`${active.id}-reveal`}
-            initial={{ opacity: 0, scale: 0.94, y: 24 }}
+            initial={{ opacity: 0, scale: 0.95, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 0.96, y: -14 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex w-full flex-col gap-4 rounded-2xl border-2 bg-obsidian/92 p-5 backdrop-blur-xl",
-              overlayLayout.containerMaxW,
+              "relative flex flex-col gap-3 rounded-3xl border bg-obsidian/90 px-5 py-4 backdrop-blur-xl transition-colors duration-500",
+              overlayLayout.containerClass,
               isGodPack
-                ? "border-amber-400 shadow-[0_0_115px_rgba(251,191,36,0.75)]"
+                ? "border-amber-400/55 shadow-[0_14px_60px_rgba(251,191,36,0.35)]"
                 : legendaryCount > 0
-                  ? "border-crimson-500 shadow-[0_0_90px_rgba(255,46,76,0.55)]"
+                  ? "border-crimson-500/50 shadow-[0_14px_50px_rgba(255,46,76,0.28)]"
                   : epicCount > 0
-                    ? "border-purple-400 shadow-[0_0_80px_rgba(168,85,247,0.45)]"
-                    : "border-white/20 shadow-[0_0_60px_rgba(15,23,42,0.75)]",
+                    ? "border-purple-400/45 shadow-[0_14px_45px_rgba(168,85,247,0.24)]"
+                    : "border-white/12 shadow-[0_14px_45px_rgba(0,0,0,0.65)]",
             )}
           >
             {isGodPack ? (
@@ -772,8 +717,8 @@ export function ObsPackOverlayClient({
               </div>
             </div>
 
-            {/* Cards Rows (3->3x1, 4->2x2, 5->3+2 centered, 6->3x2) */}
-            <div className="card-stage-3d flex flex-wrap justify-center gap-3">
+            {/* Cards Row — always 1 centered horizontal row of uniform cards */}
+            <div className="card-stage-3d flex items-stretch justify-center gap-3">
               {visibleCards.map((card) => {
                 const state = cardStates[card.itemId] ?? "back";
                 const isRevealed = state === "revealed";
@@ -820,9 +765,9 @@ export function ObsPackOverlayClient({
                           : { duration: 0.35 }
                       }
                       className={cn(
-                        "card-gpu relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border-2 p-3",
-                        overlayLayout.cardWidth,
-                        overlayLayout.cardBackMinH,
+                        "card-gpu relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 p-2.5",
+                        overlayLayout.cardWidthClass,
+                        overlayLayout.cardHeightClass,
                         isChargingLeg
                           ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_50px_rgba(255,46,76,0.85)]"
                           : isChargingEpic
@@ -914,7 +859,8 @@ export function ObsPackOverlayClient({
                   }}
                   className={cn(
                     "card-gpu relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
-                    overlayLayout.cardWidth,
+                    overlayLayout.cardWidthClass,
+                    overlayLayout.cardHeightClass,
                     (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
                     getCardFrameClasses(card.rarityCode),
                   )}

@@ -367,51 +367,51 @@ export function AdminConsoleClient({
     const event =
       kind === "pack_opening"
         ? {
-            kind: "pack_opening",
+          kind: "pack_opening",
+          id: testId,
+          openedAt: nowIso,
+          collectorDisplayName: "gutaardo16_",
+          collectorUsername: "gutaardo16_",
+          collectorAvatarUrl: null,
+          packCode: selectedPackMeta.packCode,
+          packName: selectedPackMeta.packName,
+          packImageUrl: selectedPackMeta.packImageUrl,
+          source: "ADMIN_TEST",
+          cards: selectedCards,
+        }
+        : kind === "card_pull"
+          ? {
+            kind: "card_pull",
             id: testId,
             openedAt: nowIso,
             collectorDisplayName: "gutaardo16_",
             collectorUsername: "gutaardo16_",
-            collectorAvatarUrl: null,
-            packCode: selectedPackMeta.packCode,
-            packName: selectedPackMeta.packName,
-            packImageUrl: selectedPackMeta.packImageUrl,
+            packName: "Pack Top 1 Radiante",
             source: "ADMIN_TEST",
-            cards: selectedCards,
+            wasNewDiscovery: true,
+            card: {
+              code: "VAL-AGT-013",
+              name: "Jett",
+              categoryCode: "AGENT",
+              categoryName: "Agentes",
+              rarityCode: "LEGENDARY",
+              rarityName: "Legendaria",
+              rarityColorHex: "#F59E0B",
+              frontImageUrl:
+                "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+            },
           }
-        : kind === "card_pull"
-          ? {
-              kind: "card_pull",
-              id: testId,
-              openedAt: nowIso,
-              collectorDisplayName: "gutaardo16_",
-              collectorUsername: "gutaardo16_",
-              packName: "Pack Top 1 Radiante",
-              source: "ADMIN_TEST",
-              wasNewDiscovery: true,
-              card: {
-                code: "VAL-AGT-013",
-                name: "Jett",
-                categoryCode: "AGENT",
-                categoryName: "Agentes",
-                rarityCode: "LEGENDARY",
-                rarityName: "Legendaria",
-                rarityColorHex: "#F59E0B",
-                frontImageUrl:
-                  "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
-              },
-            }
           : {
-              kind: "twitch_reward",
-              id: testId,
-              createdAt: nowIso,
-              collectorDisplayName: "gutaardo16_",
-              collectorUsername: "gutaardo16_",
-              source: "TWITCH_SUB",
-              packsCount: 2,
-              label: "5 Subs regaladas · 2 Packs Élite",
-              isElite: true,
-            };
+            kind: "twitch_reward",
+            id: testId,
+            createdAt: nowIso,
+            collectorDisplayName: "gutaardo16_",
+            collectorUsername: "gutaardo16_",
+            source: "TWITCH_SUB",
+            packsCount: 2,
+            label: "5 Subs regaladas · 2 Packs Élite",
+            isElite: true,
+          };
 
     void runAdminRequest(
       "/api/v1/admin/settings",
@@ -505,12 +505,12 @@ export function AdminConsoleClient({
 
   const maintenanceSetting = snapshot.settings.find((s) => s.key === "maintenance_mode")?.value as
     | {
-        enabled?: boolean;
-        onlyWhenLive?: boolean;
-        closeTimerEnabled?: boolean;
-        closeAtTime?: string;
-        message?: string;
-      }
+      enabled?: boolean;
+      onlyWhenLive?: boolean;
+      closeTimerEnabled?: boolean;
+      closeAtTime?: string;
+      message?: string;
+    }
     | undefined;
   const [maintenanceEnabled, setMaintenanceEnabled] = React.useState(
     maintenanceSetting?.enabled === true,
@@ -526,7 +526,7 @@ export function AdminConsoleClient({
   );
   const [maintenanceMsg] = React.useState(
     maintenanceSetting?.message ||
-      "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
+    "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
   );
   const [effectiveClosed, setEffectiveClosed] = React.useState(
     initialMaintenance?.enabled ?? maintenanceSetting?.enabled === true,
@@ -1107,22 +1107,20 @@ export function AdminConsoleClient({
                         <button
                           type="button"
                           onClick={() => setGiftMode("packs")}
-                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${
-                            giftMode === "packs"
-                              ? "bg-amber-400 text-obsidian"
-                              : "text-slate-300 hover:text-white"
-                          }`}
+                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${giftMode === "packs"
+                            ? "bg-amber-400 text-obsidian"
+                            : "text-slate-300 hover:text-white"
+                            }`}
                         >
                           Packs
                         </button>
                         <button
                           type="button"
                           onClick={() => setGiftMode("credits")}
-                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${
-                            giftMode === "credits"
-                              ? "bg-amber-400 text-obsidian"
-                              : "text-slate-300 hover:text-white"
-                          }`}
+                          className={`rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition ${giftMode === "credits"
+                            ? "bg-amber-400 text-obsidian"
+                            : "text-slate-300 hover:text-white"
+                            }`}
                         >
                           GutoCredits
                         </button>
@@ -1355,173 +1353,173 @@ export function AdminConsoleClient({
                       {filteredUsers.map((u) => {
                         const isSelected = selectedGiftUserIds.has(u.id);
                         return (
-                        <tr
-                          key={u.id}
-                          className={isSelected ? "bg-amber-500/[0.06]" : undefined}
-                        >
-                          <td className="px-4 py-3">
-                            <input
-                              type="checkbox"
-                              aria-label={`Seleccionar a ${u.displayName}`}
-                              checked={isSelected}
-                              onChange={() =>
-                                setSelectedGiftUserIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(u.id)) {
-                                    next.delete(u.id);
-                                  } else {
-                                    next.add(u.id);
-                                  }
-                                  return next;
-                                })
-                              }
-                              className="h-4 w-4 accent-crimson-500 cursor-pointer"
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="font-semibold text-white">{u.displayName}</p>
-                              <CommunityRoleBadge badge={u.communityBadge} compact />
-                            </div>
-                            <p className="font-mono text-[10px] text-slate-400">
-                              @{u.username} · {u.twitchId}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3 font-mono text-slate-300">
-                            N{u.level} ({u.uniqueCards} cartas)
-                          </td>
-                          <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
-                              <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
-                                {u.isBanned ? "Suspendido" : "Activo"}
-                              </Badge>
-                              <select
-                                aria-label={`Etiqueta Twitch de ${u.username}`}
-                                defaultValue={u.communityBadge ?? "FOLLOWER"}
-                                disabled={busy}
-                                onChange={(e) =>
-                                  runAdminRequest(
-                                    "/api/v1/admin/users",
-                                    {
-                                      method: "PATCH",
-                                      headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({
-                                        userId: u.id,
-                                        communityBadge: e.target.value,
-                                        reason: `Etiqueta comunitaria de @${u.username} actualizada a ${e.target.value}`,
-                                      }),
-                                    },
-                                    `Etiqueta de @${u.username} actualizada.`,
-                                  )
-                                }
-                                className="h-7 rounded border border-white/15 bg-obsidian/90 px-1.5 text-[10px] font-semibold text-slate-200"
-                              >
-                                <option value="FOLLOWER">Follower</option>
-                                <option value="SUBSCRIBER">Suscriptor</option>
-                                <option value="VIP">VIP</option>
-                                <option value="MOD">Mod</option>
-                                <option value="BROADCASTER">Streamer</option>
-                              </select>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex flex-wrap justify-end gap-1.5">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={isSelected ? "primary" : "secondary"}
-                                disabled={busy}
-                                onClick={() =>
+                          <tr
+                            key={u.id}
+                            className={isSelected ? "bg-amber-500/[0.06]" : undefined}
+                          >
+                            <td className="px-4 py-3">
+                              <input
+                                type="checkbox"
+                                aria-label={`Seleccionar a ${u.displayName}`}
+                                checked={isSelected}
+                                onChange={() =>
                                   setSelectedGiftUserIds((prev) => {
                                     const next = new Set(prev);
-                                    if (next.has(u.id)) next.delete(u.id);
-                                    else next.add(u.id);
+                                    if (next.has(u.id)) {
+                                      next.delete(u.id);
+                                    } else {
+                                      next.add(u.id);
+                                    }
                                     return next;
                                   })
                                 }
-                              >
-                                <Gift className="h-3.5 w-3.5" />
-                                {isSelected ? "Elegido" : "Elegir pack"}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={u.isBanned ? "secondary" : "outline"}
-                                disabled={busy}
-                                onClick={() =>
-                                  runAdminRequest(
-                                    "/api/v1/admin/users",
-                                    {
-                                      method: "PATCH",
-                                      headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({
-                                        userId: u.id,
-                                        isBanned: !u.isBanned,
-                                        reason: u.isBanned
-                                          ? "Reactivación administrativa"
-                                          : "Suspensión desde panel admin",
-                                      }),
-                                    },
-                                    `Estado de @${u.username} actualizado.`,
-                                  )
-                                }
-                              >
-                                {u.isBanned ? "Reactivar" : "Suspender"}
-                              </Button>
+                                className="h-4 w-4 accent-crimson-500 cursor-pointer"
+                              />
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="font-semibold text-white">{u.displayName}</p>
+                                <CommunityRoleBadge badge={u.communityBadge} compact />
+                              </div>
+                              <p className="font-mono text-[10px] text-slate-400">
+                                @{u.username} · {u.twitchId}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-300">
+                              N{u.level} ({u.uniqueCards} cartas)
+                            </td>
+                            <td className="px-4 py-3 font-mono text-crimson-200">{u.balance} GC</td>
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
+                                <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
+                                  {u.isBanned ? "Suspendido" : "Activo"}
+                                </Badge>
+                                <select
+                                  aria-label={`Etiqueta Twitch de ${u.username}`}
+                                  defaultValue={u.communityBadge ?? "FOLLOWER"}
+                                  disabled={busy}
+                                  onChange={(e) =>
+                                    runAdminRequest(
+                                      "/api/v1/admin/users",
+                                      {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          userId: u.id,
+                                          communityBadge: e.target.value,
+                                          reason: `Etiqueta comunitaria de @${u.username} actualizada a ${e.target.value}`,
+                                        }),
+                                      },
+                                      `Etiqueta de @${u.username} actualizada.`,
+                                    )
+                                  }
+                                  className="h-7 rounded border border-white/15 bg-obsidian/90 px-1.5 text-[10px] font-semibold text-slate-200"
+                                >
+                                  <option value="FOLLOWER">Follower</option>
+                                  <option value="SUBSCRIBER">Suscriptor</option>
+                                  <option value="VIP">VIP</option>
+                                  <option value="MOD">Mod</option>
+                                  <option value="BROADCASTER">Streamer</option>
+                                </select>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <div className="flex flex-wrap justify-end gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant={isSelected ? "primary" : "secondary"}
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setSelectedGiftUserIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(u.id)) next.delete(u.id);
+                                      else next.add(u.id);
+                                      return next;
+                                    })
+                                  }
+                                >
+                                  <Gift className="h-3.5 w-3.5" />
+                                  {isSelected ? "Elegido" : "Elegir pack"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant={u.isBanned ? "secondary" : "outline"}
+                                  disabled={busy}
+                                  onClick={() =>
+                                    runAdminRequest(
+                                      "/api/v1/admin/users",
+                                      {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          userId: u.id,
+                                          isBanned: !u.isBanned,
+                                          reason: u.isBanned
+                                            ? "Reactivación administrativa"
+                                            : "Suspensión desde panel admin",
+                                        }),
+                                      },
+                                      `Estado de @${u.username} actualizado.`,
+                                    )
+                                  }
+                                >
+                                  {u.isBanned ? "Reactivar" : "Suspender"}
+                                </Button>
 
-                              {!u.isAdmin ? (
-                                confirmDeleteUserId === u.id ? (
-                                  <>
+                                {!u.isAdmin ? (
+                                  confirmDeleteUserId === u.id ? (
+                                    <>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="destructive"
+                                        disabled={busy}
+                                        onClick={async () => {
+                                          const ok = await runAdminRequest(
+                                            `/api/v1/admin/users/${u.id}`,
+                                            {
+                                              method: "DELETE",
+                                              headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({
+                                                reason: `Perfil @${u.username} eliminado por administrador`,
+                                              }),
+                                            },
+                                            `Perfil @${u.username} y todos sus datos eliminados permanentemente.`,
+                                          );
+                                          if (ok) setConfirmDeleteUserId(null);
+                                        }}
+                                      >
+                                        Confirmar borrado
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={busy}
+                                        onClick={() => setConfirmDeleteUserId(null)}
+                                      >
+                                        Cancelar
+                                      </Button>
+                                    </>
+                                  ) : (
                                     <Button
                                       type="button"
                                       size="sm"
                                       variant="destructive"
                                       disabled={busy}
-                                      onClick={async () => {
-                                        const ok = await runAdminRequest(
-                                          `/api/v1/admin/users/${u.id}`,
-                                          {
-                                            method: "DELETE",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({
-                                              reason: `Perfil @${u.username} eliminado por administrador`,
-                                            }),
-                                          },
-                                          `Perfil @${u.username} y todos sus datos eliminados permanentemente.`,
-                                        );
-                                        if (ok) setConfirmDeleteUserId(null);
-                                      }}
+                                      onClick={() => setConfirmDeleteUserId(u.id)}
                                     >
-                                      Confirmar borrado
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                      Eliminar
                                     </Button>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="ghost"
-                                      disabled={busy}
-                                      onClick={() => setConfirmDeleteUserId(null)}
-                                    >
-                                      Cancelar
-                                    </Button>
-                                  </>
-                                ) : (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="destructive"
-                                    disabled={busy}
-                                    onClick={() => setConfirmDeleteUserId(u.id)}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                    Eliminar
-                                  </Button>
-                                )
-                              ) : null}
-                            </div>
-                          </td>
-                        </tr>
+                                  )
+                                ) : null}
+                              </div>
+                            </td>
+                          </tr>
                         );
                       })}
                     </tbody>
@@ -2483,11 +2481,10 @@ export function AdminConsoleClient({
                       Overlays para OBS y Stream (Sobres · Épicas y Legendarias)
                     </h2>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider ${
-                        obsOverlaysConfig.enabled
-                          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-                          : "border-crimson-400/60 bg-crimson-500/20 text-crimson-200"
-                      }`}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider ${obsOverlaysConfig.enabled
+                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                        : "border-crimson-400/60 bg-crimson-500/20 text-crimson-200"
+                        }`}
                     >
                       {obsOverlaysConfig.enabled ? "ACTIVOS" : "DESACTIVADOS"}
                     </span>
@@ -2533,11 +2530,10 @@ export function AdminConsoleClient({
                           1. Overlay de Apertura de Sobres
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                            obsOverlaysConfig.enabled && obsOverlaysConfig.packsEnabled
-                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
-                          }`}
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${obsOverlaysConfig.enabled && obsOverlaysConfig.packsEnabled
+                            ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                            : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                            }`}
                         >
                           {obsOverlaysConfig.enabled && obsOverlaysConfig.packsEnabled
                             ? "Activo"
@@ -2546,7 +2542,7 @@ export function AdminConsoleClient({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[11px] text-slate-400">
-                          OBS recomendado: 1280×620
+                          OBS recomendado: 1120×440
                         </span>
                         <Button
                           type="button"
@@ -2754,11 +2750,10 @@ export function AdminConsoleClient({
                           2. Overlay de Cartas Épicas y Legendarias
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                            obsOverlaysConfig.enabled && obsOverlaysConfig.pullsEnabled
-                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
-                          }`}
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${obsOverlaysConfig.enabled && obsOverlaysConfig.pullsEnabled
+                            ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                            : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                            }`}
                         >
                           {obsOverlaysConfig.enabled && obsOverlaysConfig.pullsEnabled
                             ? "Activo"
@@ -2861,11 +2856,10 @@ export function AdminConsoleClient({
                           3. Barra de Meta Comunitaria
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                            obsOverlaysConfig.enabled && obsOverlaysConfig.goalEnabled
-                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                              : "border-slate-500/50 bg-slate-500/15 text-slate-300"
-                          }`}
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${obsOverlaysConfig.enabled && obsOverlaysConfig.goalEnabled
+                            ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                            : "border-slate-500/50 bg-slate-500/15 text-slate-300"
+                            }`}
                         >
                           {obsOverlaysConfig.enabled && obsOverlaysConfig.goalEnabled
                             ? "Activo"
