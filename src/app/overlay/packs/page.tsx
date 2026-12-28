@@ -13,7 +13,6 @@ export default async function OverlayPacksPage({
     test?: string;
     loop?: string;
     vol?: string;
-    size?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -43,9 +42,6 @@ export default async function OverlayPacksPage({
   const parsedVol = sp.vol ? Number.parseFloat(sp.vol) : Number.NaN;
   const volume = Number.isFinite(parsedVol) ? Math.max(0.1, Math.min(1, parsedVol)) : 0.65;
 
-  const sizeFilter =
-    sp.size === "3" || sp.size === "4" || sp.size === "5-6" ? sp.size : null;
-
   return (
     <ObsPackOverlayClient
       token={provided}
@@ -53,7 +49,6 @@ export default async function OverlayPacksPage({
       testMode={testMode}
       loop={loop}
       volume={volume}
-      sizeFilter={sizeFilter}
     />
   );
 }
