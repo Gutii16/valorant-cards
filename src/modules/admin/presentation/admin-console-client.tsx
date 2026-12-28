@@ -250,9 +250,118 @@ export function AdminConsoleClient({
     );
   }
 
-  function triggerObsTestEvent(kind: "pack_opening" | "card_pull" | "twitch_reward") {
+  function triggerObsTestEvent(
+    kind: "pack_opening" | "card_pull" | "twitch_reward",
+    packCardCount: 3 | 4 | 5 | 6 = 3,
+  ) {
     const nowIso = new Date().toISOString();
-    const testId = `test-${kind}-${Date.now()}`;
+    const testId = `test-${kind}-${packCardCount}-${Date.now()}`;
+    const samplePackCards = [
+      {
+        code: "VAL-AGT-001",
+        name: "Brimstone",
+        categoryCode: "AGENT",
+        categoryName: "Agentes",
+        rarityCode: "COMMON",
+        rarityName: "Común",
+        rarityColorHex: "#94A3B8",
+        wasNewDiscovery: false,
+        frontImageUrl:
+          "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57c6b417/fullportrait.png",
+      },
+      {
+        code: "VAL-AGT-002",
+        name: "Phoenix",
+        categoryCode: "AGENT",
+        categoryName: "Agentes",
+        rarityCode: "UNCOMMON",
+        rarityName: "Poco Común",
+        rarityColorHex: "#10B981",
+        wasNewDiscovery: true,
+        frontImageUrl:
+          "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png",
+      },
+      {
+        code: "VAL-SPR-011",
+        name: "¡Revíveme, Jett!",
+        categoryCode: "SPRAY",
+        categoryName: "Grafitis",
+        rarityCode: "RARE",
+        rarityName: "Rara",
+        rarityColorHex: "#38BDF8",
+        wasNewDiscovery: false,
+        frontImageUrl:
+          "https://media.valorant-api.com/sprays/0acc3505-4e1a-7d1f-2340-90b199ab81f4/fulltransparenticon.png",
+      },
+      {
+        code: "VAL-AGT-003",
+        name: "Sage",
+        categoryCode: "AGENT",
+        categoryName: "Agentes",
+        rarityCode: "RARE",
+        rarityName: "Rara",
+        rarityColorHex: "#38BDF8",
+        wasNewDiscovery: true,
+        frontImageUrl:
+          "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/fullportrait.png",
+      },
+      {
+        code: "VAL-SKN-084",
+        name: "Kuronami no Yaiba",
+        categoryCode: "SKIN",
+        categoryName: "Skins",
+        rarityCode: "EPIC",
+        rarityName: "Épica",
+        rarityColorHex: "#A855F7",
+        wasNewDiscovery: true,
+        frontImageUrl:
+          "https://media.valorant-api.com/weaponskinchromas/31a9b6a5-4c0b-f7bc-f2a6-a8b5eeffb898/fullrender.png",
+      },
+      {
+        code: "VAL-AGT-013",
+        name: "Jett",
+        categoryCode: "AGENT",
+        categoryName: "Agentes",
+        rarityCode: "LEGENDARY",
+        rarityName: "Legendaria",
+        rarityColorHex: "#F59E0B",
+        wasNewDiscovery: true,
+        frontImageUrl:
+          "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+      },
+    ];
+    const packMetaByCount: Record<
+      3 | 4 | 5 | 6,
+      { packCode: string; packName: string; packImageUrl: string }
+    > = {
+      3: {
+        packCode: "RADIANT_PACK",
+        packName: "Pack Top 1 Radiante",
+        packImageUrl: "/packs/radiant-pack.jpg",
+      },
+      4: {
+        packCode: "LEGENDARY_PACK",
+        packName: "Pack Sangre Inmortal",
+        packImageUrl: "/packs/legendary-pack.jpg",
+      },
+      5: {
+        packCode: "PREMIUM_PACK",
+        packName: "Pack División Platino",
+        packImageUrl: "/packs/premium-pack.jpg",
+      },
+      6: {
+        packCode: "EVENT_PACK",
+        packName: "Pack Ascenso GutaCrew",
+        packImageUrl: "/packs/event-pack.jpg",
+      },
+    };
+    const selectedPackMeta = packMetaByCount[packCardCount];
+    const selectedCards = samplePackCards.slice(samplePackCards.length - packCardCount).map((c, idx) => ({
+      ...c,
+      itemId: `${testId}-${idx + 1}`,
+      slotIndex: idx,
+    }));
+
     const event =
       kind === "pack_opening"
         ? {
@@ -262,54 +371,11 @@ export function AdminConsoleClient({
             collectorDisplayName: "gutaardo16_",
             collectorUsername: "gutaardo16_",
             collectorAvatarUrl: null,
-            packCode: "RADIANT_PACK",
-            packName: "Pack Top 1 Radiante",
-            packImageUrl: null,
+            packCode: selectedPackMeta.packCode,
+            packName: selectedPackMeta.packName,
+            packImageUrl: selectedPackMeta.packImageUrl,
             source: "ADMIN_TEST",
-            cards: [
-              {
-                itemId: `${testId}-1`,
-                slotIndex: 0,
-                wasNewDiscovery: true,
-                code: "VAL-AGT-013",
-                name: "Jett",
-                categoryCode: "AGENT",
-                categoryName: "Agentes",
-                rarityCode: "LEGENDARY",
-                rarityName: "Legendaria",
-                rarityColorHex: "#F59E0B",
-                frontImageUrl:
-                  "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
-              },
-              {
-                itemId: `${testId}-2`,
-                slotIndex: 1,
-                wasNewDiscovery: true,
-                code: "VAL-SKN-084",
-                name: "Kuronami no Yaiba",
-                categoryCode: "SKIN",
-                categoryName: "Skins",
-                rarityCode: "EPIC",
-                rarityName: "Épica",
-                rarityColorHex: "#A855F7",
-                frontImageUrl:
-                  "https://media.valorant-api.com/weaponskinchromas/31a9b6a5-4c0b-f7bc-f2a6-a8b5eeffb898/fullrender.png",
-              },
-              {
-                itemId: `${testId}-3`,
-                slotIndex: 2,
-                wasNewDiscovery: false,
-                code: "VAL-SPR-011",
-                name: "¡Revíveme, Jett!",
-                categoryCode: "SPRAY",
-                categoryName: "Grafitis",
-                rarityCode: "RARE",
-                rarityName: "Rara",
-                rarityColorHex: "#38BDF8",
-                frontImageUrl:
-                  "https://media.valorant-api.com/sprays/0acc3505-4e1a-7d1f-2340-90b199ab81f4/fulltransparenticon.png",
-              },
-            ],
+            cards: selectedCards,
           }
         : kind === "card_pull"
           ? {
@@ -2519,15 +2585,6 @@ export function AdminConsoleClient({
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
-                        disabled={busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled}
-                        onClick={() => triggerObsTestEvent("pack_opening")}
-                      >
-                        Probar en OBS
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
                         variant="primary"
                         disabled={!obsPacksOverlayUrl}
                         onClick={async () => {
@@ -2540,27 +2597,35 @@ export function AdminConsoleClient({
                         {copiedObsKey === "packs" ? "¡Copiada!" : "Copiar URL Sobres"}
                       </Button>
                       {obsPacksOverlayUrl ? (
-                        <>
-                          <Button asChild size="sm" variant="secondary">
-                            <a
-                              href={`${obsPacksOverlayUrl}&test=pack`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Probar Sobre
-                            </a>
-                          </Button>
-                          <Button asChild size="sm" variant="secondary">
-                            <a
-                              href={`${obsPacksOverlayUrl}&test=godpack`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Probar God Pack
-                            </a>
-                          </Button>
-                        </>
+                        <Button asChild size="sm" variant="secondary">
+                          <a
+                            href={`${obsPacksOverlayUrl}&test=godpack`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Probar God Pack
+                          </a>
+                        </Button>
                       ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Probar en OBS:
+                      </span>
+                      {([3, 4, 5, 6] as const).map((count) => (
+                        <Button
+                          key={count}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
+                          }
+                          onClick={() => triggerObsTestEvent("pack_opening", count)}
+                        >
+                          Sobre {count} cartas
+                        </Button>
+                      ))}
                     </div>
                   </div>
 
