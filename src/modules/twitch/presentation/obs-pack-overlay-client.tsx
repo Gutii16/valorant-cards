@@ -593,17 +593,18 @@ export function ObsPackOverlayClient({
             </div>
 
             <motion.div
-              animate={{ rotate: [-2.5, 2.5, -2.5], scale: [1, 1.04, 1] }}
+              animate={{ rotate: [-2, 2, -2], scale: [1, 1.03, 1] }}
               transition={{ duration: 0.85, repeat: Infinity, ease: "easeInOut" }}
-              className="relative h-44 w-32 overflow-hidden rounded-2xl border border-white/20 bg-graphite-950 shadow-[0_10px_35px_rgba(0,0,0,0.65)]"
+              className="relative aspect-[4/3] w-64 overflow-hidden rounded-2xl border border-white/20 bg-obsidian shadow-[0_10px_35px_rgba(0,0,0,0.65)]"
             >
               <Image
                 src={packArtwork}
                 alt={active.packName}
                 fill
-                unoptimized={packArtwork.endsWith(".svg")}
-                sizes="128px"
-                className="object-cover"
+                priority
+                unoptimized
+                sizes="256px"
+                className="object-cover object-center"
               />
             </motion.div>
 
@@ -673,14 +674,14 @@ export function ObsPackOverlayClient({
             {/* Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3">
-                <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-md border border-white/20 bg-graphite-900">
+                <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md border border-white/20 bg-obsidian">
                   <Image
                     src={packArtwork}
                     alt={active.packName}
                     fill
-                    unoptimized={packArtwork.endsWith(".svg")}
-                    sizes="36px"
-                    className="object-cover"
+                    unoptimized
+                    sizes="64px"
+                    className="object-cover object-center"
                   />
                 </div>
                 <div>

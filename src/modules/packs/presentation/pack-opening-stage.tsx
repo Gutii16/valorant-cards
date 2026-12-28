@@ -456,7 +456,8 @@ export function PackOpeningStage({
                       alt={opening.pack.name}
                       fill
                       priority
-                      sizes="360px"
+                      unoptimized
+                      sizes="480px"
                       className="object-cover object-center"
                     />
                   ) : (
