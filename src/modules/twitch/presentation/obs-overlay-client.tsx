@@ -148,6 +148,20 @@ function getTestEvent(testMode: "epic" | "legendary" | "reward" | null, runIndex
   return null;
 }
 
+const OBS_PACK_BUSY_KEY = "vc_obs_pack_busy_until";
+const OBS_SYNC_CHANNEL = "vc_obs_sync";
+
+function getPackOverlayBusyUntil(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(OBS_PACK_BUSY_KEY);
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function ObsOverlayClient({
   token,
   muted,
@@ -168,9 +182,34 @@ export function ObsOverlayClient({
     return initial ? [initial] : [];
   });
   const [active, setActive] = React.useState<ObsOverlayEvent | null>(null);
+  const [packBusyTick, setPackBusyTick] = React.useState(0);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
+
+  // Listen to /overlay/packs finish notifications so pull alerts play right after pack ends
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === OBS_PACK_BUSY_KEY) setPackBusyTick((n) => n + 1);
+    };
+    window.addEventListener("storage", onStorage);
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel(OBS_SYNC_CHANNEL);
+        bc.onmessage = () => setPackBusyTick((n) => n + 1);
+      } catch {
+        bc = null;
+      }
+    }
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      bc?.close();
+    };
+  }, []);
 
   // Poll /api/v1/overlay/events every 2.5 seconds using server lookback + client ID deduplication
   React.useEffect(() => {
@@ -239,21 +278,46 @@ export function ObsOverlayClient({
     };
   }, [token, channel, testMode]);
 
-  // Dequeue alerts one at a time
+  // Dequeue alerts one at a time — wait for /overlay/packs to finish before showing card_pull alerts
   React.useEffect(() => {
     if (active || queue.length === 0) return;
 
     const nextItem = queue[0]!;
+    const isLiveCardPull =
+      nextItem.kind === "card_pull" && !testMode && nextItem.source !== "ADMIN_TEST";
+
+    const busyUntil = isLiveCardPull ? getPackOverlayBusyUntil() : 0;
+    const now = Date.now();
+    // If a pack overlay is currently playing, wait until it ends; if a live pull just arrived,
+    // wait a short grace window (2.8s) so /overlay/packs can claim the lock if it's polling slightly later.
+    let delayMs = 80;
+    if (isLiveCardPull) {
+      if (busyUntil > now) {
+        delayMs = Math.min(25_000, busyUntil - now + 350);
+      } else {
+        const createdMs = Date.parse(nextItem.openedAt);
+        const ageMs = Number.isNaN(createdMs) ? 3000 : Math.max(0, now - createdMs);
+        if (ageMs < 2800) {
+          delayMs = 2800 - ageMs;
+        }
+      }
+    }
+
     const startTimer = window.setTimeout(() => {
+      // Re-check right before showing in case /overlay/packs started during the grace window
+      if (isLiveCardPull && getPackOverlayBusyUntil() > Date.now()) {
+        setPackBusyTick((n) => n + 1);
+        return;
+      }
       setActive(nextItem);
       setQueue((prev) => prev.slice(1));
       if (!muted) {
         playAlertSound(nextItem, volume);
       }
-    }, 80);
+    }, delayMs);
 
     return () => window.clearTimeout(startTimer);
-  }, [active, queue, muted, volume]);
+  }, [active, queue, muted, volume, testMode, packBusyTick]);
 
   React.useEffect(() => {
     if (!active) return;

@@ -240,6 +240,23 @@ function getSourceLabel(source: string): string {
   }
 }
 
+const OBS_PACK_BUSY_KEY = "vc_obs_pack_busy_until";
+const OBS_SYNC_CHANNEL = "vc_obs_sync";
+
+function broadcastPackBusyUntil(busyUntilMs: number) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(OBS_PACK_BUSY_KEY, String(busyUntilMs));
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel(OBS_SYNC_CHANNEL);
+      ch.postMessage({ type: "pack_busy", busyUntil: busyUntilMs });
+      ch.close();
+    }
+  } catch {
+    // Ignore storage/channel restrictions
+  }
+}
+
 function getOverlayLayoutClasses(cardCount: number): {
   containerMaxW: string;
   gridCols: string;
@@ -422,12 +439,16 @@ export function ObsPackOverlayClient({
     const introMs = godPack ? 2800 : 2400;
     const totalHideMs = Math.max(godPack ? 15500 : 12500, introMs + lastCardRevealMs + 5500);
 
+    // Notify /overlay/pulls so Epic/Legendary card alerts wait until this pack finishes
+    broadcastPackBusyUntil(Date.now() + totalHideMs + 500);
+
     const revealTimer = window.setTimeout(() => {
       setPhase("reveal");
     }, introMs);
 
     const hideTimer = window.setTimeout(() => {
       setActive(null);
+      broadcastPackBusyUntil(0);
       if (testMode && loop) {
         testRunRef.current += 1;
         const baseEvent = testMode === "godpack" ? TEST_GOD_PACK_EVENT : TEST_PACK_EVENT;
@@ -444,6 +465,12 @@ export function ObsPackOverlayClient({
       window.clearTimeout(hideTimer);
     };
   }, [active, testMode, loop]);
+
+  React.useEffect(() => {
+    return () => {
+      broadcastPackBusyUntil(0);
+    };
+  }, []);
 
   // Play staggered rarity sounds synced with each card's reveal delay (including Epic/Legendary suspense)
   React.useEffect(() => {
