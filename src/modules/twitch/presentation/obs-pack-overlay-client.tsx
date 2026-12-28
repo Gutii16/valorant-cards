@@ -409,6 +409,8 @@ export function ObsPackOverlayClient({
         }
 
         if (fresh.length > 0) {
+          // Immediately claim the anti-spoiler lock so /overlay/pulls never fires before the pack starts
+          broadcastPackBusyUntil(Date.now() + 14_000);
           setQueue((prev) => [...prev, ...fresh]);
         }
       } catch {
