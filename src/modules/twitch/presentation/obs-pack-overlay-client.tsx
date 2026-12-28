@@ -652,7 +652,7 @@ export function ObsPackOverlayClient({
               >
                 <Crown className="h-5 w-5 animate-bounce text-amber-300" />
                 <span className="font-display text-base font-black uppercase tracking-[0.24em] text-amber-200">
-                  ¡PULL LEGENDARIA EN DIRECTO!
+                  ¡LEGENDARIA!
                 </span>
                 <Crown className="h-5 w-5 animate-bounce text-amber-300" />
               </motion.div>
@@ -665,7 +665,7 @@ export function ObsPackOverlayClient({
               >
                 <Sparkles className="h-5 w-5 animate-pulse text-fuchsia-300" />
                 <span className="font-display text-base font-black uppercase tracking-[0.24em] text-purple-200">
-                  ¡PULL ÉPICA EN DIRECTO!
+                  ¡ÉPICA!
                 </span>
                 <Sparkles className="h-5 w-5 animate-pulse text-fuchsia-300" />
               </motion.div>
