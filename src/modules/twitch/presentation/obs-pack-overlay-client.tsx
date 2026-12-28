@@ -555,7 +555,7 @@ export function ObsPackOverlayClient({
   const newCount = revealedVisibleCards.filter((c) => c.wasNewDiscovery).length;
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-10">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-5">
       <AnimatePresence mode="wait">
         {active && phase === "intro" ? (
           <motion.div
@@ -567,8 +567,8 @@ export function ObsPackOverlayClient({
             className={cn(
               "relative flex w-[380px] flex-col items-center gap-3 rounded-3xl border bg-obsidian/92 p-5 text-center backdrop-blur-xl",
               isGodPack
-                ? "border-amber-400/50 shadow-[0_0_24px_rgba(251,191,36,0.22),0_10px_28px_rgba(0,0,0,0.55)]"
-                : "border-white/15 shadow-[0_0_20px_rgba(255,46,76,0.14),0_10px_28px_rgba(0,0,0,0.55)]",
+                ? "border-amber-400/50 shadow-[0_0_18px_rgba(251,191,36,0.22),0_8px_22px_rgba(0,0,0,0.55)]"
+                : "border-white/15 shadow-[0_0_16px_rgba(255,46,76,0.14),0_8px_22px_rgba(0,0,0,0.55)]",
             )}
           >
             <div
@@ -627,12 +627,12 @@ export function ObsPackOverlayClient({
               "relative flex flex-col gap-3 rounded-3xl border bg-obsidian/92 px-5 py-4 backdrop-blur-xl transition-colors duration-500",
               overlayLayout.containerClass,
               isGodPack
-                ? "border-amber-400/50 shadow-[0_0_24px_rgba(251,191,36,0.24),0_10px_28px_rgba(0,0,0,0.55)]"
+                ? "border-amber-400/50 shadow-[0_0_18px_rgba(251,191,36,0.24),0_8px_22px_rgba(0,0,0,0.55)]"
                 : legendaryCount > 0
-                  ? "border-crimson-500/45 shadow-[0_0_22px_rgba(255,46,76,0.2),0_10px_28px_rgba(0,0,0,0.55)]"
+                  ? "border-crimson-500/45 shadow-[0_0_18px_rgba(255,46,76,0.22),0_8px_22px_rgba(0,0,0,0.55)]"
                   : epicCount > 0
-                    ? "border-purple-400/40 shadow-[0_0_20px_rgba(168,85,247,0.18),0_10px_28px_rgba(0,0,0,0.55)]"
-                    : "border-white/12 shadow-[0_10px_28px_rgba(0,0,0,0.55)]",
+                    ? "border-purple-400/40 shadow-[0_0_16px_rgba(168,85,247,0.2),0_8px_22px_rgba(0,0,0,0.55)]"
+                    : "border-white/12 shadow-[0_8px_22px_rgba(0,0,0,0.55)]",
             )}
           >
             {isGodPack ? (

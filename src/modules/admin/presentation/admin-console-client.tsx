@@ -255,6 +255,7 @@ export function AdminConsoleClient({
   function triggerObsTestEvent(
     kind: "pack_opening" | "card_pull" | "twitch_reward",
     packCardCount: 3 | 4 | 5 | 6 = 3,
+    pullRarity: "EPIC" | "LEGENDARY" = "LEGENDARY",
   ) {
     const nowIso = new Date().toISOString();
     const testId = `test-${kind}-${packCardCount}-${Date.now()}`;
@@ -386,20 +387,33 @@ export function AdminConsoleClient({
             openedAt: nowIso,
             collectorDisplayName: "gutaardo16_",
             collectorUsername: "gutaardo16_",
-            packName: "Pack Top 1 Radiante",
+            packName: pullRarity === "EPIC" ? "Pack Élite Diamante" : "Pack Top 1 Radiante",
             source: "ADMIN_TEST",
             wasNewDiscovery: true,
-            card: {
-              code: "VAL-AGT-013",
-              name: "Jett",
-              categoryCode: "AGENT",
-              categoryName: "Agentes",
-              rarityCode: "LEGENDARY",
-              rarityName: "Legendaria",
-              rarityColorHex: "#F59E0B",
-              frontImageUrl:
-                "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
-            },
+            card:
+              pullRarity === "EPIC"
+                ? {
+                  code: "VAL-SKN-084",
+                  name: "Kuronami no Yaiba",
+                  categoryCode: "SKIN",
+                  categoryName: "Skins",
+                  rarityCode: "EPIC",
+                  rarityName: "Épica",
+                  rarityColorHex: "#A855F7",
+                  frontImageUrl:
+                    "https://media.valorant-api.com/weaponskinchromas/31a9b6a5-4c0b-f7bc-f2a6-a8b5eeffb898/fullrender.png",
+                }
+                : {
+                  code: "VAL-AGT-013",
+                  name: "Jett",
+                  categoryCode: "AGENT",
+                  categoryName: "Agentes",
+                  rarityCode: "LEGENDARY",
+                  rarityName: "Legendaria",
+                  rarityColorHex: "#F59E0B",
+                  frontImageUrl:
+                    "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png",
+                },
           }
           : {
             kind: "twitch_reward",
@@ -2689,9 +2703,18 @@ export function AdminConsoleClient({
                         size="sm"
                         variant="outline"
                         disabled={busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.pullsEnabled}
-                        onClick={() => triggerObsTestEvent("card_pull")}
+                        onClick={() => triggerObsTestEvent("card_pull", 3, "EPIC")}
                       >
-                        Probar en OBS
+                        OBS Épica
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.pullsEnabled}
+                        onClick={() => triggerObsTestEvent("card_pull", 3, "LEGENDARY")}
+                      >
+                        OBS Legendaria
                       </Button>
                       <Button
                         type="button"

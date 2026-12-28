@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, Gift, Sparkles } from "lucide-react";
 import type {
@@ -182,6 +183,7 @@ export function ObsOverlayClient({
     return initial ? [initial] : [];
   });
   const [active, setActive] = React.useState<ObsOverlayEvent | null>(null);
+  const [pullFlipped, setPullFlipped] = React.useState(false);
   const [packBusyTick, setPackBusyTick] = React.useState(0);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
@@ -309,9 +311,10 @@ export function ObsOverlayClient({
         setPackBusyTick((n) => n + 1);
         return;
       }
+      setPullFlipped(nextItem.kind !== "card_pull");
       setActive(nextItem);
       setQueue((prev) => prev.slice(1));
-      if (!muted) {
+      if (!muted && nextItem.kind !== "card_pull") {
         playAlertSound(nextItem, volume);
       }
     }, delayMs);
@@ -321,10 +324,28 @@ export function ObsOverlayClient({
 
   React.useEffect(() => {
     if (!active) return;
+
+    const timers: number[] = [];
+    if (active.kind === "card_pull") {
+      const flipDelayMs = active.card.rarityCode === "EPIC" ? 1050 : 1400;
+      const flipTimer = window.setTimeout(() => {
+        setPullFlipped(true);
+        if (!muted) {
+          playAlertSound(active, volume);
+        }
+      }, flipDelayMs);
+      timers.push(flipTimer);
+    }
+
     const durationMs =
-      active.kind === "card_pull" && active.card.rarityCode === "EPIC" ? 6000 : 6800;
+      active.kind === "card_pull"
+        ? active.card.rarityCode === "EPIC"
+          ? 7000
+          : 8200
+        : 6500;
     const hideTimer = window.setTimeout(() => {
       setActive(null);
+      setPullFlipped(false);
       if (testMode && loop) {
         testRunRef.current += 1;
         const repeated = getTestEvent(testMode, testRunRef.current);
@@ -333,24 +354,28 @@ export function ObsOverlayClient({
         }
       }
     }, durationMs);
-    return () => window.clearTimeout(hideTimer);
-  }, [active, testMode, loop]);
+    timers.push(hideTimer);
+
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [active, testMode, loop, muted, volume]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-6">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-5">
       <AnimatePresence>
         {active && active.kind === "card_pull" ? (
           <motion.div
             key={active.id}
-            initial={{ opacity: 0, y: 40, scale: 0.82 }}
+            initial={{ opacity: 0, y: 30, scale: 0.86 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -30, scale: 0.9 }}
+            exit={{ opacity: 0, y: -24, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 260, damping: 22 }}
             className={cn(
-              "relative flex w-[460px] flex-col items-center gap-4 rounded-2xl border-2 bg-obsidian/92 p-6 text-center backdrop-blur-xl",
+              "relative flex w-[460px] flex-col items-center gap-4 rounded-3xl border bg-obsidian/92 p-6 text-center backdrop-blur-xl transition-colors duration-500",
               active.card.rarityCode === "EPIC"
-                ? "border-purple-400 shadow-[0_0_85px_rgba(168,85,247,0.65)]"
-                : "border-crimson-500 shadow-[0_0_95px_rgba(255,46,76,0.7)]",
+                ? "border-purple-400/55 shadow-[0_0_18px_rgba(168,85,247,0.28),0_8px_22px_rgba(0,0,0,0.55)]"
+                : "border-crimson-500/55 shadow-[0_0_18px_rgba(255,46,76,0.3),0_8px_22px_rgba(0,0,0,0.55)]",
             )}
           >
             {/* Top Banner */}
@@ -358,8 +383,8 @@ export function ObsOverlayClient({
               className={cn(
                 "flex items-center gap-2 rounded-full border px-4 py-1 text-xs font-black uppercase tracking-[0.22em]",
                 active.card.rarityCode === "EPIC"
-                  ? "border-fuchsia-400/75 bg-purple-600/35 text-purple-100"
-                  : "border-amber-400/75 bg-crimson-600/35 text-amber-200",
+                  ? "border-fuchsia-400/65 bg-purple-600/30 text-purple-100"
+                  : "border-amber-400/65 bg-crimson-600/30 text-amber-200",
               )}
             >
               {active.card.rarityCode === "EPIC" ? (
@@ -387,34 +412,122 @@ export function ObsOverlayClient({
               ha sacado
             </p>
 
-            {/* Card HD Artwork Stage */}
-            <div
-              className={cn(
-                "relative flex h-64 w-48 items-center justify-center overflow-hidden rounded-xl border-2 bg-graphite-950 shadow-2xl",
-                active.card.rarityCode === "EPIC"
-                  ? "border-purple-400/85 shadow-[0_0_35px_rgba(168,85,247,0.4)]"
-                  : "border-amber-400/85 shadow-[0_0_35px_rgba(255,46,76,0.4)]",
+            {/* Card HD Artwork Stage: Neutral GT Back -> 3D Flip Reveal */}
+            <div className="card-stage-3d relative h-64 w-48">
+              {!pullFlipped ? (
+                <motion.div
+                  key={`${active.id}-back`}
+                  animate={
+                    active.card.rarityCode === "LEGENDARY"
+                      ? {
+                          x: [0, -6, 6, -7, 7, -5, 5, -3, 3, 0],
+                          scale: [1, 1.03, 1.06, 1.08],
+                        }
+                      : {
+                          x: [0, -4, 4, -5, 5, -3, 3, 0],
+                          scale: [1, 1.02, 1.05],
+                        }
+                  }
+                  transition={{
+                    duration: active.card.rarityCode === "LEGENDARY" ? 1.35 : 1.0,
+                    ease: "easeInOut",
+                  }}
+                  className={cn(
+                    "card-gpu relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4",
+                    active.card.rarityCode === "LEGENDARY"
+                      ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_24px_rgba(255,46,76,0.55)]"
+                      : "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_22px_rgba(168,85,247,0.5)]",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute inset-0 animate-pulse",
+                      active.card.rarityCode === "LEGENDARY"
+                        ? "bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.5),rgba(251,191,36,0.2)_50%,transparent_75%)]"
+                        : "bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.48),transparent_72%)]",
+                    )}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute inset-2.5 rounded-lg border",
+                      active.card.rarityCode === "LEGENDARY"
+                        ? "border-amber-400/55"
+                        : "border-purple-400/50",
+                    )}
+                  />
+                  <div
+                    className={cn(
+                      "relative z-10 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
+                      active.card.rarityCode === "LEGENDARY"
+                        ? "border-amber-400 shadow-[0_0_24px_rgba(255,46,76,0.65)]"
+                        : "border-purple-400 shadow-[0_0_22px_rgba(168,85,247,0.6)]",
+                    )}
+                  >
+                    <Image
+                      src="/logo.png"
+                      alt="GutaCrew Cards"
+                      width={96}
+                      height={96}
+                      className="h-full w-full scale-105 object-cover"
+                    />
+                  </div>
+                  <span
+                    className={cn(
+                      "relative z-10 animate-pulse font-display text-[11px] font-black uppercase tracking-[0.2em]",
+                      active.card.rarityCode === "LEGENDARY"
+                        ? "text-amber-300"
+                        : "text-fuchsia-300",
+                    )}
+                  >
+                    {active.card.rarityCode === "LEGENDARY" ? "¡LEGENDARIA!" : "¡ÉPICA!"}
+                  </span>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`${active.id}-front`}
+                  initial={{ rotateY: 85, opacity: 0.45, scale: 0.92 }}
+                  animate={{ rotateY: 0, opacity: 1, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                  className={cn(
+                    "card-gpu holo-sheen relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl border-2 bg-graphite-950 shadow-2xl",
+                    active.card.rarityCode === "EPIC"
+                      ? "border-purple-400/85 shadow-[0_0_20px_rgba(168,85,247,0.35)]"
+                      : "border-amber-400/85 shadow-[0_0_20px_rgba(255,46,76,0.38)]",
+                  )}
+                >
+                  <motion.div
+                    initial={{ opacity: 0.9, scale: 0.6 }}
+                    animate={{ opacity: 0, scale: 1.5 }}
+                    transition={{ duration: 0.85, ease: "easeOut" }}
+                    className={cn(
+                      "pointer-events-none absolute inset-0 z-20 rounded-xl border-2",
+                      active.card.rarityCode === "LEGENDARY"
+                        ? "border-amber-300 bg-amber-400/25"
+                        : "border-fuchsia-300 bg-purple-400/20",
+                    )}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-35"
+                    style={{
+                      background: `radial-gradient(circle at 50% 45%, ${active.card.rarityColorHex}, transparent 70%)`,
+                    }}
+                  />
+                  <CardArtwork
+                    src={active.card.frontImageUrl}
+                    alt={active.card.name}
+                    categoryCode={active.card.categoryCode}
+                    rarityColorHex={active.card.rarityColorHex}
+                    sizes="192px"
+                    variant="overlay"
+                  />
+                  {active.wasNewDiscovery ? (
+                    <span className="absolute top-2 right-2 rounded bg-emerald-500/90 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-obsidian">
+                      ¡NUEVA!
+                    </span>
+                  ) : null}
+                </motion.div>
               )}
-            >
-              <div
-                className="pointer-events-none absolute inset-0 opacity-35"
-                style={{
-                  background: `radial-gradient(circle at 50% 45%, ${active.card.rarityColorHex}, transparent 70%)`,
-                }}
-              />
-              <CardArtwork
-                src={active.card.frontImageUrl}
-                alt={active.card.name}
-                categoryCode={active.card.categoryCode}
-                rarityColorHex={active.card.rarityColorHex}
-                sizes="192px"
-                variant="overlay"
-              />
-              {active.wasNewDiscovery ? (
-                <span className="absolute top-2 right-2 rounded bg-emerald-500/90 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-obsidian">
-                  ¡NUEVA!
-                </span>
-              ) : null}
             </div>
 
             {/* Card Name & Community Tag */}
