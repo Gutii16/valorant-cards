@@ -285,11 +285,11 @@ function getOverlayLayoutClasses(cardCount: number): {
   // - 6 cards: 3 arriba + 3 abajo
   const topRowCount = cardCount <= 4 ? 2 : 3;
   return {
-    containerClass: "w-[620px] max-w-full",
+    containerClass: "w-[590px] max-w-full",
     topRowCount,
-    cardWidthClass: "w-[178px] shrink-0",
-    cardHeightClass: "h-[208px]",
-    cardArtHeight: "h-[128px]",
+    cardWidthClass: "w-[170px] shrink-0",
+    cardHeightClass: "h-[188px]",
+    cardArtHeight: "h-[112px]",
   };
 }
 
@@ -373,10 +373,23 @@ export function ObsPackOverlayClient({
   const [cardStates, setCardStates] = React.useState<
     Record<string, "back" | "charging" | "revealed">
   >({});
+  const [fitScale, setFitScale] = React.useState(1);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
   const queueLengthRef = React.useRef(queue.length);
+
+  // Auto-fit scale so the overlay never clips even if the OBS Browser Source is resized smaller
+  React.useEffect(() => {
+    function updateScale() {
+      const sw = window.innerWidth / 640;
+      const sh = window.innerHeight / 590;
+      setFitScale(Math.min(1, Math.max(0.5, Math.min(sw, sh))));
+    }
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, []);
 
   React.useEffect(() => {
     queueLengthRef.current = queue.length;
@@ -439,7 +452,7 @@ export function ObsPackOverlayClient({
 
         if (fresh.length > 0) {
           // Immediately claim busy lock before startTimer so /overlay/pulls never spoils the pack
-          broadcastPackBusyUntil(Date.now() + 18_000);
+          broadcastPackBusyUntil(Date.now() + 20_000);
           setQueue((prev) => [...prev, ...fresh]);
         }
       } catch {
@@ -504,7 +517,7 @@ export function ObsPackOverlayClient({
       setCardStates({});
       // Keep busy lock if another pack is already queued right behind this one
       if (queueLengthRef.current > 0) {
-        broadcastPackBusyUntil(Date.now() + 18_000);
+        broadcastPackBusyUntil(Date.now() + 20_000);
       } else {
         broadcastPackBusyUntil(0);
       }
@@ -591,7 +604,13 @@ export function ObsPackOverlayClient({
   const newCount = revealedVisibleCards.filter((c) => c.wasNewDiscovery).length;
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-5">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-3">
+      <div
+        style={{
+          transform: fitScale < 1 ? `scale(${fitScale})` : undefined,
+          transformOrigin: "center center",
+        }}
+      >
       <AnimatePresence mode="wait">
         {active && phase === "intro" ? (
           <motion.div
@@ -661,7 +680,7 @@ export function ObsPackOverlayClient({
             exit={{ opacity: 0, scale: 0.96, y: -14 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex flex-col gap-3 rounded-3xl border bg-obsidian/92 px-5 py-4 backdrop-blur-xl transition-colors duration-500",
+              "relative flex flex-col gap-2.5 rounded-3xl border bg-obsidian/92 px-4 py-3.5 backdrop-blur-xl transition-colors duration-500",
               overlayLayout.containerClass,
               isGodPack
                 ? "border-amber-400/50 shadow-[0_0_18px_rgba(251,191,36,0.24),0_8px_22px_rgba(0,0,0,0.55)]"
@@ -984,6 +1003,7 @@ export function ObsPackOverlayClient({
           </motion.div>
         ) : null}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

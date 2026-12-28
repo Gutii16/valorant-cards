@@ -153,7 +153,7 @@ const OBS_PACK_BUSY_KEY = "vc_obs_pack_busy_until";
 const OBS_PACKS_ALIVE_KEY = "vc_obs_packs_alive";
 const OBS_SYNC_CHANNEL = "vc_obs_sync";
 const PACK_SYNC_GRACE_MS = 5_500;
-const PACK_FALLBACK_NO_SPOILER_MS = 14_500;
+const PACK_FALLBACK_NO_SPOILER_MS = 17_500;
 
 function getPackOverlayBusyUntil(): number {
   if (typeof window === "undefined") return 0;
@@ -199,10 +199,23 @@ export function ObsOverlayClient({
   const [active, setActive] = React.useState<ObsOverlayEvent | null>(null);
   const [pullFlipped, setPullFlipped] = React.useState(false);
   const [packBusyTick, setPackBusyTick] = React.useState(0);
+  const [fitScale, setFitScale] = React.useState(1);
   const seenIdsRef = React.useRef<Set<string>>(new Set());
   const receivedAtRef = React.useRef<Map<string, number>>(new Map());
   const initializedRef = React.useRef(false);
   const testRunRef = React.useRef(1);
+
+  // Auto-fit scale so the legendary card alert never clips in smaller OBS Browser Sources
+  React.useEffect(() => {
+    function updateScale() {
+      const sw = window.innerWidth / 480;
+      const sh = window.innerHeight / 500;
+      setFitScale(Math.min(1, Math.max(0.5, Math.min(sw, sh))));
+    }
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, []);
 
   // Listen to /overlay/packs finish notifications so pull alerts play right after pack ends
   React.useEffect(() => {
@@ -267,6 +280,8 @@ export function ObsOverlayClient({
         const receivedNow = Date.now();
         for (const ev of json.data.events) {
           if (ev.kind === "pack_opening") continue;
+          // Only show LEGENDARY cards in the card alert overlay
+          if (ev.kind === "card_pull" && ev.card.rarityCode !== "LEGENDARY") continue;
           if (!seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
             receivedAtRef.current.set(ev.id, receivedNow);
@@ -384,7 +399,13 @@ export function ObsOverlayClient({
   }, [active, testMode, loop, muted, volume]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-5">
+    <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent p-3">
+      <div
+        style={{
+          transform: fitScale < 1 ? `scale(${fitScale})` : undefined,
+          transformOrigin: "center center",
+        }}
+      >
       <AnimatePresence>
         {active && active.kind === "card_pull" ? (
           <motion.div
@@ -394,7 +415,7 @@ export function ObsOverlayClient({
             exit={{ opacity: 0, y: -24, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 260, damping: 22 }}
             className={cn(
-              "relative flex w-[460px] flex-col items-center gap-4 rounded-3xl border bg-obsidian/92 p-6 text-center backdrop-blur-xl transition-colors duration-500",
+              "relative flex w-[430px] max-w-full flex-col items-center gap-3 rounded-3xl border bg-obsidian/92 p-5 text-center backdrop-blur-xl transition-colors duration-500",
               active.card.rarityCode === "EPIC"
                 ? "border-purple-400/55 shadow-[0_0_18px_rgba(168,85,247,0.28),0_8px_22px_rgba(0,0,0,0.55)]"
                 : "border-crimson-500/55 shadow-[0_0_18px_rgba(255,46,76,0.3),0_8px_22px_rgba(0,0,0,0.55)]",
@@ -435,7 +456,7 @@ export function ObsOverlayClient({
             </p>
 
             {/* Card HD Artwork Stage: Neutral GT Back -> 3D Flip Reveal */}
-            <div className="card-stage-3d relative h-64 w-48">
+            <div className="card-stage-3d relative h-56 w-44">
               {!pullFlipped ? (
                 <motion.div
                   key={`${active.id}-back`}
@@ -605,6 +626,7 @@ export function ObsOverlayClient({
           </motion.div>
         ) : null}
       </AnimatePresence>
+      </div>
     </div>
   );
 }
