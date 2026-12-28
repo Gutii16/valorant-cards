@@ -259,23 +259,57 @@ function broadcastPackBusyUntil(busyUntilMs: number) {
 
 function getOverlayLayoutClasses(cardCount: number): {
   containerMaxW: string;
-  gridCols: string;
+  cardWidth: string;
   cardArtHeight: string;
+  cardBackMinH: string;
 } {
   switch (cardCount) {
     case 1:
-      return { containerMaxW: "max-w-[340px]", gridCols: "grid-cols-1", cardArtHeight: "h-48" };
+      return {
+        containerMaxW: "max-w-[340px]",
+        cardWidth: "w-[220px]",
+        cardArtHeight: "h-48",
+        cardBackMinH: "min-h-[240px]",
+      };
     case 2:
-      return { containerMaxW: "max-w-[520px]", gridCols: "grid-cols-2", cardArtHeight: "h-48" };
+      return {
+        containerMaxW: "max-w-[520px]",
+        cardWidth: "w-[210px]",
+        cardArtHeight: "h-44",
+        cardBackMinH: "min-h-[232px]",
+      };
     case 3:
-      return { containerMaxW: "max-w-[700px]", gridCols: "grid-cols-3", cardArtHeight: "h-48" };
+      // 3 seguidas en 1 fila
+      return {
+        containerMaxW: "max-w-[700px]",
+        cardWidth: "w-[200px]",
+        cardArtHeight: "h-44",
+        cardBackMinH: "min-h-[232px]",
+      };
     case 4:
-      return { containerMaxW: "max-w-[880px]", gridCols: "grid-cols-4", cardArtHeight: "h-48" };
+      // 2 arriba y 2 abajo
+      return {
+        containerMaxW: "max-w-[500px]",
+        cardWidth: "w-[200px]",
+        cardArtHeight: "h-32",
+        cardBackMinH: "min-h-[198px]",
+      };
     case 5:
-      return { containerMaxW: "max-w-[1040px]", gridCols: "grid-cols-5", cardArtHeight: "h-48" };
+      // 3 arriba y 2 abajo centradas
+      return {
+        containerMaxW: "max-w-[680px]",
+        cardWidth: "w-[192px]",
+        cardArtHeight: "h-32",
+        cardBackMinH: "min-h-[198px]",
+      };
     default:
-      // 6 cards -> 3 arriba y 3 abajo (2 filas de 3)
-      return { containerMaxW: "max-w-[760px]", gridCols: "grid-cols-3", cardArtHeight: "h-36" };
+      // 6 cartas -> 3 arriba y 3 abajo
+      return {
+        containerMaxW: "max-w-[680px]",
+        cardWidth: "w-[192px]",
+        cardArtHeight: "h-32",
+        cardBackMinH: "min-h-[198px]",
+      };
   }
 }
 
@@ -724,8 +758,8 @@ export function ObsPackOverlayClient({
               </div>
             </div>
 
-            {/* Cards Row */}
-            <div className={cn("card-stage-3d grid gap-3", overlayLayout.gridCols)}>
+            {/* Cards Rows (3->3x1, 4->2x2, 5->3+2 centered, 6->3x2) */}
+            <div className="card-stage-3d flex flex-wrap justify-center gap-3">
               {visibleCards.map((card) => {
                 const state = cardStates[card.itemId] ?? "back";
                 const isRevealed = state === "revealed";
@@ -772,7 +806,9 @@ export function ObsPackOverlayClient({
                           : { duration: 0.35 }
                       }
                       className={cn(
-                        "card-gpu relative flex min-h-[228px] flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border-2 p-3",
+                        "card-gpu relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border-2 p-3",
+                        overlayLayout.cardWidth,
+                        overlayLayout.cardBackMinH,
                         isChargingLeg
                           ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_50px_rgba(255,46,76,0.85)]"
                           : isChargingEpic
@@ -864,6 +900,7 @@ export function ObsPackOverlayClient({
                   }}
                   className={cn(
                     "card-gpu relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
+                    overlayLayout.cardWidth,
                     (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
                     getCardFrameClasses(card.rarityCode),
                   )}
