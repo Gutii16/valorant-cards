@@ -21,7 +21,7 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: only dark;
     background-color: #090a0f;
     color: #f5f7fa;
     scrollbar-color: rgba(225, 29, 72, 0.45) #090a0f;
@@ -68,6 +68,10 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
+}
+
+.card-tile-opt {
+  contain: layout style paint;
 }
 
 .tactical-clip {

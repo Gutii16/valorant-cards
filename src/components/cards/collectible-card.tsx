@@ -43,7 +43,7 @@ export function CollectibleCard({
         whileTap={{ scale: 0.98 }}
         onClick={onSelect}
         className={cn(
-          "card-gpu touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/95 p-3.5 text-left transition-colors cursor-pointer",
+          "card-gpu card-tile-opt touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/95 p-3.5 text-left transition-colors cursor-pointer",
           rarityStyle.ringClass,
           "hover:border-white/30",
         )}
@@ -60,7 +60,7 @@ export function CollectibleCard({
         {/* Blurred silhouette preview of the locked card + Lock badge */}
         <div className="relative my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80">
           {hasLockedArtwork ? (
-            <div className="pointer-events-none absolute inset-0 scale-105 blur-[4px] brightness-[0.65] saturate-75 transition-all duration-300 group-hover:blur-[3px] group-hover:brightness-75">
+            <div className="pointer-events-none absolute inset-0 scale-105 opacity-35 saturate-50 transition-opacity duration-300 group-hover:opacity-50">
               <CardArtwork
                 src={card.frontImageUrl}
                 alt="Carta bloqueada"
@@ -117,7 +117,7 @@ export function CollectibleCard({
       transition={{ type: "spring", stiffness: 340, damping: 26 }}
       onClick={onSelect}
       className={cn(
-        "card-gpu touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
+        "card-gpu card-tile-opt touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
         rarityStyle.borderClass,
         rarityStyle.holoClass,
       )}

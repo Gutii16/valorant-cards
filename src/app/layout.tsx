@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -10,6 +10,11 @@ import { getMaintenanceModeConfig } from "@/lib/site-config/maintenance";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
 import { isAdmin } from "@/modules/auth/domain/types";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: "#090a0f",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
@@ -43,7 +48,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const isAdminUser = Boolean(auth && isAdmin(auth.user));
 
   return (
-    <html lang="es" className="dark">
+    <html lang="es" className="dark" style={{ colorScheme: "dark" }}>
+      <head>
+        <link rel="preconnect" href="https://media.valorant-api.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://static-cdn.jtvnw.net" crossOrigin="anonymous" />
+      </head>
       <body className="flex min-h-screen flex-col">
         <AppMotionProvider>
           <LayoutShell

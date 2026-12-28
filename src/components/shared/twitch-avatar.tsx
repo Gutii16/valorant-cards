@@ -121,6 +121,7 @@ export function TwitchAvatar({
           width={SIZE_PX[size]}
           height={SIZE_PX[size]}
           unoptimized
+          referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />
