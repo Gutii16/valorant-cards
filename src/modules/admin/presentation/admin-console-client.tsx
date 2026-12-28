@@ -176,7 +176,9 @@ export function AdminConsoleClient({
   const [tiktokUrl, setTiktokUrl] = React.useState(initialCreatorLinks.tiktokUrl);
   const [twitterUrl, setTwitterUrl] = React.useState(initialCreatorLinks.twitterUrl);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = React.useState<string | null>(null);
-  const [copiedObsKey, setCopiedObsKey] = React.useState<"packs" | "pulls" | "goal" | "all" | null>(null);
+  const [copiedObsKey, setCopiedObsKey] = React.useState<
+    "packs" | "packs-3" | "packs-4" | "packs-5-6" | "pulls" | "goal" | "all" | null
+  >(null);
 
   const obsOverlayToken = React.useMemo(() => {
     const row = snapshot.settings.find((s) => s.key === "obs_overlay_token");
@@ -2572,60 +2574,175 @@ export function AdminConsoleClient({
                       <code className="text-crimson-300">!pack</code>) con animación del sobre y sus
                       cartas.
                     </p>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <input
-                        type="text"
-                        readOnly
-                        value={
-                          obsPacksOverlayUrl ||
-                          "Sin token configurado — pulsa Generar / Rotar Token"
-                        }
-                        className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-2 font-mono text-xs text-slate-200"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="primary"
-                        disabled={!obsPacksOverlayUrl}
-                        onClick={async () => {
-                          if (!obsPacksOverlayUrl) return;
-                          await navigator.clipboard.writeText(obsPacksOverlayUrl);
-                          setCopiedObsKey("packs");
-                          window.setTimeout(() => setCopiedObsKey(null), 2000);
-                        }}
-                      >
-                        {copiedObsKey === "packs" ? "¡Copiada!" : "Copiar URL Sobres"}
-                      </Button>
-                      {obsPacksOverlayUrl ? (
-                        <Button asChild size="sm" variant="secondary">
-                          <a
-                            href={`${obsPacksOverlayUrl}&test=godpack`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                    <div className="flex flex-col gap-2.5">
+                      {/* 1A: 3-card packs */}
+                      <div className="flex flex-col gap-1.5 rounded-md border border-white/10 bg-obsidian/50 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                            Sobres de 3 cartas (3 seguidas · Radiante)
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400">
+                            OBS recomendado: 740×430
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="text"
+                            readOnly
+                            value={
+                              obsPacksOverlayUrl
+                                ? `${obsPacksOverlayUrl}&size=3`
+                                : "Sin token configurado — pulsa Generar / Rotar Token"
+                            }
+                            className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-xs text-slate-200"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
+                            }
+                            onClick={() => triggerObsTestEvent("pack_opening", 3)}
                           >
-                            Probar God Pack
-                          </a>
-                        </Button>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Probar en OBS:
-                      </span>
-                      {([3, 4, 5, 6] as const).map((count) => (
-                        <Button
-                          key={count}
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
-                          }
-                          onClick={() => triggerObsTestEvent("pack_opening", count)}
-                        >
-                          Sobre {count} cartas
-                        </Button>
-                      ))}
+                            Probar 3 cartas
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            disabled={!obsPacksOverlayUrl}
+                            onClick={async () => {
+                              if (!obsPacksOverlayUrl) return;
+                              await navigator.clipboard.writeText(`${obsPacksOverlayUrl}&size=3`);
+                              setCopiedObsKey("packs-3");
+                              window.setTimeout(() => setCopiedObsKey(null), 2000);
+                            }}
+                          >
+                            {copiedObsKey === "packs-3" ? "¡Copiada!" : "Copiar URL (3)"}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* 1B: 4-card packs */}
+                      <div className="flex flex-col gap-1.5 rounded-md border border-white/10 bg-obsidian/50 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-crimson-200">
+                            Sobres de 4 cartas (2 arriba + 2 abajo · Inmortal)
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400">
+                            OBS recomendado: 540×580
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="text"
+                            readOnly
+                            value={
+                              obsPacksOverlayUrl
+                                ? `${obsPacksOverlayUrl}&size=4`
+                                : "Sin token configurado — pulsa Generar / Rotar Token"
+                            }
+                            className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-xs text-slate-200"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
+                            }
+                            onClick={() => triggerObsTestEvent("pack_opening", 4)}
+                          >
+                            Probar 4 cartas
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            disabled={!obsPacksOverlayUrl}
+                            onClick={async () => {
+                              if (!obsPacksOverlayUrl) return;
+                              await navigator.clipboard.writeText(`${obsPacksOverlayUrl}&size=4`);
+                              setCopiedObsKey("packs-4");
+                              window.setTimeout(() => setCopiedObsKey(null), 2000);
+                            }}
+                          >
+                            {copiedObsKey === "packs-4" ? "¡Copiada!" : "Copiar URL (4)"}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* 1C: 5 & 6-card packs */}
+                      <div className="flex flex-col gap-1.5 rounded-md border border-white/10 bg-obsidian/50 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                            Sobres de 5 y 6 cartas (3+2 / 3+3 · Básico, Platino, Diamante y Ascenso)
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400">
+                            OBS recomendado: 720×580
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="text"
+                            readOnly
+                            value={
+                              obsPacksOverlayUrl
+                                ? `${obsPacksOverlayUrl}&size=5-6`
+                                : "Sin token configurado — pulsa Generar / Rotar Token"
+                            }
+                            className="flex-1 rounded-md border border-white/15 bg-obsidian px-3 py-1.5 font-mono text-xs text-slate-200"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
+                            }
+                            onClick={() => triggerObsTestEvent("pack_opening", 5)}
+                          >
+                            Probar 5
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              busy || !obsOverlaysConfig.enabled || !obsOverlaysConfig.packsEnabled
+                            }
+                            onClick={() => triggerObsTestEvent("pack_opening", 6)}
+                          >
+                            Probar 6
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            disabled={!obsPacksOverlayUrl}
+                            onClick={async () => {
+                              if (!obsPacksOverlayUrl) return;
+                              await navigator.clipboard.writeText(`${obsPacksOverlayUrl}&size=5-6`);
+                              setCopiedObsKey("packs-5-6");
+                              window.setTimeout(() => setCopiedObsKey(null), 2000);
+                            }}
+                          >
+                            {copiedObsKey === "packs-5-6" ? "¡Copiada!" : "Copiar URL (5-6)"}
+                          </Button>
+                          {obsPacksOverlayUrl ? (
+                            <Button asChild size="sm" variant="secondary">
+                              <a
+                                href={`${obsPacksOverlayUrl}&size=5-6&test=godpack`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                God Pack
+                              </a>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
                   </div>
 

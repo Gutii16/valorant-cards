@@ -368,18 +368,30 @@ function selectVisibleCards(cards: ObsOverlayPackCard[]): {
   };
 }
 
+function matchesSizeFilter(
+  cardCount: number,
+  sizeFilter?: "3" | "4" | "5-6" | null,
+): boolean {
+  if (!sizeFilter) return true;
+  if (sizeFilter === "3") return cardCount <= 3;
+  if (sizeFilter === "4") return cardCount === 4;
+  return cardCount >= 5;
+}
+
 export function ObsPackOverlayClient({
   token,
   muted,
   testMode,
   loop = false,
   volume = 0.65,
+  sizeFilter = null,
 }: {
   token: string;
   muted: boolean;
   testMode: "pack" | "godpack" | null;
   loop?: boolean;
   volume?: number;
+  sizeFilter?: "3" | "4" | "5-6" | null;
 }) {
   const [queue, setQueue] = React.useState<ObsOverlayPackEvent[]>(() =>
     testMode === "godpack"
@@ -434,7 +446,9 @@ export function ObsPackOverlayClient({
         for (const ev of json.data.events) {
           if (ev.kind === "pack_opening" && !seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
-            fresh.push(ev);
+            if (matchesSizeFilter(ev.cards.length, sizeFilter)) {
+              fresh.push(ev);
+            }
           }
         }
 
@@ -458,7 +472,7 @@ export function ObsPackOverlayClient({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [token, testMode]);
+  }, [token, testMode, sizeFilter]);
 
   // Dequeue pack openings one by one
   React.useEffect(() => {
