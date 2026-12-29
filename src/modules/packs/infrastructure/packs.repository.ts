@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { TtlMemoryCache } from "@/lib/cache/ttl-cache";
 import { getDb, schema, type AppDatabase } from "@/lib/db/client";
 import {
   ConflictError,
@@ -33,18 +34,19 @@ import { computeLevelFromXp } from "@/modules/users/domain/level";
 type DbTx = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// 5-minute in-memory TTL cache for static pack roll pools (avoids re-fetching 4,897 cards on every pack open)
-const PACK_POOL_CACHE_TTL_MS = 5 * 60 * 1000;
+// 30-minute in-memory TTL cache with in-flight deduplication for static pack pools & main album count
+const PACK_POOL_CACHE_TTL_MS = 30 * 60 * 1000;
 interface CachedPackPool {
-  expiresAt: number;
   effectiveWeights: RarityWeightEntry[];
   guaranteedMinRankOrder: number | null;
   poolCandidates: PoolCardCandidate[];
 }
-const packPoolCache = new Map<string, CachedPackPool>();
+const packPoolCache = new TtlMemoryCache<CachedPackPool>(PACK_POOL_CACHE_TTL_MS);
+const mainCatalogCountCache = new TtlMemoryCache<number>(PACK_POOL_CACHE_TTL_MS);
 
 export function invalidatePackPoolCache() {
-  packPoolCache.clear();
+  packPoolCache.invalidate();
+  mainCatalogCountCache.invalidate();
 }
 
 async function resolvePackRollContextTx(
@@ -54,20 +56,8 @@ async function resolvePackRollContextTx(
     useGlobalRarityWeights: boolean;
     guaranteedMinRarityId: string | null;
   },
-): Promise<{
-  effectiveWeights: RarityWeightEntry[];
-  guaranteedMinRankOrder: number | null;
-  poolCandidates: PoolCardCandidate[];
-}> {
-  const nowMs = Date.now();
-  const cached = packPoolCache.get(pack.id);
-  if (cached && cached.expiresAt > nowMs) {
-    return {
-      effectiveWeights: cached.effectiveWeights,
-      guaranteedMinRankOrder: cached.guaranteedMinRankOrder,
-      poolCandidates: cached.poolCandidates,
-    };
-  }
+): Promise<CachedPackPool> {
+  return packPoolCache.getOrLoad(pack.id, async () => {
 
   const [rarityRows, customWeights, poolRows] = await Promise.all([
     tx
@@ -231,13 +221,12 @@ async function resolvePackRollContextTx(
     }
   }
 
-  const resolved = {
-    effectiveWeights,
-    guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
-    poolCandidates: Array.from(candidateMap.values()),
-  };
-  packPoolCache.set(pack.id, { ...resolved, expiresAt: nowMs + PACK_POOL_CACHE_TTL_MS });
-  return resolved;
+    return {
+      effectiveWeights,
+      guaranteedMinRankOrder: guaranteedMinRarity?.rankOrder ?? null,
+      poolCandidates: Array.from(candidateMap.values()),
+    };
+  });
 }
 
 export interface OpenedCardDto {
@@ -412,25 +401,26 @@ export async function refreshUserStatsTx(
   tx: DbTx,
   userId: string,
 ): Promise<{ uniqueMainCards: number; totalMainCards: number; completionPct: number }> {
-  const [invSummary, mainCatalogSummary, mainOwnedSummary, completedCollections, packsCount] =
-    await Promise.all([
-      tx
-        .select({
-          uniqueCards: sql<number>`COUNT(*) FILTER (WHERE ${schema.userInventory.quantity} > 0)::int`,
-          totalCards: sql<number>`COALESCE(SUM(${schema.userInventory.quantity}), 0)::int`,
-          legendaryCards: sql<number>`COUNT(*) FILTER (WHERE ${schema.userInventory.quantity} > 0 AND ${schema.rarities.code} = 'LEGENDARY')::int`,
-        })
-        .from(schema.userInventory)
-        .innerJoin(schema.cards, eq(schema.userInventory.cardId, schema.cards.id))
-        .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
-        .where(
-          and(
-            eq(schema.userInventory.userId, userId),
-            eq(schema.cards.isActive, true),
-            isNull(schema.cards.deletedAt),
-          ),
+  const [invSummary, totalMainCards, completedCollections, packsCount] = await Promise.all([
+    tx
+      .select({
+        uniqueCards: sql<number>`COUNT(*) FILTER (WHERE ${schema.userInventory.quantity} > 0)::int`,
+        totalCards: sql<number>`COALESCE(SUM(${schema.userInventory.quantity}), 0)::int`,
+        legendaryCards: sql<number>`COUNT(*) FILTER (WHERE ${schema.userInventory.quantity} > 0 AND ${schema.rarities.code} = 'LEGENDARY')::int`,
+        ownedMainCards: sql<number>`COUNT(*) FILTER (WHERE ${schema.userInventory.quantity} > 0 AND ${schema.cards.countsForMainAlbum} = TRUE)::int`,
+      })
+      .from(schema.userInventory)
+      .innerJoin(schema.cards, eq(schema.userInventory.cardId, schema.cards.id))
+      .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
+      .where(
+        and(
+          eq(schema.userInventory.userId, userId),
+          eq(schema.cards.isActive, true),
+          isNull(schema.cards.deletedAt),
         ),
-      tx
+      ),
+    mainCatalogCountCache.getOrLoad("main-album-count", async () => {
+      const rows = await tx
         .select({ count: sql<number>`COUNT(*)::int` })
         .from(schema.cards)
         .where(
@@ -439,51 +429,39 @@ export async function refreshUserStatsTx(
             isNull(schema.cards.deletedAt),
             eq(schema.cards.countsForMainAlbum, true),
           ),
-        ),
-      tx
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(schema.userInventory)
-        .innerJoin(schema.cards, eq(schema.userInventory.cardId, schema.cards.id))
-        .where(
-          and(
-            eq(schema.userInventory.userId, userId),
-            sql`${schema.userInventory.quantity} > 0`,
-            eq(schema.cards.isActive, true),
-            isNull(schema.cards.deletedAt),
-            eq(schema.cards.countsForMainAlbum, true),
-          ),
-        ),
-      tx.execute<{ completed: number }>(sql`
-        SELECT COUNT(*)::int AS completed
-        FROM (
-          SELECT cc.collection_id,
-                 COUNT(cc.card_id) AS total_cards,
-                 COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0) AS owned_cards
-          FROM public.collection_cards cc
-          INNER JOIN public.collections col ON col.id = cc.collection_id
-          INNER JOIN public.cards c ON c.id = cc.card_id
-          LEFT JOIN public.user_inventory ui
-            ON ui.card_id = cc.card_id AND ui.user_id = ${userId}::uuid
-          WHERE col.is_active = TRUE
-            AND col.deleted_at IS NULL
-            AND c.is_active = TRUE
-            AND c.deleted_at IS NULL
-          GROUP BY cc.collection_id
-          HAVING COUNT(cc.card_id) > 0
-             AND COUNT(cc.card_id) = COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0)
-        ) sub
-      `),
-      tx
-        .select({ count: sql<number>`COUNT(*)::int` })
-        .from(schema.packOpenings)
-        .where(eq(schema.packOpenings.userId, userId)),
-    ]);
+        );
+      return rows[0]?.count ?? 0;
+    }),
+    tx.execute<{ completed: number }>(sql`
+      SELECT COUNT(*)::int AS completed
+      FROM (
+        SELECT cc.collection_id,
+               COUNT(cc.card_id) AS total_cards,
+               COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0) AS owned_cards
+        FROM public.collection_cards cc
+        INNER JOIN public.collections col ON col.id = cc.collection_id
+        INNER JOIN public.cards c ON c.id = cc.card_id
+        LEFT JOIN public.user_inventory ui
+          ON ui.card_id = cc.card_id AND ui.user_id = ${userId}::uuid
+        WHERE col.is_active = TRUE
+          AND col.deleted_at IS NULL
+          AND c.is_active = TRUE
+          AND c.deleted_at IS NULL
+        GROUP BY cc.collection_id
+        HAVING COUNT(cc.card_id) > 0
+           AND COUNT(cc.card_id) = COUNT(ui.card_id) FILTER (WHERE ui.quantity > 0)
+      ) sub
+    `),
+    tx
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(schema.packOpenings)
+      .where(eq(schema.packOpenings.userId, userId)),
+  ]);
 
   const uniqueCardsCount = invSummary[0]?.uniqueCards ?? 0;
   const totalCardsCount = invSummary[0]?.totalCards ?? 0;
   const legendaryCardsCount = invSummary[0]?.legendaryCards ?? 0;
-  const totalMainCards = mainCatalogSummary[0]?.count ?? 0;
-  const ownedMainCards = mainOwnedSummary[0]?.count ?? 0;
+  const ownedMainCards = invSummary[0]?.ownedMainCards ?? 0;
   const completedRow = completedCollections[0];
   const completedCollectionsCount = completedRow?.completed ?? 0;
   const packsOpenedCount = packsCount[0]?.count ?? 0;
