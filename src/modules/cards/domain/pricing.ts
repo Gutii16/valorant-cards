@@ -34,11 +34,14 @@ export function getCardCurrencyInfo(params: {
   }
 
   if (costVp !== null) {
+    const tierText = typeof meta.tier === "string" ? meta.tier : "";
+    const isBundleAccessory =
+      params.categoryCode !== "WEAPON_SKINS" || tierText.toLowerCase().includes("pack de tienda");
     return {
       label: `${costVp.toLocaleString("es-ES")} VP`,
       currency: "VP",
       amount: costVp,
-      obtainability: "Tienda de VALORANT (VP)",
+      obtainability: isBundleAccessory ? "Paquete de Tienda (VP)" : "Tienda de VALORANT (VP)",
     };
   }
 
@@ -73,8 +76,7 @@ export function getCardCurrencyInfo(params: {
     params.categoryCode === "PLAYER_CARDS" ||
     params.categoryCode === "SPRAYS" ||
     params.categoryCode === "GUN_BUDDIES" ||
-    params.categoryCode === "TITLES" ||
-    params.categoryCode === "FLEX"
+    params.categoryCode === "TITLES"
   ) {
     if (params.rarityCode === "LEGENDARY") {
       return {
@@ -89,7 +91,6 @@ export function getCardCurrencyInfo(params: {
       SPRAYS: 5000,
       GUN_BUDDIES: 5500,
       TITLES: 2500,
-      FLEX: 4500,
     };
     const kc = kcByCategory[params.categoryCode] ?? 4000;
     return {
@@ -97,6 +98,15 @@ export function getCardCurrencyInfo(params: {
       currency: "KC",
       amount: kc,
       obtainability: "Tienda de Accesorios (Kingdom Credits)",
+    };
+  }
+
+  if (params.categoryCode === "FLEX") {
+    return {
+      label: "No obtenible",
+      currency: "EXCLUSIVE",
+      amount: null,
+      obtainability: "Pase / Paquete limitado (no disponible por KC)",
     };
   }
 
