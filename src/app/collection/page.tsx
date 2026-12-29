@@ -83,39 +83,38 @@ export default async function CollectionsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           {result.collections.map((col) => (
-            <TacticalPanel key={col.id} className="group border-white/12 hover:border-crimson-500/40">
+            <TacticalPanel
+              key={col.id}
+              className="group border-white/12 transition-all duration-300 hover:-translate-y-1.5 hover:border-crimson-500/55 hover:shadow-[0_18px_42px_rgba(255,46,76,0.16)]"
+            >
               <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
                 <div className="flex flex-col gap-4">
                   {col.coverImageUrl ? (
-                    <div className="relative h-36 w-full overflow-hidden rounded-xl border border-white/10 bg-obsidian">
+                    <Link
+                      href={`/collection/${col.slug}`}
+                      className="relative block h-44 w-full overflow-hidden rounded-xl border border-white/12 bg-obsidian sm:h-48"
+                    >
                       <Image
                         src={col.coverImageUrl}
                         alt={col.name}
                         fill
                         unoptimized={col.coverImageUrl.startsWith("https://media.valorant-api.com/")}
                         sizes="(max-width: 768px) 92vw, 46vw"
-                        className={
-                          col.slug === "amuletos-valorant" ||
-                          col.slug === "arsenal-mapas-rangos" ||
-                          col.slug === "tarjetas-de-agente" ||
-                          col.slug === "pases-de-batalla" ||
-                          col.slug === "edicion-radiante-gutacrew" ||
-                          col.slug === "titulos-valorant"
-                            ? "object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                            : "object-contain p-3 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_8px_18px_rgba(0,0,0,0.75)]"
-                        }
+                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110"
                       />
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-obsidian/90 via-obsidian/35 to-transparent" />
+                      {/* Subtle animated light sheen sweep on hover */}
+                      <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian/95 via-obsidian/45 to-transparent" />
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-2">
                         <Badge variant="crimson">{col.season}</Badge>
                         <Badge variant="default" className="bg-obsidian/80 backdrop-blur-sm">
                           {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
                         </Badge>
                       </div>
-                      <span className="absolute right-2.5 bottom-2 rounded bg-obsidian/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200 ring-1 ring-white/10 backdrop-blur-sm">
+                      <span className="absolute right-2.5 bottom-2.5 rounded-md bg-obsidian/85 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-100 ring-1 ring-white/15 backdrop-blur-sm transition-colors group-hover:ring-crimson-400/50">
                         {col.totalCards} cartas
                       </span>
-                    </div>
+                    </Link>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
