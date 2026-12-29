@@ -123,10 +123,9 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
         </div>
 
         <p className="border-t border-white/8 pt-3 text-[10px] leading-relaxed text-slate-500">
-          GUTACREW CARDS fue creado bajo la política &laquo;Legal Jibber Jabber&raquo; de Riot
-          Games utilizando activos propiedad de Riot Games. Riot Games no avala ni patrocina este
-          proyecto. Proyecto fan comunitario 100% gratuito © 2026 @gutaardo16_, no afiliado con
-          Twitch Interactive, Inc.
+          Software privado © 2026 @gutaardo16_ · Proyecto fan comunitario 100% gratuito, sin ánimo
+          de lucro y no afiliado oficialmente con ningún estudio de videojuegos ni con Twitch
+          Interactive, Inc.
         </p>
       </div>
     </footer>

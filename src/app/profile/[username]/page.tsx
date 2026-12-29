@@ -262,7 +262,7 @@ export default async function PublicProfilePage({
               Logros Desbloqueados
             </h2>
             <p className="text-xs text-slate-400">
-              Insignias conseguidas en GUTACREW CARDS | VALORANT FAN COLLECTION.
+              Insignias conseguidas en GUTACREW CARDS | TACTICAL FAN COLLECTION.
             </p>
           </div>
           <Badge variant="crimson">

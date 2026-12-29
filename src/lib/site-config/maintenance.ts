@@ -36,7 +36,7 @@ const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
   closesAtIso: null,
   reason: null,
   message:
-    "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
+    "Estamos actualizando GUTACREW CARDS | TACTICAL FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
 };
 
 const maintenanceCache = new TtlMemoryCache<MaintenanceModeConfig>(30_000);

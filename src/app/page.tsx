@@ -672,16 +672,16 @@ export default async function HomePage() {
               <strong className="shrink-0 text-amber-300">+25 GC cada 30 min</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
-              <span>Suscripción en Twitch</span>
-              <strong className="shrink-0 text-purple-300">1 Sobre (Básico · Premium · Especial)</strong>
+              <span>Agradecimiento por apoyo en Twitch (Sub)</span>
+              <strong className="shrink-0 text-purple-300">1 Sobre gratis a elegir</strong>
             </li>
             <li className="flex items-center justify-between gap-2 border-b border-white/8 pb-2">
-              <span>Cada 5 Subs regaladas o 500 Bits</span>
-              <strong className="shrink-0 text-sky-300">2 Packs (GutaCrew · Legendario · Supremo)</strong>
+              <span>Detalle por apoyo en directo (5 Subs / 500 Bits)</span>
+              <strong className="shrink-0 text-sky-300">2 Packs gratis a elegir</strong>
             </li>
             <li className="flex items-center justify-between gap-2">
               <span>Consultar progreso y ranking</span>
-              <strong className="shrink-0 font-mono text-slate-200">!album · !top</strong>
+              <strong className="shrink-0 font-mono text-slate-200">!vc album · !vc top</strong>
             </li>
           </ul>
         </div>

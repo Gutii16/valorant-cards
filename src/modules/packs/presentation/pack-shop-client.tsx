@@ -1717,21 +1717,22 @@ export function PackShopClient({
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-purple-300">
-              4. Suscripción Twitch
+              4. Agradecimiento por Suscripción
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Al suscribirte o renovar en el canal de <strong>@gutaardo16_</strong> recibes{" "}
-              <strong>1 sobre gratis a elegir</strong> (Básico, Premium o Especial).
+              Como detalle gratuito de agradecimiento al apoyar el canal de{" "}
+              <strong>@gutaardo16_</strong>, recibes <strong>1 sobre gratis a elegir</strong>{" "}
+              (todas las cartas siguen siendo 100% conseguibles gratis).
             </p>
           </div>
           <div className="rounded-lg border border-white/10 bg-obsidian/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
-              5. 5 Subs regaladas o 500 Bits
+              5. Detalle por Apoyo en Directo
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              Por cada <strong>5 subs regaladas</strong> o cada <strong>500 Bits</strong> recibes{" "}
-              <strong>2 packs Élite gratis a elegir</strong> (GutaCrew, Legendario o Supremo).
-              ¡Escala con la cantidad!
+              Como agradecimiento adicional al apoyar el directo (cada{" "}
+              <strong>5 subs regaladas</strong> o <strong>500 Bits</strong>), recibes{" "}
+              <strong>2 packs gratis a elegir</strong> (sin contenido exclusivo de pago).
             </p>
           </div>
         </div>

@@ -91,7 +91,7 @@ export default function LegalPage() {
           <p className="text-xs leading-relaxed text-slate-400">
             Software privado © 2026 Diego Gutiérrez Toledo (todos los derechos reservados).{" "}
             <strong className="text-slate-300">
-              GUTACREW CARDS | VALORANT FAN COLLECTION was created under Riot Games&apos; &ldquo;Legal Jibber
+              GUTACREW CARDS | TACTICAL FAN COLLECTION was created under Riot Games&apos; &ldquo;Legal Jibber
               Jabber&rdquo; policy using assets owned by Riot Games. Riot Games does not endorse or
               sponsor this project.
             </strong>{" "}
