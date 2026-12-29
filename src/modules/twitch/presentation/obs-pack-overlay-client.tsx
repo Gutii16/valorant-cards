@@ -949,7 +949,7 @@ export function ObsPackOverlayClient({
                   ) : null}
                   <div
                     className={cn(
-                      "relative w-full overflow-hidden bg-graphite-950",
+                      "relative flex w-full items-center justify-center overflow-hidden bg-graphite-950",
                       overlayLayout.cardArtHeight,
                     )}
                   >

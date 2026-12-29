@@ -131,7 +131,12 @@ export function CardArtwork({
 
   if (isFramedCover) {
     return (
-      <div className="relative h-full w-full overflow-hidden rounded-md">
+      <div
+        className={cn(
+          "absolute overflow-hidden rounded-md",
+          variant === "overlay" ? "inset-0" : "inset-2",
+        )}
+      >
         <Image
           src={src}
           alt={alt}
