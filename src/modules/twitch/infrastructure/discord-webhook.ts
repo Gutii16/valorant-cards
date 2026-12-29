@@ -163,13 +163,37 @@ export async function syncDiscordSiteStatusNotification(
 
 /**
  * Fire-and-forget announcement of a Legendary pull into the configured Discord webhook.
- * Never throws or blocks pack openings if Discord is unconfigured or temporarily unreachable.
+ * Skips ADMIN users (streamer/staff don't count for community pulls) and renders the card
+ * as a large full-width Discord embed image with prominent collector attribution.
  */
 export async function notifyDiscordLegendaryPull(
   payload: DiscordLegendaryAnnouncement,
 ): Promise<void> {
   try {
+    const normalizedUser = payload.collectorUsername.trim().toLowerCase().replace(/^@/, "");
+    if (!normalizedUser || normalizedUser === "gutaardo16_") {
+      return;
+    }
+
     const db = getDb();
+
+    // Also skip any user who holds the ADMIN role in user_roles
+    const adminRows = await db
+      .select({ userId: schema.userRoles.userId })
+      .from(schema.userRoles)
+      .innerJoin(schema.users, eq(schema.users.id, schema.userRoles.userId))
+      .where(eq(schema.users.username, normalizedUser))
+      .limit(5);
+    if (adminRows.length > 0) {
+      const roleRows = await db
+        .select({ role: schema.userRoles.role })
+        .from(schema.userRoles)
+        .where(eq(schema.userRoles.userId, adminRows[0]!.userId));
+      if (roleRows.some((r) => r.role === "ADMIN")) {
+        return;
+      }
+    }
+
     const rows = await db
       .select({ value: schema.systemSettings.value })
       .from(schema.systemSettings)
@@ -197,14 +221,20 @@ export async function notifyDiscordLegendaryPull(
           {
             title: `👑 ¡CARTA LEGENDARIA! — ${payload.cardName}`,
             url: profileUrl,
-            description: `**${payload.collectorDisplayName}** ha sacado **${payload.cardName}** (${payload.cardCategory}) en *${payload.packName}*${payload.wasNewDiscovery ? " · **¡NUEVA EN SU ÁLBUM!**" : ""}`,
+            description: `🔥 **${payload.collectorDisplayName}** (\`@${payload.collectorUsername}\`) ha sacado una **LEGENDARIA**${payload.wasNewDiscovery ? " · ✨ **¡NUEVA EN SU ÁLBUM!**" : ""}`,
             color: 0xff2e4c,
             author: {
-              name: `@${payload.collectorUsername}`,
+              name: `${payload.collectorDisplayName} (@${payload.collectorUsername})`,
               url: profileUrl,
               ...(payload.collectorAvatarUrl ? { icon_url: payload.collectorAvatarUrl } : {}),
             },
-            thumbnail: { url: imageUrl },
+            fields: [
+              { name: "🎴 Carta", value: `**${payload.cardName}**`, inline: true },
+              { name: "📂 Categoría", value: payload.cardCategory, inline: true },
+              { name: "📦 Pack", value: payload.packName, inline: true },
+            ],
+            ...(payload.collectorAvatarUrl ? { thumbnail: { url: payload.collectorAvatarUrl } } : {}),
+            image: { url: imageUrl },
             footer: { text: "GUTACREW CARDS | VALORANT FAN COLLECTION" },
             timestamp: new Date().toISOString(),
           },
