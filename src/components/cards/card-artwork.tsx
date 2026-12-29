@@ -38,6 +38,7 @@ export function CardArtwork({
   const isNative128Asset =
     categoryCode === "GUN_BUDDIES" ||
     (categoryCode === "SPRAYS" && src.endsWith("/displayicon.png"));
+  const isFlexAsset = categoryCode === "FLEX";
   const isRankAsset = categoryCode === "RANKS";
   const isFramedCover = categoryCode === "MAPS" || categoryCode === "PLAYER_CARDS";
 
@@ -79,6 +80,29 @@ export function CardArtwork({
           height={128}
           unoptimized={isValorantCdn}
           className="h-full w-full object-contain contrast-[1.06] saturate-[1.08] drop-shadow-[0_10px_18px_rgba(0,0,0,0.82)]"
+        />
+      </div>
+    );
+  }
+
+  if (isFlexAsset) {
+    return (
+      <div
+        className={cn(
+          "relative z-10 mb-3 flex items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-graphite-950/85 p-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.78)] transition-transform duration-300",
+          hoverZoom && "group-hover:scale-105",
+          variant === "overlay"
+            ? "h-[156px] w-[156px]"
+            : "h-[118px] w-[118px] sm:h-[132px] sm:w-[132px]",
+        )}
+      >
+        <Image
+          src={src}
+          alt={alt}
+          width={512}
+          height={512}
+          unoptimized={isValorantCdn || isLocalFlex}
+          className="h-full w-full rounded-lg object-contain contrast-[1.04] saturate-[1.06]"
         />
       </div>
     );
