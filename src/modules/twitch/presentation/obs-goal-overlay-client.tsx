@@ -70,7 +70,7 @@ export function ObsGoalOverlayClient({
     }
 
     void poll();
-    const id = window.setInterval(() => void poll(), 4000);
+    const id = window.setInterval(() => void poll(), 10000);
     return () => {
       cancelled = true;
       window.clearInterval(id);

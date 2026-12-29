@@ -4,36 +4,31 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 /**
- * Keeps /album, /packs, and /inventory automatically synced with cards opened
- * via the Twitch chat bot (!pack) when the user switches back to the browser tab
- * or stays on the page during a live stream.
+ * Syncs /album, /packs, and /inventory when the user switches back to the tab
+ * (e.g. after typing !pack in Twitch chat), without aggressive background
+ * polling that would waste PostgreSQL/Supabase egress bandwidth.
  */
-export function LiveSyncOnFocus({ intervalMs = 25_000 }: { intervalMs?: number }) {
+export function LiveSyncOnFocus({ cooldownMs = 30_000 }: { cooldownMs?: number }) {
   const router = useRouter();
-  const lastRefreshRef = React.useRef<number>(0);
+  const lastRefreshRef = React.useRef<number>(Date.now());
 
   React.useEffect(() => {
     const triggerRefresh = () => {
       if (document.visibilityState !== "visible") return;
       const now = Date.now();
-      if (now - lastRefreshRef.current < 8_000) return;
+      if (now - lastRefreshRef.current < cooldownMs) return;
       lastRefreshRef.current = now;
       router.refresh();
     };
 
-    const onVisibility = () => triggerRefresh();
-    const onFocus = () => triggerRefresh();
-
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", onFocus);
-    const timer = window.setInterval(triggerRefresh, intervalMs);
+    document.addEventListener("visibilitychange", triggerRefresh);
+    window.addEventListener("focus", triggerRefresh);
 
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", onFocus);
-      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", triggerRefresh);
+      window.removeEventListener("focus", triggerRefresh);
     };
-  }, [router, intervalMs]);
+  }, [router, cooldownMs]);
 
   return null;
 }

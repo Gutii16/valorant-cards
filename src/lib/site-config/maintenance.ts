@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { TtlMemoryCache } from "@/lib/cache/ttl-cache";
 import { getDb, schema } from "@/lib/db/client";
 import { AppError } from "@/lib/http/errors";
 import { isTwitchChannelLive } from "@/modules/twitch/application/watch-time.service";
@@ -38,10 +39,10 @@ const DEFAULT_MAINTENANCE: MaintenanceModeConfig = {
     "Estamos actualizando GUTACREW CARDS | VALORANT FAN COLLECTION con nuevas mejoras. ¡Volvemos enseguida!",
 };
 
-let cachedMaintenance: { value: MaintenanceModeConfig; expiresAt: number } | null = null;
+const maintenanceCache = new TtlMemoryCache<MaintenanceModeConfig>(30_000);
 
 export function invalidateMaintenanceCache() {
-  cachedMaintenance = null;
+  maintenanceCache.invalidate();
 }
 
 /**
@@ -92,129 +93,115 @@ export function getMadridDateAndCloseTimestamp(
 }
 
 export async function getMaintenanceModeConfig(): Promise<MaintenanceModeConfig> {
-  const now = Date.now();
-  if (cachedMaintenance && cachedMaintenance.expiresAt > now) {
-    return cachedMaintenance.value;
-  }
+  return maintenanceCache.getOrLoad(MAINTENANCE_SETTING_KEY, async () => {
+    let manualEnabled = false;
+    let onlyWhenLive = false;
+    let closeTimerEnabled = true;
+    let closeAtTime = DEFAULT_CLOSE_AT_TIME;
+    let reopenedDate: string | null = null;
+    let manualMessage = DEFAULT_MAINTENANCE.message;
 
-  let manualEnabled = false;
-  let onlyWhenLive = false;
-  let closeTimerEnabled = true;
-  let closeAtTime = DEFAULT_CLOSE_AT_TIME;
-  let reopenedDate: string | null = null;
-  let manualMessage = DEFAULT_MAINTENANCE.message;
+    try {
+      const db = getDb();
+      const rows = await db
+        .select({ value: schema.systemSettings.value })
+        .from(schema.systemSettings)
+        .where(eq(schema.systemSettings.key, MAINTENANCE_SETTING_KEY))
+        .limit(1);
 
-  try {
-    const db = getDb();
-    const rows = await db
-      .select({ value: schema.systemSettings.value })
-      .from(schema.systemSettings)
-      .where(eq(schema.systemSettings.key, MAINTENANCE_SETTING_KEY))
-      .limit(1);
+      const raw = rows[0]?.value as
+        | {
+            enabled?: unknown;
+            onlyWhenLive?: unknown;
+            closeTimerEnabled?: unknown;
+            closeAtTime?: unknown;
+            reopenedDate?: unknown;
+            message?: unknown;
+          }
+        | undefined;
 
-    const raw = rows[0]?.value as
-      | {
-          enabled?: unknown;
-          onlyWhenLive?: unknown;
-          closeTimerEnabled?: unknown;
-          closeAtTime?: unknown;
-          reopenedDate?: unknown;
-          message?: unknown;
-        }
-      | undefined;
-
-    manualEnabled = raw?.enabled === true;
-    onlyWhenLive = raw?.onlyWhenLive === true;
-    closeTimerEnabled = raw?.closeTimerEnabled !== false;
-    if (typeof raw?.closeAtTime === "string" && /^([01]\d|2[0-3]):([0-5]\d)$/.test(raw.closeAtTime)) {
-      closeAtTime = raw.closeAtTime;
+      manualEnabled = raw?.enabled === true;
+      onlyWhenLive = raw?.onlyWhenLive === true;
+      closeTimerEnabled = raw?.closeTimerEnabled !== false;
+      if (typeof raw?.closeAtTime === "string" && /^([01]\d|2[0-3]):([0-5]\d)$/.test(raw.closeAtTime)) {
+        closeAtTime = raw.closeAtTime;
+      }
+      if (typeof raw?.reopenedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.reopenedDate)) {
+        reopenedDate = raw.reopenedDate;
+      }
+      if (typeof raw?.message === "string" && raw.message.trim().length > 0) {
+        manualMessage = raw.message.trim().slice(0, 300);
+      }
+    } catch {
+      // Fall back to defaults if DB is unreachable
     }
-    if (typeof raw?.reopenedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.reopenedDate)) {
-      reopenedDate = raw.reopenedDate;
-    }
-    if (typeof raw?.message === "string" && raw.message.trim().length > 0) {
-      manualMessage = raw.message.trim().slice(0, 300);
-    }
-  } catch {
-    // Fall back to defaults if DB is unreachable
-  }
 
-  if (manualEnabled) {
-    const parsed: MaintenanceModeConfig = {
-      enabled: true,
-      onlyWhenLive,
-      closeTimerEnabled,
-      closeAtTime,
-      closesAtIso: null,
-      reason: "MANUAL",
-      message: manualMessage,
-    };
-    cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
-    return parsed;
-  }
-
-  const needsLiveCheck = onlyWhenLive || closeTimerEnabled;
-  const isLive = needsLiveCheck ? await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL) : false;
-
-  if (onlyWhenLive && !isLive) {
-    const parsed: MaintenanceModeConfig = {
-      enabled: true,
-      onlyWhenLive: true,
-      closeTimerEnabled,
-      closeAtTime,
-      closesAtIso: null,
-      reason: "STREAM_OFFLINE",
-      message: STREAM_OFFLINE_MESSAGE,
-    };
-    cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
-    return parsed;
-  }
-
-  // Scheduled closing timer (always visible on screen when enabled; auto-closes at closeAtTime)
-  if (closeTimerEnabled) {
-    const { madridDate, closeTimestampMs, nowMs } = getMadridDateAndCloseTimestamp(closeAtTime);
-    const wasReopenedToday = reopenedDate === madridDate;
-
-    if (!wasReopenedToday && nowMs >= closeTimestampMs) {
-      const parsed: MaintenanceModeConfig = {
+    if (manualEnabled) {
+      return {
         enabled: true,
+        onlyWhenLive,
+        closeTimerEnabled,
+        closeAtTime,
+        closesAtIso: null,
+        reason: "MANUAL",
+        message: manualMessage,
+      };
+    }
+
+    const needsLiveCheck = onlyWhenLive || closeTimerEnabled;
+    const isLive = needsLiveCheck ? await isTwitchChannelLive(DEFAULT_TWITCH_CHANNEL) : false;
+
+    if (onlyWhenLive && !isLive) {
+      return {
+        enabled: true,
+        onlyWhenLive: true,
+        closeTimerEnabled,
+        closeAtTime,
+        closesAtIso: null,
+        reason: "STREAM_OFFLINE",
+        message: STREAM_OFFLINE_MESSAGE,
+      };
+    }
+
+    // Scheduled closing timer (always visible on screen when enabled; auto-closes at closeAtTime)
+    if (closeTimerEnabled) {
+      const { madridDate, closeTimestampMs, nowMs } = getMadridDateAndCloseTimestamp(closeAtTime);
+      const wasReopenedToday = reopenedDate === madridDate;
+
+      if (!wasReopenedToday && nowMs >= closeTimestampMs) {
+        return {
+          enabled: true,
+          onlyWhenLive,
+          closeTimerEnabled: true,
+          closeAtTime,
+          closesAtIso: null,
+          reason: "SCHEDULED_CLOSE",
+          message: `La sesión de hoy ha cerrado a las ${closeAtTime} (hora de España). ¡Gracias por pasarte por el directo de @gutaardo16_, nos vemos en el próximo!`,
+        };
+      }
+
+      const nextCloseMs = nowMs < closeTimestampMs ? closeTimestampMs : closeTimestampMs + 86_400_000;
+      return {
+        enabled: false,
         onlyWhenLive,
         closeTimerEnabled: true,
         closeAtTime,
-        closesAtIso: null,
-        reason: "SCHEDULED_CLOSE",
-        message: `La sesión de hoy ha cerrado a las ${closeAtTime} (hora de España). ¡Gracias por pasarte por el directo de @gutaardo16_, nos vemos en el próximo!`,
+        closesAtIso: new Date(nextCloseMs).toISOString(),
+        reason: null,
+        message: manualMessage,
       };
-      cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
-      return parsed;
     }
 
-    // If reopened manually after today's closing time, aim countdown at tomorrow's closing time
-    const nextCloseMs = nowMs < closeTimestampMs ? closeTimestampMs : closeTimestampMs + 86_400_000;
-    const parsed: MaintenanceModeConfig = {
+    return {
       enabled: false,
       onlyWhenLive,
-      closeTimerEnabled: true,
+      closeTimerEnabled,
       closeAtTime,
-      closesAtIso: new Date(nextCloseMs).toISOString(),
+      closesAtIso: null,
       reason: null,
       message: manualMessage,
     };
-    cachedMaintenance = { value: parsed, expiresAt: now + 10_000 };
-    return parsed;
-  }
-
-  const parsed: MaintenanceModeConfig = {
-    enabled: false,
-    onlyWhenLive,
-    closeTimerEnabled,
-    closeAtTime,
-    closesAtIso: null,
-    reason: null,
-    message: manualMessage,
-  };
-  cachedMaintenance = { value: parsed, expiresAt: now + 15_000 };
-  return parsed;
+  });
 }
 
 /**

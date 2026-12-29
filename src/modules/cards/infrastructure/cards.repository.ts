@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import { TtlMemoryCache } from "@/lib/cache/ttl-cache";
 import { getDb, schema } from "@/lib/db/client";
 import type { CardCategoryCode, RarityCode } from "@/modules/cards/domain/rarities";
 import type {
@@ -10,55 +11,76 @@ import type {
 } from "@/modules/cards/domain/types";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const categoriesCache = new TtlMemoryCache<CardCategoryDto[]>(10 * 60 * 1000);
+const raritiesCache = new TtlMemoryCache<RarityDto[]>(10 * 60 * 1000);
+const catalogPageCache = new TtlMemoryCache<{ items: CardCatalogItem[]; total: number }>(
+  5 * 60 * 1000,
+);
 
 export class DrizzleCardsRepository {
   async listActiveCategories(): Promise<CardCategoryDto[]> {
-    const db = getDb();
-    const rows = await db
-      .select({
-        id: schema.cardCategories.id,
-        code: schema.cardCategories.code,
-        name: schema.cardCategories.name,
-        description: schema.cardCategories.description,
-        icon: schema.cardCategories.icon,
-        sortOrder: schema.cardCategories.sortOrder,
-      })
-      .from(schema.cardCategories)
-      .where(eq(schema.cardCategories.isActive, true))
-      .orderBy(asc(schema.cardCategories.sortOrder), asc(schema.cardCategories.name));
+    return categoriesCache.getOrLoad("active-categories", async () => {
+      const db = getDb();
+      const rows = await db
+        .select({
+          id: schema.cardCategories.id,
+          code: schema.cardCategories.code,
+          name: schema.cardCategories.name,
+          description: schema.cardCategories.description,
+          icon: schema.cardCategories.icon,
+          sortOrder: schema.cardCategories.sortOrder,
+        })
+        .from(schema.cardCategories)
+        .where(eq(schema.cardCategories.isActive, true))
+        .orderBy(asc(schema.cardCategories.sortOrder), asc(schema.cardCategories.name));
 
-    return rows.map((row) => ({
-      ...row,
-      code: row.code as CardCategoryCode,
-    }));
+      return rows.map((row) => ({
+        ...row,
+        code: row.code as CardCategoryCode,
+      }));
+    });
   }
 
   async listActiveRarities(): Promise<RarityDto[]> {
-    const db = getDb();
-    const rows = await db
-      .select({
-        id: schema.rarities.id,
-        code: schema.rarities.code,
-        name: schema.rarities.name,
-        rankOrder: schema.rarities.rankOrder,
-        defaultWeightBps: schema.rarities.defaultWeightBps,
-        colorHex: schema.rarities.colorHex,
-        effectStyle: schema.rarities.effectStyle,
-        xpNewCard: schema.rarities.xpNewCard,
-        xpDuplicate: schema.rarities.xpDuplicate,
-      })
-      .from(schema.rarities)
-      .where(eq(schema.rarities.isActive, true))
-      .orderBy(asc(schema.rarities.rankOrder));
+    return raritiesCache.getOrLoad("active-rarities", async () => {
+      const db = getDb();
+      const rows = await db
+        .select({
+          id: schema.rarities.id,
+          code: schema.rarities.code,
+          name: schema.rarities.name,
+          rankOrder: schema.rarities.rankOrder,
+          defaultWeightBps: schema.rarities.defaultWeightBps,
+          colorHex: schema.rarities.colorHex,
+          effectStyle: schema.rarities.effectStyle,
+          xpNewCard: schema.rarities.xpNewCard,
+          xpDuplicate: schema.rarities.xpDuplicate,
+        })
+        .from(schema.rarities)
+        .where(eq(schema.rarities.isActive, true))
+        .orderBy(asc(schema.rarities.rankOrder));
 
-    return rows.map((row) => ({
-      ...row,
-      code: row.code as RarityCode,
-      probabilityPct: Number((row.defaultWeightBps / 100).toFixed(2)),
-    }));
+      return rows.map((row) => ({
+        ...row,
+        code: row.code as RarityCode,
+        probabilityPct: Number((row.defaultWeightBps / 100).toFixed(2)),
+      }));
+    });
   }
 
   async listCatalogCards(
+    query: CardCatalogQuery,
+  ): Promise<{ items: CardCatalogItem[]; total: number }> {
+    const cacheKey = !query.q
+      ? `catalog:${query.category ?? ""}:${query.rarity ?? ""}:${query.collection ?? ""}:${query.sort}:${query.order}:${query.page}:${query.pageSize}`
+      : null;
+    if (cacheKey) {
+      return catalogPageCache.getOrLoad(cacheKey, () => this.fetchCatalogCardsFromDb(query));
+    }
+    return this.fetchCatalogCardsFromDb(query);
+  }
+
+  private async fetchCatalogCardsFromDb(
     query: CardCatalogQuery,
   ): Promise<{ items: CardCatalogItem[]; total: number }> {
     const db = getDb();

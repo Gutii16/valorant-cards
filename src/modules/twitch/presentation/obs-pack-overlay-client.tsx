@@ -463,7 +463,7 @@ export function ObsPackOverlayClient({
     void poll();
     const timer = window.setInterval(() => {
       void poll();
-    }, 2500);
+    }, 3500);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
