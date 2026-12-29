@@ -16,9 +16,12 @@ export interface CardArtworkProps {
 }
 
 /**
- * Unified artwork stage so every collection shares the exact same clean dark-obsidian
- * framing (matching the weapon skin card look): centered `object-contain` artwork with
- * consistent padding, soft drop-shadow, and zero per-category crosshair/frame clutter.
+ * Unified crisp-HD artwork stage across all collections:
+ * - Same clean dark-obsidian card frame for every category (no per-category SVG clutter).
+ * - Native 128x128 assets (GUN_BUDDIES & 7 icon-only SPRAYS) are capped at 1:1 native pixel
+ *   size so the browser never bilinear-stretches them blurry.
+ * - MAPS (1920x1080) & PLAYER_CARDS (268x640) fill the inner stage cleanly with rounded corners.
+ * - AGENTS, WEAPON_SKINS, WEAPONS, SPRAYS (512px), RANKS (256px), FLEX (512px): crisp contained HD.
  */
 export function CardArtwork({
   src,
@@ -32,6 +35,11 @@ export function CardArtwork({
   const isValorantCdn = src.startsWith("https://media.valorant-api.com/");
   const isSvgAsset = src.endsWith(".svg");
   const isLocalFlex = src.startsWith("/flex/");
+  const isNative128Asset =
+    categoryCode === "GUN_BUDDIES" ||
+    (categoryCode === "SPRAYS" && src.endsWith("/displayicon.png"));
+  const isRankAsset = categoryCode === "RANKS";
+  const isFramedCover = categoryCode === "MAPS" || categoryCode === "PLAYER_CARDS";
 
   if (categoryCode === "TITLES") {
     const cleanTitle = alt.replace(/^Título\s+/i, "").trim();
@@ -55,6 +63,67 @@ export function CardArtwork({
     );
   }
 
+  if (isNative128Asset) {
+    return (
+      <div
+        className={cn(
+          "relative z-10 flex items-center justify-center transition-transform duration-300",
+          hoverZoom && "group-hover:scale-105",
+          variant === "overlay" ? "h-[128px] w-[128px]" : "h-[112px] w-[112px] sm:h-[124px] sm:w-[124px]",
+        )}
+      >
+        <Image
+          src={src}
+          alt={alt}
+          width={128}
+          height={128}
+          unoptimized={isValorantCdn}
+          className="h-full w-full object-contain contrast-[1.06] saturate-[1.08] drop-shadow-[0_10px_18px_rgba(0,0,0,0.82)]"
+        />
+      </div>
+    );
+  }
+
+  if (isRankAsset) {
+    return (
+      <div
+        className={cn(
+          "relative z-10 flex items-center justify-center transition-transform duration-300",
+          hoverZoom && "group-hover:scale-105",
+          variant === "overlay" ? "h-[168px] w-[168px]" : "h-[132px] w-[132px] sm:h-[148px] sm:w-[148px]",
+        )}
+      >
+        <Image
+          src={src}
+          alt={alt}
+          width={256}
+          height={256}
+          unoptimized={isValorantCdn}
+          className="h-full w-full object-contain contrast-[1.05] saturate-[1.06] drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
+        />
+      </div>
+    );
+  }
+
+  if (isFramedCover) {
+    return (
+      <div className="relative h-full w-full overflow-hidden rounded-md">
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          unoptimized={isValorantCdn || isSvgAsset}
+          sizes={sizes}
+          className={cn(
+            "object-cover contrast-[1.04] saturate-[1.06]",
+            categoryCode === "MAPS" ? "object-center" : "object-top",
+            hoverZoom && "transition-transform duration-300 group-hover:scale-105",
+          )}
+        />
+      </div>
+    );
+  }
+
   return (
     <Image
       src={src}
@@ -65,8 +134,8 @@ export function CardArtwork({
       className={cn(
         hoverZoom && "transition-transform duration-300 group-hover:scale-105",
         variant === "overlay"
-          ? "object-contain p-3 drop-shadow-[0_10px_24px_rgba(0,0,0,0.8)]"
-          : "object-contain p-2 drop-shadow-[0_8px_18px_rgba(0,0,0,0.72)]",
+          ? "object-contain p-3 contrast-[1.03] drop-shadow-[0_10px_24px_rgba(0,0,0,0.8)]"
+          : "object-contain p-2 contrast-[1.03] drop-shadow-[0_8px_18px_rgba(0,0,0,0.72)]",
       )}
     />
   );
