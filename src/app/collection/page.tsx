@@ -81,37 +81,39 @@ export default async function CollectionsPage() {
           description="El administrador puede crear colecciones y asignar cartas desde el panel /admin o ejecutando el seed inicial."
         />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {result.collections.map((col) => (
             <TacticalPanel
               key={col.id}
               className="group border-white/12 transition-all duration-300 hover:-translate-y-1.5 hover:border-crimson-500/55 hover:shadow-[0_18px_42px_rgba(255,46,76,0.16)]"
             >
-              <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
-                <div className="flex flex-col gap-4">
+              <TacticalPanelContent className="flex h-full flex-col justify-between gap-5 p-5">
+                <div className="flex flex-col gap-3.5">
                   {col.coverImageUrl ? (
                     <Link
                       href={`/collection/${col.slug}`}
-                      className="relative block h-44 w-full overflow-hidden rounded-xl border border-white/12 bg-obsidian sm:h-48"
+                      className="relative block h-40 w-full overflow-hidden rounded-xl border border-white/12 bg-obsidian"
                     >
                       <Image
                         src={col.coverImageUrl}
                         alt={col.name}
                         fill
                         unoptimized={col.coverImageUrl.startsWith("https://media.valorant-api.com/")}
-                        sizes="(max-width: 768px) 92vw, 46vw"
+                        sizes="(max-width: 768px) 92vw, (max-width: 1024px) 46vw, 31vw"
                         className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110"
                       />
                       {/* Subtle animated light sheen sweep on hover */}
                       <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian/95 via-obsidian/45 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5 flex items-center gap-2">
-                        <Badge variant="crimson">{col.season}</Badge>
-                        <Badge variant="default" className="bg-obsidian/80 backdrop-blur-sm">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-obsidian/95 via-obsidian/45 to-transparent" />
+                      <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                        <Badge variant="crimson" className="text-[10px]">
+                          {col.season}
+                        </Badge>
+                        <Badge variant="default" className="bg-obsidian/80 text-[10px] backdrop-blur-sm">
                           {col.countsForMainAlbum ? "Álbum Principal" : "Edición Especial"}
                         </Badge>
                       </div>
-                      <span className="absolute right-2.5 bottom-2.5 rounded-md bg-obsidian/85 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-100 ring-1 ring-white/15 backdrop-blur-sm transition-colors group-hover:ring-crimson-400/50">
+                      <span className="absolute right-2 bottom-2 rounded-md bg-obsidian/85 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-100 ring-1 ring-white/15 backdrop-blur-sm transition-colors group-hover:ring-crimson-400/50">
                         {col.totalCards} cartas
                       </span>
                     </Link>
@@ -130,16 +132,16 @@ export default async function CollectionsPage() {
                   )}
 
                   <div>
-                    <h2 className="font-display text-2xl font-black uppercase tracking-wide text-white transition-colors group-hover:text-crimson-300">
+                    <h2 className="font-display text-xl font-black uppercase leading-tight tracking-wide text-white transition-colors group-hover:text-crimson-300">
                       {col.name}
                     </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-400">
                       {col.description}
                     </p>
                   </div>
 
                   {/* Rarity distribution strip */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {(
                       [
                         { code: "COMMON", label: "Común", variant: "common" },
@@ -150,7 +152,7 @@ export default async function CollectionsPage() {
                       ] as const
                     ).map((tier) =>
                       col.rarityCounts[tier.code] > 0 ? (
-                        <Badge key={tier.code} variant={tier.variant}>
+                        <Badge key={tier.code} variant={tier.variant} className="px-2 py-0.5 text-[10px]">
                           {tier.label}: {col.rarityCounts[tier.code]}
                         </Badge>
                       ) : null,
@@ -197,7 +199,7 @@ export default async function CollectionsPage() {
           ))}
 
           {/* Locked Teaser Collection: TOP SECRET Community Special Edition */}
-          <TacticalPanel className="group relative overflow-hidden border-dashed border-crimson-500/45 bg-gradient-to-b from-crimson-950/20 via-graphite-900 to-graphite-950 md:col-span-2">
+          <TacticalPanel className="group relative overflow-hidden border-dashed border-crimson-500/45 bg-gradient-to-b from-crimson-950/20 via-graphite-900 to-graphite-950 md:col-span-2 lg:col-span-3">
             <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
               <div className="flex flex-col gap-4">
                 <div className="relative h-48 w-full overflow-hidden rounded-xl border border-crimson-500/35 bg-obsidian sm:h-52">
