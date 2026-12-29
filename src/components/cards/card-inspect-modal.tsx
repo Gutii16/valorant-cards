@@ -3,7 +3,6 @@
 import * as React from "react";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
-import { motion } from "framer-motion";
 import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,18 +92,26 @@ export function CardInspectModal({
                   }
                   aria-label={showBack ? "Girar carta al anverso" : "Girar carta al reverso"}
                   title="Haz clic en la carta para darle la vuelta"
-                  className="group relative aspect-[3/4.2] w-full max-w-[260px] cursor-pointer text-left focus:outline-none"
-                  style={{ perspective: "1100px" }}
+                  className="group relative aspect-[3/4.2] w-full max-w-[260px] cursor-pointer text-left transition-transform duration-200 hover:scale-[1.02] focus:outline-none"
+                  style={{ perspective: "1200px" }}
                 >
-                  <motion.div
-                    animate={{ rotateY: showBack ? 180 : 0 }}
-                    transition={{ type: "spring", stiffness: 240, damping: 24, mass: 0.9 }}
-                    style={{ transformStyle: "preserve-3d" }}
-                    className="relative h-full w-full transition-transform duration-200 group-hover:scale-[1.02]"
+                  <div
+                    style={{
+                      transformStyle: "preserve-3d",
+                      WebkitTransformStyle: "preserve-3d",
+                      transition: "transform 0.62s cubic-bezier(0.22, 1, 0.36, 1)",
+                      transform: showBack ? "rotateY(180deg)" : "rotateY(0deg)",
+                    }}
+                    className="relative h-full w-full"
                   >
                     {/* FRONT FACE */}
                     <div
-                      style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                      style={{
+                        backfaceVisibility: "hidden",
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "rotateY(0deg) translateZ(1px)",
+                        pointerEvents: showBack ? "none" : "auto",
+                      }}
                       className={cn(
                         "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-5 shadow-2xl",
                         rarityStyle.borderClass,
@@ -159,7 +166,8 @@ export function CardInspectModal({
                       style={{
                         backfaceVisibility: "hidden",
                         WebkitBackfaceVisibility: "hidden",
-                        transform: "rotateY(180deg)",
+                        transform: "rotateY(180deg) translateZ(1px)",
+                        pointerEvents: showBack ? "auto" : "none",
                       }}
                       className={cn(
                         "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border-2 p-5 shadow-2xl",
@@ -232,7 +240,7 @@ export function CardInspectModal({
                         <p className="text-[11px] text-slate-300">{entry.collectionName}</p>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 </button>
               )}
 

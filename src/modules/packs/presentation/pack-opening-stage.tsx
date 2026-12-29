@@ -365,13 +365,31 @@ export function PackOpeningStage({
             <motion.div
               initial={{ y: 20, opacity: 0, scale: 0.9 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
-              className="relative flex flex-col items-center gap-2 rounded-xl border border-purple-400/80 bg-obsidian/92 px-8 py-4 shadow-[0_0_65px_rgba(168,85,247,0.6)]"
+              className="relative flex flex-col items-center gap-3 rounded-2xl border border-purple-400/80 bg-obsidian/94 px-7 py-5 text-center shadow-[0_0_65px_rgba(168,85,247,0.6)]"
             >
-              <Sparkles className="h-8 w-8 animate-pulse text-fuchsia-300" />
-              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-purple-300">
-                ¡Carta Épica!
-              </p>
-              <p className="font-display text-lg font-bold uppercase text-white">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 animate-pulse text-fuchsia-300" />
+                <p className="font-display text-xl font-black uppercase tracking-[0.2em] text-purple-300">
+                  ¡Carta Épica!
+                </p>
+              </div>
+              <div className="relative flex h-52 w-40 items-center justify-center overflow-hidden rounded-xl border-2 border-purple-400/80 bg-graphite-950 p-2 shadow-[0_0_28px_rgba(168,85,247,0.45)]">
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-35"
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, ${epicFlash.card.rarityColorHex}, transparent 72%)`,
+                  }}
+                />
+                <CardArtwork
+                  src={epicFlash.card.frontImageUrl}
+                  alt={epicFlash.card.name}
+                  categoryCode={epicFlash.card.categoryCode}
+                  rarityColorHex={epicFlash.card.rarityColorHex}
+                  sizes="170px"
+                  variant="overlay"
+                />
+              </div>
+              <p className="max-w-[260px] truncate font-display text-base font-bold uppercase text-white">
                 {epicFlash.card.name}
               </p>
             </motion.div>
@@ -399,13 +417,31 @@ export function PackOpeningStage({
             <motion.div
               initial={{ y: 20, opacity: 0, scale: 0.9 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
-              className="relative flex flex-col items-center gap-2 rounded-xl border-2 border-amber-400/80 bg-obsidian/92 px-8 py-5 shadow-[0_0_80px_rgba(255,46,76,0.65)]"
+              className="relative flex flex-col items-center gap-3 rounded-2xl border-2 border-amber-400/80 bg-obsidian/94 px-7 py-5 text-center shadow-[0_0_80px_rgba(255,46,76,0.65)]"
             >
-              <Crown className="h-9 w-9 animate-bounce text-amber-400" />
-              <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-amber-300">
-                ¡Carta Legendaria!
-              </p>
-              <p className="font-display text-lg font-bold uppercase text-white">
+              <div className="flex items-center gap-2">
+                <Crown className="h-6 w-6 animate-bounce text-amber-400" />
+                <p className="font-display text-xl font-black uppercase tracking-[0.2em] text-amber-300">
+                  ¡Carta Legendaria!
+                </p>
+              </div>
+              <div className="relative flex h-56 w-44 items-center justify-center overflow-hidden rounded-xl border-2 border-amber-400/85 bg-graphite-950 p-2 shadow-[0_0_32px_rgba(255,46,76,0.5)]">
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-35"
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, ${legendaryFlash.card.rarityColorHex}, transparent 72%)`,
+                  }}
+                />
+                <CardArtwork
+                  src={legendaryFlash.card.frontImageUrl}
+                  alt={legendaryFlash.card.name}
+                  categoryCode={legendaryFlash.card.categoryCode}
+                  rarityColorHex={legendaryFlash.card.rarityColorHex}
+                  sizes="190px"
+                  variant="overlay"
+                />
+              </div>
+              <p className="max-w-[260px] truncate font-display text-base font-bold uppercase text-white">
                 {legendaryFlash.card.name}
               </p>
             </motion.div>
@@ -760,10 +796,6 @@ export function PackOpeningStage({
                               </span>
                             </>
                           )}
-                          <span className="pointer-events-none absolute right-2 bottom-2 z-20 inline-flex items-center gap-1 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-200 opacity-0 ring-1 ring-white/15 transition-opacity group-hover:opacity-100">
-                            <Eye className="h-2.5 w-2.5 text-crimson-400" />
-                            Ver
-                          </span>
                         </div>
 
                         <div className="relative z-10 border-t border-white/10 pt-2">
