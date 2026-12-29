@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/weekly-leaderboard/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "weekly-discord-leaderboard": {
+      "schedule": "0 20 * * 0",
+      "timezone": "Europe/Madrid",
+      "function": "api/schedules/weekly-leaderboard"
+    }
+  }
+}

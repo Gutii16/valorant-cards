@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 import { publicEnv } from "@/lib/env";
+import { getLeaderboardService } from "@/modules/leaderboard/application/leaderboard.service";
 
 const DISCORD_WEBHOOK_PREFIXES = [
   "https://discord.com/api/webhooks/",
@@ -213,4 +214,127 @@ export async function notifyDiscordLegendaryPull(
   } catch {
     // Non-blocking: never fail a pack opening because of Discord webhook network hiccups
   }
+}
+
+const WEEKLY_LEADERBOARD_LAST_EXECUTION_KEY = "weekly_leaderboard_last_execution";
+const RANK_MEDALS = ["🥇", "🥈", "🥉"] as const;
+
+export interface WeeklyLeaderboardNotificationResult {
+  sent: boolean;
+  reason?: string;
+  entriesCount?: number;
+}
+
+/**
+ * Sends the weekly Top 10 collector ranking embed to the configured Discord webhook.
+ * Idempotent when called from Vercel Schedules via `executionId`.
+ */
+export async function sendDiscordWeeklyLeaderboard(options: {
+  executionId?: string;
+  referenceDate?: Date;
+} = {}): Promise<WeeklyLeaderboardNotificationResult> {
+  const db = getDb();
+
+  if (options.executionId) {
+    const prevRows = await db
+      .select({ value: schema.systemSettings.value })
+      .from(schema.systemSettings)
+      .where(eq(schema.systemSettings.key, WEEKLY_LEADERBOARD_LAST_EXECUTION_KEY))
+      .limit(1);
+
+    const prev = prevRows[0]?.value as { executionId?: unknown } | undefined;
+    if (prev?.executionId === options.executionId) {
+      return { sent: false, reason: "DUPLICATE_EXECUTION" };
+    }
+  }
+
+  const webhookRows = await db
+    .select({ value: schema.systemSettings.value })
+    .from(schema.systemSettings)
+    .where(eq(schema.systemSettings.key, "discord_webhook_url"))
+    .limit(1);
+
+  const rawUrl = typeof webhookRows[0]?.value === "string" ? webhookRows[0].value.trim() : "";
+  if (!rawUrl || !isValidDiscordWebhookUrl(rawUrl)) {
+    return { sent: false, reason: "DISCORD_WEBHOOK_NOT_CONFIGURED" };
+  }
+
+  const leaderboard = await getLeaderboardService({
+    metric: "unique_cards",
+    page: 1,
+    pageSize: 10,
+  });
+
+  if (leaderboard.entries.length === 0) {
+    return { sent: false, reason: "EMPTY_LEADERBOARD", entriesCount: 0 };
+  }
+
+  const refDate = options.referenceDate ?? new Date();
+  const formattedDate = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(refDate);
+  const capitalizedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+
+  const baseUrl = publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const leaderboardUrl = `${baseUrl}/leaderboard`;
+
+  const lines = leaderboard.entries.map((entry, idx) => {
+    const prefix = idx < RANK_MEDALS.length ? RANK_MEDALS[idx] : `\`#${entry.rank}\``;
+    const legStr = entry.legendaryCardsCount > 0 ? ` · 👑 ${entry.legendaryCardsCount}` : "";
+    return `${prefix} **${entry.displayName}** — **${entry.uniqueCardsCount}** cartas (${entry.albumCompletionPct}%)${legStr} · Nv.${entry.level}`;
+  });
+
+  const leaderAvatar = leaderboard.entries[0]?.avatarUrl ?? null;
+
+  const response = await fetch(rawUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      username: "GUTACREW CARDS | GTD",
+      embeds: [
+        {
+          title: "🏆 RANKING SEMANAL — GUTACREW CARDS",
+          url: leaderboardUrl,
+          description: `📅 **${capitalizedDate}**\nTop ${leaderboard.entries.length} coleccionistas de la comunidad (${leaderboard.pagination.total} participantes activos):\n\n${lines.join("\n")}\n\n👉 [**Ver clasificación completa y álbumes**](${leaderboardUrl})`,
+          color: 0xf59e0b,
+          ...(leaderAvatar ? { thumbnail: { url: leaderAvatar } } : {}),
+          footer: { text: "GUTACREW CARDS | Corte semanal cada domingo (20:00 CET/CEST)" },
+          timestamp: refDate.toISOString(),
+        },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Discord webhook respondió HTTP ${response.status}`);
+  }
+
+  if (options.executionId) {
+    const nextValue = {
+      executionId: options.executionId,
+      sentAt: new Date().toISOString(),
+      entriesCount: leaderboard.entries.length,
+    };
+    await db
+      .insert(schema.systemSettings)
+      .values({
+        key: WEEKLY_LEADERBOARD_LAST_EXECUTION_KEY,
+        value: nextValue,
+        description: "Última ejecución enviada del ranking semanal en Discord (idempotencia)",
+      })
+      .onConflictDoUpdate({
+        target: schema.systemSettings.key,
+        set: {
+          value: nextValue,
+          updatedAt: new Date(),
+        },
+      });
+  }
+
+  return { sent: true, entriesCount: leaderboard.entries.length };
 }
