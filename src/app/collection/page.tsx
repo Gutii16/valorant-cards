@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Crown, Database, Gift, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Crown, Database, Gift, Layers, Lock, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
@@ -195,6 +195,67 @@ export default async function CollectionsPage() {
               </TacticalPanelContent>
             </TacticalPanel>
           ))}
+
+          {/* Locked Teaser Collection: TOP SECRET Community Special Edition */}
+          <TacticalPanel className="group relative overflow-hidden border-dashed border-crimson-500/45 bg-gradient-to-b from-crimson-950/20 via-graphite-900 to-graphite-950 md:col-span-2">
+            <TacticalPanelContent className="flex h-full flex-col justify-between gap-6 p-6">
+              <div className="flex flex-col gap-4">
+                <div className="relative h-48 w-full overflow-hidden rounded-xl border border-crimson-500/35 bg-obsidian sm:h-52">
+                  <Image
+                    src="/collections/cover-top-secret.jpg"
+                    alt="Edición Especial Comunidad — TOP SECRET"
+                    fill
+                    sizes="(max-width: 768px) 92vw, 90vw"
+                    className="object-cover object-center opacity-75 saturate-75 transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-obsidian/20" />
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-2">
+                    <Badge variant="crimson" className="border-crimson-400/70 bg-crimson-600/30 text-crimson-200">
+                      <Lock className="h-3 w-3" />
+                      TOP SECRET
+                    </Badge>
+                    <Badge variant="legendary" className="bg-obsidian/85 backdrop-blur-sm">
+                      Edición Especial Comunidad
+                    </Badge>
+                  </div>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-2 rounded-2xl border border-crimson-500/45 bg-obsidian/80 px-6 py-3.5 text-center shadow-[0_0_40px_rgba(255,46,76,0.3)] backdrop-blur-md">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-crimson-400/50 bg-crimson-500/15 text-crimson-300">
+                        <Lock className="h-5 w-5" />
+                      </div>
+                      <span className="font-mono text-xs font-black uppercase tracking-[0.26em] text-crimson-300">
+                        EXPEDIENTE CLASIFICADO
+                      </span>
+                    </div>
+                  </div>
+                  <span className="absolute right-2.5 bottom-2.5 rounded-md bg-obsidian/85 px-2.5 py-0.5 font-mono text-[11px] font-bold text-crimson-200 ring-1 ring-crimson-500/40 backdrop-blur-sm">
+                    ??? cartas
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="flex flex-wrap items-center gap-2.5 font-display text-2xl font-black uppercase tracking-wide text-white">
+                    <span>Edición Especial GutaCrew — TOP SECRET</span>
+                  </h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-400">
+                    Colección especial de cartas creadas exclusivamente para la comunidad de{" "}
+                    <strong className="text-slate-200">@gutaardo16_</strong>. Archivo bloqueado y
+                    clasificado por el momento — se desvelará próximamente en directo.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                <span className="inline-flex items-center gap-2 rounded-md border border-crimson-500/35 bg-crimson-500/10 px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-crimson-200">
+                  <Lock className="h-3.5 w-3.5" />
+                  Bloqueada · Próximamente
+                </span>
+                <span className="font-mono text-xs text-slate-500">
+                  No afecta al % del Álbum Principal
+                </span>
+              </div>
+            </TacticalPanelContent>
+          </TacticalPanel>
         </div>
       )}
     </div>
