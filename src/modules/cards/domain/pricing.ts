@@ -17,6 +17,9 @@ export function getCardCurrencyInfo(params: {
   metadata?: Record<string, unknown> | null;
 }): CardCurrencyTag | null {
   const meta = params.metadata ?? {};
+  if (meta.noPrice === true) {
+    return null;
+  }
   const unobtainable = meta.unobtainable === true || meta.obtainability === "UNOBTAINABLE";
   const costVp = typeof meta.costVp === "number" && meta.costVp > 0 ? meta.costVp : null;
   const costKc = typeof meta.costKc === "number" && meta.costKc > 0 ? meta.costKc : null;
