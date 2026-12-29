@@ -1007,7 +1007,11 @@ export function TradesClient({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <TwitchAvatar
-                        avatarUrl={null}
+                        avatarUrl={
+                          trade.direction === "INCOMING"
+                            ? trade.initiator.avatarUrl
+                            : trade.recipient.avatarUrl
+                        }
                         displayName={
                           trade.direction === "INCOMING"
                             ? trade.initiator.displayName

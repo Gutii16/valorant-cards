@@ -71,11 +71,13 @@ export interface TradeDto {
     id: string;
     username: string;
     displayName: string;
+    avatarUrl: string | null;
   };
   recipient: {
     id: string;
     username: string;
     displayName: string;
+    avatarUrl: string | null;
   };
   offeredCards: TradeCardItemDto[];
   requestedCards: TradeCardItemDto[];

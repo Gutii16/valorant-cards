@@ -561,6 +561,7 @@ export class DrizzleTradesRepository {
           id: schema.users.id,
           username: schema.users.username,
           displayName: schema.users.displayName,
+          avatarUrl: schema.users.avatarUrl,
         })
         .from(schema.users)
         .where(inArray(schema.users.id, userIds)),
@@ -607,11 +608,13 @@ export class DrizzleTradesRepository {
         id: trade.initiatorUserId,
         username: "usuario",
         displayName: "Coleccionista",
+        avatarUrl: null,
       };
       const recipient = userMap.get(trade.recipientUserId) ?? {
         id: trade.recipientUserId,
         username: "usuario",
         displayName: "Coleccionista",
+        avatarUrl: null,
       };
 
       return {
