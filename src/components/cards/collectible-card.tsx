@@ -60,7 +60,7 @@ export function CollectibleCard({
         {/* Blurred silhouette preview of the locked card + Lock badge */}
         <div className="relative my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80">
           {hasLockedArtwork ? (
-            <div className="pointer-events-none absolute inset-0 scale-105 opacity-35 saturate-50 transition-opacity duration-300 group-hover:opacity-50">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center scale-105 opacity-35 saturate-50 transition-opacity duration-300 group-hover:opacity-50">
               <CardArtwork
                 src={card.frontImageUrl}
                 alt="Carta bloqueada"

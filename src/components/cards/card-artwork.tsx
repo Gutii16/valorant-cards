@@ -66,65 +66,71 @@ export function CardArtwork({
 
   if (isNative128Asset) {
     return (
-      <div
-        className={cn(
-          "relative z-10 flex items-center justify-center transition-transform duration-300",
-          hoverZoom && "group-hover:scale-105",
-          variant === "overlay" ? "h-[128px] w-[128px]" : "h-[112px] w-[112px] sm:h-[124px] sm:w-[124px]",
-        )}
-      >
-        <Image
-          src={src}
-          alt={alt}
-          width={128}
-          height={128}
-          unoptimized={isValorantCdn}
-          className="h-full w-full object-contain contrast-[1.06] saturate-[1.08] drop-shadow-[0_10px_18px_rgba(0,0,0,0.82)]"
-        />
+      <div className="absolute inset-0 z-10 flex items-center justify-center">
+        <div
+          className={cn(
+            "relative flex items-center justify-center transition-transform duration-300",
+            hoverZoom && "group-hover:scale-105",
+            variant === "overlay" ? "h-[128px] w-[128px]" : "h-[112px] w-[112px] sm:h-[124px] sm:w-[124px]",
+          )}
+        >
+          <Image
+            src={src}
+            alt={alt}
+            width={128}
+            height={128}
+            unoptimized={isValorantCdn}
+            className="h-full w-full object-contain contrast-[1.06] saturate-[1.08] drop-shadow-[0_10px_18px_rgba(0,0,0,0.82)]"
+          />
+        </div>
       </div>
     );
   }
 
   if (isFlexAsset) {
     return (
-      <div
-        className={cn(
-          "relative z-10 mb-3 flex items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-graphite-950/85 p-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.78)] transition-transform duration-300",
-          hoverZoom && "group-hover:scale-105",
-          variant === "overlay"
-            ? "h-[156px] w-[156px]"
-            : "h-[118px] w-[118px] sm:h-[132px] sm:w-[132px]",
-        )}
-      >
-        <Image
-          src={src}
-          alt={alt}
-          width={512}
-          height={512}
-          unoptimized={isValorantCdn || isLocalFlex}
-          className="h-full w-full rounded-lg object-contain contrast-[1.04] saturate-[1.06]"
-        />
+      <div className="absolute inset-0 z-10 flex items-center justify-center pb-3">
+        <div
+          className={cn(
+            "relative flex items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-graphite-950/85 p-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.78)] transition-transform duration-300",
+            hoverZoom && "group-hover:scale-105",
+            variant === "overlay"
+              ? "h-[156px] w-[156px]"
+              : "h-[118px] w-[118px] sm:h-[132px] sm:w-[132px]",
+          )}
+        >
+          <Image
+            src={src}
+            alt={alt}
+            width={512}
+            height={512}
+            unoptimized={isValorantCdn || isLocalFlex}
+            className="h-full w-full rounded-lg object-contain contrast-[1.04] saturate-[1.06]"
+          />
+        </div>
       </div>
     );
   }
 
   if (isRankAsset) {
     return (
-      <div
-        className={cn(
-          "relative z-10 flex items-center justify-center transition-transform duration-300",
-          hoverZoom && "group-hover:scale-105",
-          variant === "overlay" ? "h-[168px] w-[168px]" : "h-[132px] w-[132px] sm:h-[148px] sm:w-[148px]",
-        )}
-      >
-        <Image
-          src={src}
-          alt={alt}
-          width={256}
-          height={256}
-          unoptimized={isValorantCdn}
-          className="h-full w-full object-contain contrast-[1.05] saturate-[1.06] drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
-        />
+      <div className="absolute inset-0 z-10 flex items-center justify-center">
+        <div
+          className={cn(
+            "relative flex items-center justify-center transition-transform duration-300",
+            hoverZoom && "group-hover:scale-105",
+            variant === "overlay" ? "h-[168px] w-[168px]" : "h-[132px] w-[132px] sm:h-[148px] sm:w-[148px]",
+          )}
+        >
+          <Image
+            src={src}
+            alt={alt}
+            width={256}
+            height={256}
+            unoptimized={isValorantCdn}
+            className="h-full w-full object-contain contrast-[1.05] saturate-[1.06] drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
+          />
+        </div>
       </div>
     );
   }
