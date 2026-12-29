@@ -25,10 +25,13 @@ import {
   setLegendarySoundMuted,
 } from "@/lib/audio/legendary-sound";
 import { CardArtwork } from "@/components/cards/card-artwork";
+import { CardInspectModal } from "@/components/cards/card-inspect-modal";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { CardCatalogItem } from "@/modules/cards/domain/types";
+import type { CollectionSlotItem } from "@/modules/collections/domain/types";
 import type {
   OpenedCardDto,
   PackOpeningResultDto,
@@ -66,7 +69,60 @@ export function PackOpeningStage({
   >({});
   const [legendaryFlash, setLegendaryFlash] = React.useState<OpenedCardDto | null>(null);
   const [epicFlash, setEpicFlash] = React.useState<OpenedCardDto | null>(null);
+  const [inspectedEntry, setInspectedEntry] = React.useState<CollectionSlotItem | null>(null);
   const suspenseTimersRef = React.useRef<number[]>([]);
+
+  function handleInspectOpenedCard(item: OpenedCardDto) {
+    const initialEntry: CollectionSlotItem = {
+      slotNumber: item.slotIndex,
+      collectionId: opening.openingId,
+      collectionSlug: "",
+      collectionName: item.card.categoryName,
+      discovered: true,
+      quantity: item.newQuantity,
+      duplicates: Math.max(0, item.newQuantity - 1),
+      firstAcquiredAt: new Date().toISOString(),
+      card: {
+        id: item.card.id,
+        code: item.card.code,
+        name: item.card.name,
+        description: item.card.description,
+        subcategory: item.card.subcategory,
+        frontImageUrl: item.card.frontImageUrl,
+        backImageUrl: item.card.backImageUrl,
+        season: item.card.season,
+        publishedAt: new Date().toISOString(),
+        countsForMainAlbum: true,
+        metadata: {},
+        category: {
+          id: item.card.categoryCode,
+          code: item.card.categoryCode,
+          name: item.card.categoryName,
+          icon: "",
+        },
+        rarity: {
+          id: item.card.rarityCode,
+          code: item.card.rarityCode,
+          name: item.card.rarityName,
+          colorHex: item.card.rarityColorHex,
+          rankOrder: RARITY_RANK[item.card.rarityCode] ?? 1,
+          effectStyle: "",
+        },
+      },
+    };
+    setInspectedEntry(initialEntry);
+
+    void fetch(`/api/v1/cards/${encodeURIComponent(item.card.id)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { card?: CardCatalogItem } } | null) => {
+        const fullCard = json?.data?.card;
+        if (!fullCard) return;
+        setInspectedEntry((prev) =>
+          prev && prev.card.id === fullCard.id ? { ...prev, card: fullCard } : prev,
+        );
+      })
+      .catch(() => undefined);
+  }
 
   React.useEffect(() => {
     const timers = suspenseTimersRef.current;
@@ -641,12 +697,17 @@ export function PackOpeningStage({
                         );
                       })()
                     ) : (
-                      <motion.div
+                      <motion.button
+                        type="button"
+                        onClick={() => handleInspectOpenedCard(item)}
                         initial={{ rotateY: 85, opacity: 0.45, scale: 0.95 }}
                         animate={{ rotateY: 0, opacity: 1, scale: 1 }}
+                        whileHover={{ y: -4, scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
                         transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                        title="Pulsa para examinar esta carta en grande"
                         className={cn(
-                          "card-gpu holo-sheen relative flex aspect-[3/4.3] w-full flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 shadow-2xl",
+                          "card-gpu holo-sheen group relative flex aspect-[3/4.3] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 text-left shadow-2xl",
                           rarityStyle.borderClass,
                         )}
                       >
@@ -687,6 +748,7 @@ export function PackOpeningStage({
                               rarityColorHex={item.card.rarityColorHex}
                               sizes="(max-width: 640px) 45vw, 22vw"
                               variant="card"
+                              hoverZoom
                             />
                           ) : (
                             <>
@@ -698,6 +760,10 @@ export function PackOpeningStage({
                               </span>
                             </>
                           )}
+                          <span className="pointer-events-none absolute right-2 bottom-2 z-20 inline-flex items-center gap-1 rounded bg-obsidian/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-200 opacity-0 ring-1 ring-white/15 transition-opacity group-hover:opacity-100">
+                            <Eye className="h-2.5 w-2.5 text-crimson-400" />
+                            Ver
+                          </span>
                         </div>
 
                         <div className="relative z-10 border-t border-white/10 pt-2">
@@ -708,7 +774,7 @@ export function PackOpeningStage({
                             {item.card.name}
                           </h3>
                         </div>
-                      </motion.div>
+                      </motion.button>
                     )}
                   </motion.div>
                 );
@@ -783,6 +849,11 @@ export function PackOpeningStage({
           </>
         )}
       </div>
+
+      <CardInspectModal
+        entry={inspectedEntry}
+        onClose={() => setInspectedEntry(null)}
+      />
     </div>
   );
 }

@@ -155,39 +155,79 @@ export default async function LeaderboardPage({
       ) : (
         <div className="flex flex-col gap-6">
           {/* Top 3 Podium */}
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {result.entries.slice(0, 3).map((entry) => {
               const rankBorder =
                 entry.rank === 1
-                  ? "border-amber-400/60 bg-gradient-to-b from-amber-500/12 to-graphite-900"
+                  ? "border-amber-400/65 bg-gradient-to-b from-amber-500/15 via-graphite-900 to-graphite-950 hover:border-amber-300 hover:shadow-[0_14px_40px_rgba(251,191,36,0.22)]"
                   : entry.rank === 2
-                    ? "border-slate-300/45 bg-gradient-to-b from-slate-400/10 to-graphite-900"
-                    : "border-orange-500/45 bg-gradient-to-b from-orange-500/10 to-graphite-900";
+                    ? "border-slate-300/50 bg-gradient-to-b from-slate-300/12 via-graphite-900 to-graphite-950 hover:border-slate-200 hover:shadow-[0_14px_36px_rgba(203,213,225,0.16)]"
+                    : "border-orange-500/50 bg-gradient-to-b from-orange-500/12 via-graphite-900 to-graphite-950 hover:border-orange-400 hover:shadow-[0_14px_36px_rgba(249,115,22,0.18)]";
+
+              const avatarRing =
+                entry.rank === 1
+                  ? "ring-2 ring-amber-400/75 shadow-[0_0_26px_rgba(251,191,36,0.35)] group-hover:ring-amber-300 group-hover:shadow-[0_0_34px_rgba(251,191,36,0.55)]"
+                  : entry.rank === 2
+                    ? "ring-2 ring-slate-300/65 shadow-[0_0_22px_rgba(203,213,225,0.25)] group-hover:ring-white/90"
+                    : "ring-2 ring-orange-400/65 shadow-[0_0_22px_rgba(249,115,22,0.25)] group-hover:ring-orange-300";
+
+              const rankNumberColor =
+                entry.rank === 1
+                  ? "text-amber-300"
+                  : entry.rank === 2
+                    ? "text-slate-200"
+                    : "text-orange-300";
+
+              const avatarNode = (
+                <TwitchAvatar
+                  avatarUrl={entry.avatarUrl}
+                  displayName={entry.displayName}
+                  size={entry.rank === 1 ? "xl" : "lg"}
+                  className={cn(
+                    "shrink-0 rounded-2xl transition-all duration-300 group-hover:scale-105",
+                    avatarRing,
+                  )}
+                />
+              );
 
               return (
-                <TacticalPanel key={entry.userId} className={rankBorder}>
-                  <TacticalPanelContent className="flex flex-col gap-4 p-5">
+                <TacticalPanel
+                  key={entry.userId}
+                  className={cn(
+                    "group relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5",
+                    rankBorder,
+                  )}
+                >
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_0%,rgba(255,46,76,0.12),transparent_60%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  <TacticalPanelContent className="relative z-10 flex flex-col gap-4 p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-2xl font-black text-white">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 font-display text-2xl font-black",
+                          rankNumberColor,
+                        )}
+                      >
+                        {entry.rank === 1 ? <Crown className="h-5 w-5 text-amber-400" /> : null}
                         #{entry.rank}
                       </span>
                       <Badge variant={entry.rank === 1 ? "legendary" : "crimson"}>
                         {currentMeta.formatValue(entry)}
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <TwitchAvatar
-                        avatarUrl={entry.avatarUrl}
-                        displayName={entry.displayName}
-                        size="md"
-                        className="shrink-0 ring-2 ring-white/15"
-                      />
-                      <div className="min-w-0">
+                    <div className="flex items-center gap-4">
+                      {entry.isProfilePublic ? (
+                        <Link href={`/profile/${entry.username}`} className="shrink-0">
+                          {avatarNode}
+                        </Link>
+                      ) : (
+                        avatarNode
+                      )}
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {entry.isProfilePublic ? (
                             <Link
                               href={`/profile/${entry.username}`}
-                              className="block truncate font-display text-lg font-bold uppercase text-white hover:text-crimson-300"
+                              className="block truncate font-display text-lg font-bold uppercase text-white transition-colors group-hover:text-crimson-300"
                             >
                               {entry.displayName}
                             </Link>
@@ -198,9 +238,17 @@ export default async function LeaderboardPage({
                           )}
                           <CommunityRoleBadge badge={entry.communityBadge} compact />
                         </div>
-                        <p className="font-mono text-xs text-slate-400">
+                        <p className="mt-0.5 font-mono text-xs text-slate-400">
                           Nivel {entry.level} · {entry.albumCompletionPct}% álbum
                         </p>
+                        {entry.isProfilePublic ? (
+                          <Link
+                            href={`/profile/${entry.username}`}
+                            className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-crimson-300 opacity-80 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
+                          >
+                            Ver álbum →
+                          </Link>
+                        ) : null}
                       </div>
                     </div>
                   </TacticalPanelContent>
@@ -210,62 +258,96 @@ export default async function LeaderboardPage({
           </div>
 
           {/* Full Ranking List */}
-          <TacticalPanel>
+          <TacticalPanel className="overflow-hidden">
             <div className="divide-y divide-white/8">
-              {result.entries.map((entry) => (
-                <div
-                  key={entry.userId}
-                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 hover:bg-white/[0.02]"
-                >
-                  <div className="flex items-center gap-4">
-                    <span className="w-8 font-mono text-sm font-bold text-slate-400">
-                      #{entry.rank}
-                    </span>
-                    <TwitchAvatar
-                      avatarUrl={entry.avatarUrl}
-                      displayName={entry.displayName}
-                      size="sm"
-                      className="shrink-0 ring-1 ring-white/15"
-                    />
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {entry.isProfilePublic ? (
-                          <Link
-                            href={`/profile/${entry.username}`}
-                            className="font-semibold text-white hover:text-crimson-300"
-                          >
-                            {entry.displayName}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-white">{entry.displayName}</span>
+              {result.entries.map((entry) => {
+                const rowAvatar = (
+                  <TwitchAvatar
+                    avatarUrl={entry.avatarUrl}
+                    displayName={entry.displayName}
+                    size="md"
+                    className={cn(
+                      "h-12 w-12 shrink-0 rounded-xl ring-2 transition-all duration-200 group-hover:scale-110 sm:h-14 sm:w-14",
+                      entry.rank === 1
+                        ? "ring-amber-400/70 group-hover:ring-amber-300 group-hover:shadow-[0_0_22px_rgba(251,191,36,0.45)]"
+                        : entry.rank === 2
+                          ? "ring-slate-300/60 group-hover:ring-white/90"
+                          : entry.rank === 3
+                            ? "ring-orange-400/60 group-hover:ring-orange-300"
+                            : "ring-white/15 group-hover:ring-crimson-400/75 group-hover:shadow-[0_0_20px_rgba(255,46,76,0.35)]",
+                    )}
+                  />
+                );
+
+                return (
+                  <div
+                    key={entry.userId}
+                    className="group relative flex flex-wrap items-center justify-between gap-4 border-l-2 border-l-transparent px-5 py-4 transition-all duration-200 hover:border-l-crimson-400 hover:bg-gradient-to-r hover:from-crimson-500/[0.09] hover:via-white/[0.03] hover:to-transparent"
+                  >
+                    <div className="flex items-center gap-4">
+                      <span
+                        className={cn(
+                          "w-9 font-mono text-sm font-black transition-transform duration-200 group-hover:scale-110",
+                          entry.rank === 1
+                            ? "text-amber-300"
+                            : entry.rank === 2
+                              ? "text-slate-200"
+                              : entry.rank === 3
+                                ? "text-orange-300"
+                                : "text-slate-400 group-hover:text-white",
                         )}
-                        <CommunityRoleBadge badge={entry.communityBadge} compact />
+                      >
+                        #{entry.rank}
+                      </span>
+                      {entry.isProfilePublic ? (
+                        <Link href={`/profile/${entry.username}`} className="shrink-0">
+                          {rowAvatar}
+                        </Link>
+                      ) : (
+                        rowAvatar
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {entry.isProfilePublic ? (
+                            <Link
+                              href={`/profile/${entry.username}`}
+                              className="font-display text-base font-bold text-white transition-colors group-hover:text-crimson-200"
+                            >
+                              {entry.displayName}
+                            </Link>
+                          ) : (
+                            <span className="font-display text-base font-bold text-white">
+                              {entry.displayName}
+                            </span>
+                          )}
+                          <CommunityRoleBadge badge={entry.communityBadge} compact />
+                        </div>
+                        <p className="font-mono text-xs text-slate-400">
+                          @{entry.username} · N{entry.level}
+                        </p>
                       </div>
-                      <p className="font-mono text-[11px] text-slate-500">
-                        @{entry.username} · N{entry.level}
-                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="hidden font-mono text-slate-400 transition-colors group-hover:text-slate-200 sm:inline">
+                        {entry.uniqueCardsCount} únicas · {entry.legendaryCardsCount} leg. ·{" "}
+                        {entry.albumCompletionPct}%
+                      </span>
+                      <span className="rounded-md bg-crimson-500/15 px-3 py-1.5 font-mono font-bold text-crimson-200 ring-1 ring-crimson-500/35 transition-all duration-200 group-hover:bg-crimson-500/25 group-hover:ring-crimson-400/60">
+                        {currentMeta.formatValue(entry)}
+                      </span>
+                      {entry.isProfilePublic ? (
+                        <Link
+                          href={`/profile/${entry.username}`}
+                          className="rounded-md border border-white/15 bg-graphite-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-crimson-400/70 hover:bg-crimson-500/15 hover:text-white group-hover:border-white/25"
+                        >
+                          Ver álbum →
+                        </Link>
+                      ) : null}
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="hidden font-mono text-slate-400 sm:inline">
-                      {entry.uniqueCardsCount} únicas · {entry.legendaryCardsCount} leg. ·{" "}
-                      {entry.albumCompletionPct}%
-                    </span>
-                    <span className="rounded bg-crimson-500/15 px-3 py-1 font-mono font-bold text-crimson-200 ring-1 ring-crimson-500/35">
-                      {currentMeta.formatValue(entry)}
-                    </span>
-                    {entry.isProfilePublic ? (
-                      <Link
-                        href={`/profile/${entry.username}`}
-                        className="rounded-md border border-white/15 bg-graphite-800/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-crimson-500/50 hover:text-white"
-                      >
-                        Ver álbum →
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </TacticalPanel>
         </div>
