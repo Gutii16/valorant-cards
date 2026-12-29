@@ -393,7 +393,7 @@ export async function GET(request: NextRequest) {
       .where(
         and(
           gt(schema.packOpenings.openedAt, lookbackSince),
-          inArray(schema.rarities.code, ["LEGENDARY"]),
+          inArray(schema.rarities.code, ["EPIC", "LEGENDARY"]),
         ),
       )
       .orderBy(asc(schema.packOpenings.openedAt), asc(schema.packOpeningItems.slotIndex))

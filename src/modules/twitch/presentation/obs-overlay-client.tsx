@@ -280,8 +280,14 @@ export function ObsOverlayClient({
         const receivedNow = Date.now();
         for (const ev of json.data.events) {
           if (ev.kind === "pack_opening") continue;
-          // Only show LEGENDARY cards in the card alert overlay
-          if (ev.kind === "card_pull" && ev.card.rarityCode !== "LEGENDARY") continue;
+          // Show EPIC and LEGENDARY cards in the card alert overlay (always after /overlay/packs finishes)
+          if (
+            ev.kind === "card_pull" &&
+            ev.card.rarityCode !== "LEGENDARY" &&
+            ev.card.rarityCode !== "EPIC"
+          ) {
+            continue;
+          }
           if (!seenIdsRef.current.has(ev.id)) {
             seenIdsRef.current.add(ev.id);
             receivedAtRef.current.set(ev.id, receivedNow);
