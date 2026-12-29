@@ -97,12 +97,6 @@ export function CollectibleCard({
   const hasCustomArtwork =
     card.category.code === "TITLES" ||
     (Boolean(card.frontImageUrl) && card.frontImageUrl !== "/placeholders/card-emblem.svg");
-  const isFullBleedArtwork =
-    card.category.code === "PLAYER_CARDS" ||
-    card.category.code === "MAPS" ||
-    card.category.code === "SPECIAL" ||
-    card.category.code === "GUN_BUDDIES" ||
-    card.category.code === "TITLES";
   const currencyInfo = getCardCurrencyInfo({
     categoryCode: card.category.code,
     rarityCode: card.rarity.code,
@@ -135,12 +129,7 @@ export function CollectibleCard({
       </div>
 
       {/* Central Visual Artwork Frame */}
-      <div
-        className={cn(
-          "relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
-          isFullBleedArtwork ? "p-0" : "p-2.5",
-        )}
-      >
+      <div className="relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80 p-2.5">
         <div
           className="pointer-events-none absolute inset-0 opacity-25"
           style={{

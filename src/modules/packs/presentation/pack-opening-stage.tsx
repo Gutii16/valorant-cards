@@ -492,12 +492,6 @@ export function PackOpeningStage({
                   item.card.categoryCode === "TITLES" ||
                   (Boolean(item.card.frontImageUrl) &&
                     item.card.frontImageUrl !== "/placeholders/card-emblem.svg");
-                const isFullBleedArtwork =
-                  item.card.categoryCode === "PLAYER_CARDS" ||
-                  item.card.categoryCode === "MAPS" ||
-                  item.card.categoryCode === "SPECIAL" ||
-                  item.card.categoryCode === "GUN_BUDDIES" ||
-                  item.card.categoryCode === "TITLES";
 
                 return (
                   <motion.div
@@ -678,12 +672,7 @@ export function PackOpeningStage({
                           )}
                         </div>
 
-                        <div
-                          className={cn(
-                            "relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-obsidian/80",
-                            isFullBleedArtwork ? "p-0" : "p-2.5",
-                          )}
-                        >
+                        <div className="relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-obsidian/80 p-2.5">
                           <div
                             className="pointer-events-none absolute inset-0 opacity-25"
                             style={{
