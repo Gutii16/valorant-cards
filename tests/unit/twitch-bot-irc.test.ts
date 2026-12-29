@@ -30,7 +30,7 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
     });
 
     const albumParsed = parseIrcLine(
-      "@display-name=SofCheese3;id=msg-22222222;user-id=554433 :sofcheese3!sofcheese3@sofcheese3.tmi.twitch.tv PRIVMSG #gutaardo16_ :!album",
+      "@display-name=SofCheese3;id=msg-22222222;user-id=554433 :sofcheese3!sofcheese3@sofcheese3.tmi.twitch.tv PRIVMSG #gutaardo16_ :!vc album",
     );
     expect(extractBotEvents(albumParsed!, botNick)[0]).toMatchObject({
       kind: "command",
@@ -39,7 +39,7 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
     });
 
     const topParsed = parseIrcLine(
-      "@display-name=SofCheese3;id=msg-33333333;user-id=554433 :sofcheese3!sofcheese3@sofcheese3.tmi.twitch.tv PRIVMSG #gutaardo16_ :!top",
+      "@display-name=SofCheese3;id=msg-33333333;user-id=554433 :sofcheese3!sofcheese3@sofcheese3.tmi.twitch.tv PRIVMSG #gutaardo16_ :!vc top",
     );
     expect(extractBotEvents(topParsed!, botNick)[0]).toMatchObject({
       kind: "command",
@@ -135,9 +135,9 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
     });
   });
 
-  it("parses !sorteo and !entrar commands and giveaway roulette weights", () => {
+  it("parses !vc sorteo, !vc entrar and !vc salir commands and giveaway roulette weights", () => {
     const startLine = parseIrcLine(
-      "@badges=broadcaster/1;display-name=gutaardo16_;id=msg-sorteo-1;user-id=1001 :gutaardo16_!gutaardo16_@gutaardo16_.tmi.twitch.tv PRIVMSG #gutaardo16_ :!sorteo inmortal 2 45",
+      "@badges=broadcaster/1;display-name=gutaardo16_;id=msg-sorteo-1;user-id=1001 :gutaardo16_!gutaardo16_@gutaardo16_.tmi.twitch.tv PRIVMSG #gutaardo16_ :!vc sorteo inmortal 2 45",
     );
     expect(extractBotEvents(startLine!, botNick)[0]).toMatchObject({
       kind: "command",
@@ -147,11 +147,21 @@ describe("Standalone Twitch Bot IRCv3 parser & event extractor", () => {
     });
 
     const enterLine = parseIrcLine(
-      "@display-name=Viewer99;id=msg-entrar-1;user-id=2002 :viewer99!viewer99@viewer99.tmi.twitch.tv PRIVMSG #gutaardo16_ :!entrar",
+      "@display-name=Viewer99;id=msg-entrar-1;user-id=2002 :viewer99!viewer99@viewer99.tmi.twitch.tv PRIVMSG #gutaardo16_ :!vc entrar",
     );
     expect(extractBotEvents(enterLine!, botNick)[0]).toMatchObject({
       kind: "command",
       command: "entrar",
+      twitchId: "2002",
+      username: "viewer99",
+    });
+
+    const leaveLine = parseIrcLine(
+      "@display-name=Viewer99;id=msg-salir-1;user-id=2002 :viewer99!viewer99@viewer99.tmi.twitch.tv PRIVMSG #gutaardo16_ :!vc salir",
+    );
+    expect(extractBotEvents(leaveLine!, botNick)[0]).toMatchObject({
+      kind: "command",
+      command: "salir",
       twitchId: "2002",
       username: "viewer99",
     });

@@ -347,7 +347,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     const modExtra = event.isModOrBroadcaster ? " · !vc regalar · !vc sorteo" : "";
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos !vc: !vc pack (o !pack, gratis c/10m) · !vc album (cartas y GC) · !vc top (Top 5) · !vc entrar (sorteos)${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos !vc: !vc pack (o !pack, gratis c/10m) · !vc album (cartas y GC) · !vc top (Top 5) · !vc entrar / !vc salir (sorteos)${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
     );
     return;
   }
@@ -363,6 +363,20 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       });
       console.log(
         `[bot] 🎟️ @${event.displayName} entró al sorteo (${activeGiveaway.participants.size} participantes)`,
+      );
+    }
+    return;
+  }
+
+  if (event.command === "salir") {
+    if (!activeGiveaway) return;
+    if (activeGiveaway.participants.delete(event.twitchId)) {
+      console.log(
+        `[bot] 🚪 @${event.displayName} salió del sorteo (${activeGiveaway.participants.size} participantes)`,
+      );
+      sendChat(
+        event.channel,
+        `@${event.displayName} Has salido del sorteo actual (${activeGiveaway.participants.size} participantes).`,
       );
     }
     return;
@@ -390,7 +404,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       const remSec = Math.max(0, Math.ceil((activeGiveaway.endsAt - Date.now()) / 1000));
       sendChat(
         event.channel,
-        `🎲 Sorteo activo (${activeGiveaway.quantity}x ${activeGiveaway.packLabel}): ${activeGiveaway.participants.size} participantes · quedan ${remSec}s · Escribe !entrar para participar.`,
+        `🎲 Sorteo activo (${activeGiveaway.quantity}x ${activeGiveaway.packLabel}): ${activeGiveaway.participants.size} participantes · quedan ${remSec}s · Escribe !vc entrar para participar (o !vc salir).`,
       );
       return;
     }
@@ -504,7 +518,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     if (activeGiveaway) {
       sendChat(
         event.channel,
-        `@${event.displayName} Ya hay un sorteo en curso (${activeGiveaway.participants.size} participantes). Usa !sorteo cerrar o !sorteo cancelar.`,
+        `@${event.displayName} Ya hay un sorteo en curso (${activeGiveaway.participants.size} participantes). Usa !vc sorteo cerrar o !vc sorteo cancelar.`,
       );
       return;
     }
@@ -528,7 +542,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       if (remSec <= 1) return;
       sendChat(
         giveaway.channel,
-        `🎲 Sorteo activo (${giveaway.quantity}x ${giveaway.packLabel}): ${giveaway.participants.size} participantes · quedan ${remSec}s · Escribe !entrar para participar.`,
+        `🎲 Sorteo activo (${giveaway.quantity}x ${giveaway.packLabel}): ${giveaway.participants.size} participantes · quedan ${remSec}s · Escribe !vc entrar para participar (o !vc salir).`,
       );
     }, 10_000);
 
