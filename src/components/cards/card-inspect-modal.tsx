@@ -51,7 +51,7 @@ export function CardInspectModal({
   // Hide the Lore box when the description is just a generic auto-generated template repeating name/price
   const isGenericDescription =
     !rawLore ||
-    /oficial de valorant\s*:/i.test(rawLore) ||
+    /de valorant\s*:/i.test(rawLore) ||
     /^tienda de accesorios/i.test(rawLore) ||
     rawLore.toLowerCase() === card.name.toLowerCase();
   const hasRealLore = !isGenericDescription;
