@@ -9,6 +9,7 @@ import type {
   ObsOverlayPackEvent,
 } from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
+import { TacticalCardBackSurface } from "@/components/cards/tactical-card-back";
 import {
   playEpicRewardSound,
   playGodPackCelebrationSound,
@@ -827,85 +828,43 @@ export function ObsPackOverlayClient({
                           : { duration: 0.35 }
                       }
                       className={cn(
-                        "card-gpu relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 p-2.5",
+                        "card-gpu relative",
                         overlayLayout.cardWidthClass,
                         overlayLayout.cardHeightClass,
-                        isChargingLeg
-                          ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_50px_rgba(255,46,76,0.85)]"
-                          : isChargingEpic
-                            ? "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_40px_rgba(168,85,247,0.75)]"
-                            : isChargingRare
-                              ? "border-sky-400 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_32px_rgba(56,189,248,0.65)]"
-                              : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-lg",
                       )}
                     >
-                      <div
-                        className={cn(
-                          "pointer-events-none absolute inset-0",
+                      <TacticalCardBackSurface
+                        tone={
                           isChargingLeg
-                            ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.55),rgba(251,191,36,0.22)_50%,transparent_75%)]"
+                            ? "LEGENDARY"
                             : isChargingEpic
-                              ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.5),transparent_72%)]"
+                              ? "EPIC"
                               : isChargingRare
-                                ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.45),transparent_72%)]"
-                                : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
-                        )}
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
-                      <div
-                        className={cn(
-                          "pointer-events-none absolute inset-2 rounded-lg border",
+                                ? "RARE"
+                                : "NEUTRAL"
+                        }
+                        compact
+                        pulse={isCharging}
+                        idSuffix={`obspack-${card.itemId}`}
+                        title={
                           isChargingLeg
-                            ? "border-amber-400/60"
-                            : isChargingEpic
-                              ? "border-purple-400/55"
-                              : isChargingRare
-                                ? "border-sky-400/50"
-                                : "border-slate-400/25",
-                        )}
-                      />
-                      <div className="relative z-10 flex flex-col items-center gap-2">
-                        <div
-                          className={cn(
-                            "relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
-                            isChargingLeg
-                              ? "border-amber-400 shadow-[0_0_32px_rgba(255,46,76,0.85)]"
-                              : isChargingEpic
-                                ? "border-purple-400 shadow-[0_0_28px_rgba(168,85,247,0.8)]"
-                                : isChargingRare
-                                  ? "border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.75)]"
-                                  : "border-slate-400/60 shadow-[0_0_18px_rgba(148,163,184,0.3)]",
-                          )}
-                        >
-                          <Image
-                            src="/logo.png"
-                            alt="GutaCrew Cards"
-                            width={80}
-                            height={80}
-                            className="h-full w-full scale-105 object-cover"
-                          />
-                        </div>
-                        <span
-                          className={cn(
-                            "font-display text-[10px] font-black uppercase tracking-[0.18em]",
-                            isChargingLeg
-                              ? "animate-pulse text-amber-300"
-                              : isChargingEpic
-                                ? "animate-pulse text-fuchsia-300"
-                                : isChargingRare
-                                  ? "animate-pulse text-sky-300"
-                                  : "text-white/85",
-                          )}
-                        >
-                          {isChargingLeg
                             ? "¡LEGENDARIA!"
                             : isChargingEpic
                               ? "¡ÉPICA!"
                               : isChargingRare
                                 ? "¡RARA!"
-                                : "GUTACREW"}
-                        </span>
-                      </div>
+                                : "GUTACREW"
+                        }
+                        plateText={
+                          isChargingLeg
+                            ? "LEGENDARIA"
+                            : isChargingEpic
+                              ? "ÉPICA"
+                              : isChargingRare
+                                ? "RARA"
+                                : "GUTACREW"
+                        }
+                      />
                     </motion.div>
                   );
                 }
@@ -920,7 +879,7 @@ export function ObsPackOverlayClient({
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   className={cn(
-                    "card-gpu relative flex flex-col overflow-hidden rounded-xl border-2 bg-graphite-950/95",
+                    "card-gpu tactical-card-frame relative flex flex-col overflow-hidden border-2 bg-graphite-950/95",
                     overlayLayout.cardWidthClass,
                     overlayLayout.cardHeightClass,
                     (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
@@ -938,7 +897,7 @@ export function ObsPackOverlayClient({
                         ease: "easeOut",
                       }}
                       className={cn(
-                        "pointer-events-none absolute inset-0 z-20 rounded-xl border-2",
+                        "pointer-events-none absolute inset-0 z-20 border-2",
                         card.rarityCode === "LEGENDARY"
                           ? "border-amber-300 bg-amber-400/25 shadow-[0_0_40px_rgba(255,46,76,0.9)]"
                           : card.rarityCode === "EPIC"
@@ -949,7 +908,7 @@ export function ObsPackOverlayClient({
                   ) : null}
                   <div
                     className={cn(
-                      "relative flex w-full items-center justify-center overflow-hidden bg-graphite-950",
+                      "card-art-grid relative flex w-full items-center justify-center overflow-hidden bg-graphite-950",
                       overlayLayout.cardArtHeight,
                     )}
                   >

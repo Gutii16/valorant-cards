@@ -27,6 +27,7 @@ import {
 import { CardArtwork } from "@/components/cards/card-artwork";
 import { CardInspectModal } from "@/components/cards/card-inspect-modal";
 import { CATEGORY_VISUALS, RARITY_VISUALS } from "@/components/cards/card-visuals";
+import { TacticalCardBackSurface } from "@/components/cards/tactical-card-back";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -638,97 +639,34 @@ export function PackOpeningStage({
                                 : undefined
                             }
                             onClick={() => revealCard(item)}
-                            className={cn(
-                              "card-gpu touch-manipulation group relative flex aspect-[3/4.3] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4 transition-colors cursor-pointer",
-                              isChargingLeg
-                                ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_55px_rgba(255,46,76,0.85)]"
-                                : isChargingEpic
-                                  ? "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_45px_rgba(168,85,247,0.75)]"
-                                  : isChargingRare
-                                    ? "border-sky-400 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_35px_rgba(56,189,248,0.65)]"
-                                    : "border-slate-500/45 bg-gradient-to-br from-[#242936] via-[#151822] to-[#0c0e14] shadow-[0_0_24px_rgba(15,23,42,0.65)] hover:border-slate-300/75",
-                            )}
+                            className="card-gpu touch-manipulation group relative aspect-[3/4.3] w-full cursor-pointer text-left focus:outline-none"
                           >
-                            {/* Neutral or suspense-charged radial glow */}
-                            <div
-                              className={cn(
-                                "pointer-events-none absolute inset-0",
+                            <TacticalCardBackSurface
+                              tone={chargingRarity ?? "NEUTRAL"}
+                              pulse={Boolean(chargingRarity)}
+                              idSuffix={`pack-${opening.openingId}-${item.slotIndex}`}
+                              title={
                                 isChargingLeg
-                                  ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.55),rgba(251,191,36,0.22)_50%,transparent_75%)]"
+                                  ? "¡ALERTA LEGENDARIA!"
                                   : isChargingEpic
-                                    ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.5),transparent_72%)]"
+                                    ? "¡ENERGÍA ÉPICA!"
                                     : isChargingRare
-                                      ? "animate-pulse bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.45),transparent_72%)]"
-                                      : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
-                              )}
-                            />
-                            {/* Subtle diagonal tactical pattern */}
-                            <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
-                            {/* Inner ornamental card-back frame */}
-                            <div
-                              className={cn(
-                                "pointer-events-none absolute inset-2.5 rounded-lg border",
+                                      ? "¡ENERGÍA RARA!"
+                                      : "GUTACREW CARDS"
+                              }
+                              subtitle={chargingRarity ? "Desbloqueando..." : "Pulsa para revelar"}
+                              plateText={
                                 isChargingLeg
-                                  ? "border-amber-400/60"
+                                  ? "EDICIÓN LEGENDARIA"
                                   : isChargingEpic
-                                    ? "border-purple-400/55"
+                                    ? "EDICIÓN ÉPICA"
                                     : isChargingRare
-                                      ? "border-sky-400/50"
-                                      : "border-slate-400/25",
-                              )}
+                                      ? "EDICIÓN RARA"
+                                      : item.wasGuaranteedSlot
+                                        ? "SLOT GARANTIZADO"
+                                        : "TACTICAL COLLECTION"
+                              }
                             />
-                            <div className="relative z-10 flex flex-col items-center gap-3">
-                              <div
-                                className={cn(
-                                  "relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black transition-transform duration-300 group-hover:scale-110",
-                                  isChargingLeg
-                                    ? "border-amber-400 shadow-[0_0_38px_rgba(255,46,76,0.85)]"
-                                    : isChargingEpic
-                                      ? "border-purple-400 shadow-[0_0_32px_rgba(168,85,247,0.8)]"
-                                      : isChargingRare
-                                        ? "border-sky-400 shadow-[0_0_26px_rgba(56,189,248,0.75)]"
-                                        : "border-slate-400/60 shadow-[0_0_24px_rgba(148,163,184,0.3)]",
-                                )}
-                              >
-                                <Image
-                                  src="/logo.png"
-                                  alt="GutaCrew Cards"
-                                  width={96}
-                                  height={96}
-                                  className="h-full w-full scale-105 object-cover"
-                                />
-                              </div>
-                              <div className="flex flex-col items-center gap-0.5 text-center">
-                                <span className="font-display text-[11px] font-black uppercase tracking-[0.2em] text-white/95">
-                                  {isChargingLeg
-                                    ? "¡ALERTA LEGENDARIA!"
-                                    : isChargingEpic
-                                      ? "¡ENERGÍA ÉPICA!"
-                                      : isChargingRare
-                                        ? "¡ENERGÍA RARA!"
-                                        : "GUTACREW CARDS"}
-                                </span>
-                                <span
-                                  className={cn(
-                                    "font-mono text-[9px] font-bold uppercase tracking-[0.22em]",
-                                    isChargingLeg
-                                      ? "animate-pulse text-amber-300"
-                                      : isChargingEpic
-                                        ? "animate-pulse text-fuchsia-300"
-                                        : isChargingRare
-                                          ? "animate-pulse text-sky-300"
-                                          : "text-slate-300",
-                                  )}
-                                >
-                                  {chargingRarity ? "Desbloqueando..." : "Pulsa para revelar"}
-                                </span>
-                              </div>
-                            </div>
-                            {item.wasGuaranteedSlot ? (
-                              <Badge variant="crimson" className="relative z-10 text-[9px]">
-                                Slot Garantizado
-                              </Badge>
-                            ) : null}
                           </motion.button>
                         );
                       })()

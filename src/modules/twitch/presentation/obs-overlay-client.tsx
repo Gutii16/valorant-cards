@@ -10,6 +10,7 @@ import type {
   ObsOverlayRewardEvent,
 } from "@/app/api/v1/overlay/events/route";
 import { CardArtwork } from "@/components/cards/card-artwork";
+import { TacticalCardBackSurface } from "@/components/cards/tactical-card-back";
 import {
   playEpicRewardSound,
   playLegendaryRewardSound,
@@ -474,56 +475,19 @@ export function ObsOverlayClient({
                     duration: active.card.rarityCode === "LEGENDARY" ? 1.3 : 1.0,
                     ease: "easeInOut",
                   }}
-                  className={cn(
-                    "card-gpu relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 p-4",
-                    active.card.rarityCode === "LEGENDARY"
-                      ? "border-amber-400 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_24px_rgba(255,46,76,0.55)]"
-                      : "border-purple-400 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_22px_rgba(168,85,247,0.5)]",
-                  )}
+                  className="card-gpu relative h-full w-full"
                 >
-                  <div
-                    className={cn(
-                      "pointer-events-none absolute inset-0 animate-pulse",
+                  <TacticalCardBackSurface
+                    tone={active.card.rarityCode === "LEGENDARY" ? "LEGENDARY" : "EPIC"}
+                    pulse
+                    idSuffix={`pull-${active.id}`}
+                    title={active.card.rarityCode === "LEGENDARY" ? "¡LEGENDARIA!" : "¡ÉPICA!"}
+                    plateText={
                       active.card.rarityCode === "LEGENDARY"
-                        ? "bg-[radial-gradient(circle_at_50%_40%,rgba(255,46,76,0.5),rgba(251,191,36,0.2)_50%,transparent_75%)]"
-                        : "bg-[radial-gradient(circle_at_50%_40%,rgba(168,85,247,0.48),transparent_72%)]",
-                    )}
+                        ? "EDICIÓN LEGENDARIA"
+                        : "EDICIÓN ÉPICA"
+                    }
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_2px,transparent_2px,transparent_12px)]" />
-                  <div
-                    className={cn(
-                      "pointer-events-none absolute inset-2.5 rounded-lg border",
-                      active.card.rarityCode === "LEGENDARY"
-                        ? "border-amber-400/55"
-                        : "border-purple-400/50",
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      "relative z-10 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
-                      active.card.rarityCode === "LEGENDARY"
-                        ? "border-amber-400 shadow-[0_0_24px_rgba(255,46,76,0.65)]"
-                        : "border-purple-400 shadow-[0_0_22px_rgba(168,85,247,0.6)]",
-                    )}
-                  >
-                    <Image
-                      src="/logo.png"
-                      alt="GutaCrew Cards"
-                      width={96}
-                      height={96}
-                      className="h-full w-full scale-105 object-cover"
-                    />
-                  </div>
-                  <span
-                    className={cn(
-                      "relative z-10 animate-pulse font-display text-[11px] font-black uppercase tracking-[0.2em]",
-                      active.card.rarityCode === "LEGENDARY"
-                        ? "text-amber-300"
-                        : "text-fuchsia-300",
-                    )}
-                  >
-                    {active.card.rarityCode === "LEGENDARY" ? "¡LEGENDARIA!" : "¡ÉPICA!"}
-                  </span>
                 </motion.div>
               ) : (
                 <motion.div
@@ -532,7 +496,7 @@ export function ObsOverlayClient({
                   animate={{ rotateY: 0, opacity: 1, scale: 1 }}
                   transition={{ type: "spring", stiffness: 280, damping: 22 }}
                   className={cn(
-                    "card-gpu holo-sheen relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl border-2 bg-graphite-950 shadow-2xl",
+                    "card-gpu tactical-card-frame card-art-grid holo-sheen relative flex h-full w-full items-center justify-center overflow-hidden border-2 bg-graphite-950 shadow-2xl",
                     active.card.rarityCode === "EPIC"
                       ? "border-purple-400/85 shadow-[0_0_20px_rgba(168,85,247,0.35)]"
                       : "border-amber-400/85 shadow-[0_0_20px_rgba(255,46,76,0.38)]",
