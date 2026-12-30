@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Calendar, ChevronDown, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
+import { ChevronDown, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,18 @@ export function CardInspectModal({
     rarityCode: card.rarity.code,
     metadata: card.metadata,
   });
+  const rawLore =
+    typeof card.metadata?.lore === "string" && card.metadata.lore.trim().length > 0
+      ? card.metadata.lore.trim()
+      : card.description.trim();
+
+  // Hide the Lore box when the description is just a generic auto-generated template repeating name/price
+  const isGenericDescription =
+    !rawLore ||
+    /oficial de valorant\s*:/i.test(rawLore) ||
+    /^tienda de accesorios/i.test(rawLore) ||
+    rawLore.toLowerCase() === card.name.toLowerCase();
+  const hasRealLore = !isGenericDescription;
 
   return (
     <Dialog.Root open={Boolean(entry)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -423,22 +435,15 @@ export function CardInspectModal({
                     intercambios con la comunidad GutaCrew para desbloquear este espacio del álbum.
                   </p>
                 </div>
-              ) : (
+              ) : hasRealLore ? (
                 <div className="relative overflow-hidden rounded-xl border border-white/12 bg-gradient-to-br from-graphite-900/90 via-obsidian/90 to-obsidian p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-crimson-300">
                       <Sparkles className="h-3 w-3" />
                       Archivo de Lore · VALORANT
                     </span>
-                    <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-400">
-                      {card.subcategory ?? card.category.name}
-                    </span>
                   </div>
-                  <p className="text-sm leading-relaxed text-slate-200">
-                    {typeof card.metadata?.lore === "string" && card.metadata.lore.trim().length > 0
-                      ? card.metadata.lore
-                      : card.description}
-                  </p>
+                  <p className="text-sm leading-relaxed text-slate-200">{rawLore}</p>
                   {typeof card.metadata?.quote === "string" &&
                   card.metadata.quote.trim().length > 0 ? (
                     <p className="mt-2.5 border-l-2 border-crimson-500/70 pl-3 text-xs italic text-slate-400">
@@ -446,36 +451,27 @@ export function CardInspectModal({
                     </p>
                   ) : null}
                 </div>
-              )}
+              ) : null}
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-md border border-white/10 bg-obsidian/65 p-3">
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div className={cn("rounded-md border border-white/10 bg-obsidian/65 p-3", !currencyInfo && "sm:col-span-2")}>
                   <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     <Layers className="h-3.5 w-3.5 text-crimson-400" />
                     Colección
                   </p>
                   <p className="mt-1 font-semibold text-white">{entry.collectionName}</p>
                 </div>
-                <div className="rounded-md border border-white/10 bg-obsidian/65 p-3">
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    <Calendar className="h-3.5 w-3.5 text-crimson-400" />
-                    Publicación
-                  </p>
-                  <p className="mt-1 font-semibold text-white">
-                    {new Date(card.publishedAt).toLocaleDateString("es-ES")} ({card.season})
-                  </p>
-                </div>
                 {currencyInfo ? (
-                  <div className="col-span-2 rounded-md border border-white/10 bg-obsidian/65 p-3">
+                  <div className="rounded-md border border-white/10 bg-obsidian/65 p-3">
                     <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                      Valor y Obtención en VALORANT
+                      Valor en VALORANT
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm font-bold text-white">
-                      <span>{currencyInfo.label}</span>
-                      <span className="font-sans text-xs font-normal text-slate-400">
-                        · {currencyInfo.obtainability}
-                      </span>
+                    <p className="mt-1 font-mono text-sm font-bold text-white">
+                      {currencyInfo.label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {currencyInfo.obtainability}
                     </p>
                   </div>
                 ) : null}
