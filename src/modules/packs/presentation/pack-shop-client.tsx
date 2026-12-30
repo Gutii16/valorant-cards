@@ -959,10 +959,10 @@ export function PackShopClient({
           <div className="flex items-center gap-2">
             <Tv className="h-4 w-4 shrink-0 text-purple-400" />
             <span>
-              <strong>Bloqueo de directo activo:</strong> los viewers necesitan{" "}
-              <strong className="text-white">{rawWatchTime.requiredMinutes} min</strong> en Twitch
-              para abrir packs en la web (tú estás exento como Admin · llevas{" "}
-              <span className="font-mono">{rawWatchTime.watchedMinutes}m</span>).
+              <strong>Bloqueo diario de directo activo:</strong> los viewers necesitan{" "}
+              <strong className="text-white">{rawWatchTime.requiredMinutes} min hoy</strong> en
+              Twitch para abrir packs en la web (se reinicia cada día · tú estás exento como Admin ·
+              llevas <span className="font-mono">{rawWatchTime.watchedMinutes}m hoy</span>).
             </span>
           </div>
           <Button
@@ -983,14 +983,15 @@ export function PackShopClient({
               </div>
               <div>
                 <p className="font-display text-sm font-black uppercase tracking-wider text-purple-200">
-                  Requisito del directo: mínimo {watchTime.requiredMinutes} min en Twitch (+50 GC de regalo)
+                  Requisito diario del directo: mínimo {watchTime.requiredMinutes} min hoy en Twitch (+50 GC de regalo)
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                  Para poder abrir packs gratis o comprados necesitas haber visto al menos{" "}
-                  <strong className="text-white">{watchTime.requiredMinutes} minutos</strong> el
+                  Cada día necesitas haber visto al menos{" "}
+                  <strong className="text-white">{watchTime.requiredMinutes} minutos hoy</strong> el
                   directo de <strong className="text-purple-300">@gutaardo16_</strong> en Twitch
-                  (se suma automáticamente cada 5 min mientras estás en el chat en directo). Al
-                  llegar a {watchTime.requiredMinutes} min se desbloquea el botón y recibes{" "}
+                  (se suma automáticamente cada 5 min mientras estás en el chat en directo y se
+                  reinicia cada 24h). Al llegar a {watchTime.requiredMinutes} min se desbloquean los
+                  packs y recibes{" "}
                   <strong className="text-amber-300">+50 GC de recompensa</strong>.
                 </p>
               </div>

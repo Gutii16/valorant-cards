@@ -281,6 +281,15 @@ export interface WatchTimeGateDto {
 
 export const DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS = 30;
 
+function getMadridDayKey(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 type PacksDbTx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
 async function assertUserWatchTimeUnlockedTx(tx: PacksDbTx, userId: string): Promise<void> {
@@ -291,7 +300,10 @@ async function assertUserWatchTimeUnlockedTx(tx: PacksDbTx, userId: string): Pro
       .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
       .limit(1),
     tx
-      .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
+      .select({
+        dailyWatchMinutes: schema.users.dailyWatchMinutes,
+        dailyWatchDay: schema.users.dailyWatchDay,
+      })
       .from(schema.users)
       .where(eq(schema.users.id, userId))
       .limit(1),
@@ -307,12 +319,14 @@ async function assertUserWatchTimeUnlockedTx(tx: PacksDbTx, userId: string): Pro
     typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
       ? rawMin
       : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
-  const watchedMinutes = userWatchRows[0]?.watchTimeMinutes ?? 0;
+  const todayKey = getMadridDayKey();
+  const watchedMinutes =
+    userWatchRows[0]?.dailyWatchDay === todayKey ? (userWatchRows[0]?.dailyWatchMinutes ?? 0) : 0;
   const isAdminUser = Boolean(adminRoleRows[0]);
 
   if (!isAdminUser && requiredMinutes > 0 && watchedMinutes < requiredMinutes) {
     throw new ForbiddenError(
-      `Necesitas ver al menos ${requiredMinutes} minutos el directo de @gutaardo16_ en Twitch para poder abrir packs en la web (llevas ${watchedMinutes}/${requiredMinutes} min).`,
+      `Necesitas ver al menos ${requiredMinutes} minutos hoy el directo de @gutaardo16_ en Twitch para poder abrir packs en la web (llevas ${watchedMinutes}/${requiredMinutes} min hoy).`,
     );
   }
 }
@@ -673,7 +687,10 @@ export class DrizzlePacksRepository {
         .where(eq(schema.systemSettings.key, "min_watch_minutes_for_packs"))
         .limit(1),
       db
-        .select({ watchTimeMinutes: schema.users.watchTimeMinutes })
+        .select({
+          dailyWatchMinutes: schema.users.dailyWatchMinutes,
+          dailyWatchDay: schema.users.dailyWatchDay,
+        })
         .from(schema.users)
         .where(eq(schema.users.id, userId))
         .limit(1),
@@ -689,7 +706,9 @@ export class DrizzlePacksRepository {
       typeof rawMin === "number" && Number.isInteger(rawMin) && rawMin >= 0
         ? rawMin
         : DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS;
-    const watchedMinutes = userRows[0]?.watchTimeMinutes ?? 0;
+    const todayKey = getMadridDayKey();
+    const watchedMinutes =
+      userRows[0]?.dailyWatchDay === todayKey ? (userRows[0]?.dailyWatchMinutes ?? 0) : 0;
     const isAdminUser = Boolean(adminRoleRows[0]);
 
     return {

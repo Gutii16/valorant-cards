@@ -29,6 +29,8 @@ export const users = pgTable("users", {
   level: integer("level").notNull().default(1),
   xp: bigint("xp", { mode: "number" }).notNull().default(0),
   watchTimeMinutes: integer("watch_time_minutes").notNull().default(0),
+  dailyWatchMinutes: integer("daily_watch_minutes").notNull().default(0),
+  dailyWatchDay: text("daily_watch_day"),
   streamStreakDays: integer("stream_streak_days").notNull().default(0),
   lastStreamDay: text("last_stream_day"),
   showcaseCardIds: uuid("showcase_card_ids").array().notNull().default([]),
