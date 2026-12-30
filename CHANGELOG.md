@@ -15,6 +15,14 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.9] — 2026-12-30 · Visor de Apertura de Sobres Más Grande y Etiqueta «REPETIDA»
+
+### Mejorado
+- **Interfaz de apertura de sobres ampliada (`max-w-7xl`)**: las cartas reveladas al abrir un pack se muestran ahora más grandes y nítidas en pantalla.
+- **Indicador claro de duplicados**: las cartas que ya posees muestran ahora la etiqueta destacada **`REPETIDA · xN`** en ámbar (frente a **`¡NUEVA!`** en verde).
+
+---
+
 ## [1.5.8] — 2026-12-30 · Sonido de Reciclaje de Duplicados
 
 ### Añadido

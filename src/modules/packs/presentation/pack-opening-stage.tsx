@@ -450,7 +450,7 @@ export function PackOpeningStage({
         ) : null}
       </AnimatePresence>
 
-      <div className="relative flex w-full max-w-6xl flex-col gap-6">
+      <div className="relative flex w-full max-w-7xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
             <Badge variant="crimson">Apertura Verificada en Servidor</Badge>
@@ -725,8 +725,8 @@ export function PackOpeningStage({
                               ¡NUEVA!
                             </span>
                           ) : (
-                            <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-300">
-                              x{item.newQuantity}
+                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300 ring-1 ring-amber-400/40">
+                              REPETIDA · x{item.newQuantity}
                             </span>
                           )}
                         </div>
