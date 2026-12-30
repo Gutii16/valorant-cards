@@ -15,6 +15,7 @@ const CardInspectModal = dynamic(
 import { EmptyState, ErrorBanner } from "@/components/feedback/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playRecycleSound } from "@/lib/audio/legendary-sound";
 import { Input } from "@/components/ui/input";
 import { TacticalPanel, TacticalPanelContent } from "@/components/ui/tactical-panel";
 import { cn } from "@/lib/utils";
@@ -140,6 +141,7 @@ export function InventoryClient({
         throw new Error(json.error?.message ?? "No se pudo completar la operación.");
       }
 
+      playRecycleSound();
       setRecycleNotice(
         `Has reciclado ${json.data.recycledCopies} duplicado(s) por +${json.data.creditedGutocoins.toLocaleString("es-ES")} GC (nuevo saldo: ${json.data.balanceAfter.toLocaleString("es-ES")} GC).`,
       );
@@ -499,8 +501,8 @@ export function InventoryClient({
                       >
                         <Recycle className="h-3 w-3 text-amber-300" />
                         {isRecyclingCard
-                          ? "Vendiendo..."
-                          : `Vender 1 dup. (+${unitCoins} GC)`}
+                          ? "Reciclando..."
+                          : `Reciclar 1 dup. (+${unitCoins} GC)`}
                       </Button>
                     ) : null}
                   </div>
