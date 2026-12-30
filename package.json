@@ -1,6 +1,6 @@
 {
   "name": "valorant-collection",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "private": true,
   "description": "VALORANT COLLECTION (GutaCrew) — Digital collectible card album platform integrated with Twitch",
   "engines": {

@@ -15,6 +15,13 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.8] — 2026-12-30 · Sonido de Reciclaje de Duplicados
+
+### Añadido
+- **Sonido de reciclaje + monedas (`playRecycleSound`)**: al reciclar cartas duplicadas en `/inventory` suena un efecto táctico de reciclaje con tintineo de monedas (respetando el silencio global) y unificado el botón individual a **«Reciclar 1 dup.»**.
+
+---
+
 ## [1.5.7] — 2026-12-30 · Requisito Diario de 30 min en Twitch (+50 GC/día) y Títulos del Podio
 
 ### Mejorado
