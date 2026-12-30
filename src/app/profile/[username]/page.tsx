@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import Link from "next/link";
 import {
   ArrowLeftRight,
@@ -27,6 +28,7 @@ import {
   TacticalPanelContent,
   TacticalPanelHeader,
 } from "@/components/ui/tactical-panel";
+import { getDb, schema } from "@/lib/db/client";
 import { ForbiddenError, NotFoundError } from "@/lib/http/errors";
 import { cn } from "@/lib/utils";
 import type { UserAchievementDto } from "@/modules/achievements/domain/types";
@@ -44,6 +46,7 @@ type ProfileLoadResult =
       profile: PublicProfileDto;
       achievements: UserAchievementDto[];
       ownedCards: InventoryCardEntry[];
+      showcaseCardIds: string[];
     }
   | { status: "private" }
   | { status: "not_found" }
@@ -53,11 +56,23 @@ async function loadProfile(username: string): Promise<ProfileLoadResult> {
   const viewer = await getCurrentAuthContext();
   try {
     const profile = await getVisibleProfileByUsername(username, viewer);
-    const [achievements, ownedCards] = await Promise.all([
+    const db = getDb();
+    const [achievements, ownedCards, userShowcaseRows] = await Promise.all([
       listUserAchievements(profile.id),
       inventoryRepository.listOwnedCardsForUser(profile.id),
+      db
+        .select({ showcaseCardIds: schema.users.showcaseCardIds })
+        .from(schema.users)
+        .where(eq(schema.users.id, profile.id))
+        .limit(1),
     ]);
-    return { status: "ok", profile, achievements, ownedCards };
+    return {
+      status: "ok",
+      profile,
+      achievements,
+      ownedCards,
+      showcaseCardIds: userShowcaseRows[0]?.showcaseCardIds ?? [],
+    };
   } catch (error) {
     if (error instanceof ForbiddenError) {
       return { status: "private" };
@@ -123,7 +138,7 @@ export default async function PublicProfilePage({
     );
   }
 
-  const { profile, achievements, ownedCards } = result;
+  const { profile, achievements, ownedCards, showcaseCardIds } = result;
   const unlockedAchievements = achievements.filter((a) => a.unlockedAt !== null);
   const rarityWeight: Record<string, number> = {
     LEGENDARY: 5,
@@ -132,9 +147,20 @@ export default async function PublicProfilePage({
     UNCOMMON: 2,
     COMMON: 1,
   };
-  const showcaseCards = [...ownedCards]
-    .sort((a, b) => (rarityWeight[b.card.rarity.code] ?? 0) - (rarityWeight[a.card.rarity.code] ?? 0))
+  const ownedById = new Map(ownedCards.map((entry) => [entry.card.id, entry]));
+  const customShowcase = showcaseCardIds
+    .map((id) => ownedById.get(id))
+    .filter((entry): entry is InventoryCardEntry => Boolean(entry))
     .slice(0, 3);
+  const showcaseCards =
+    customShowcase.length > 0
+      ? customShowcase
+      : [...ownedCards]
+          .sort(
+            (a, b) =>
+              (rarityWeight[b.card.rarity.code] ?? 0) - (rarityWeight[a.card.rarity.code] ?? 0),
+          )
+          .slice(0, 3);
 
   const achievementPct =
     achievements.length > 0

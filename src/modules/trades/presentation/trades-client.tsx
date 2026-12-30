@@ -24,7 +24,7 @@ const STATUS_BADGES: Record<
   ACCEPTED: { label: "Aceptado", variant: "uncommon" },
   REJECTED: { label: "Rechazado", variant: "default" },
   CANCELLED: { label: "Cancelado", variant: "default" },
-  EXPIRED: { label: "Expirado", variant: "default" },
+  EXPIRED: { label: "Cancelado por inactividad", variant: "default" },
 };
 
 const RARITY_FILTERS = [
@@ -411,6 +411,38 @@ export function TradesClient({
       </div>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {(() => {
+        const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const recentExpired = initialTrades.filter(
+          (t) =>
+            t.status === "EXPIRED" &&
+            new Date(t.resolvedAt ?? t.expiresAt).getTime() >= sevenDaysAgo,
+        );
+        if (recentExpired.length === 0) return null;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/45 bg-amber-950/35 px-4 py-3 text-sm text-amber-200">
+            <div className="flex items-center gap-2.5">
+              <Clock className="h-4 w-4 shrink-0 text-amber-400" />
+              <span>
+                <strong>
+                  {recentExpired.length === 1
+                    ? "1 intercambio cancelado por inactividad"
+                    : `${recentExpired.length} intercambios cancelados por inactividad`}
+                </strong>{" "}
+                tras 3 días sin respuesta. Las cartas reservadas han sido devueltas automáticamente
+                a tu inventario.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("history")}
+              className="rounded-md border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 hover:text-white"
+            >
+              Ver historial
+            </button>
+          </div>
+        );
+      })()}
       {successMsg ? (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200">
           <Check className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -1027,10 +1059,17 @@ export function TradesClient({
                           : `Para @${trade.recipient.username}`}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
-                      <Clock className="h-3.5 w-3.5" />
-                      Expira: {new Date(trade.expiresAt).toLocaleString("es-ES")}
-                    </span>
+                    {trade.status === "EXPIRED" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300">
+                        <Clock className="h-3.5 w-3.5" />
+                        Cancelado por inactividad (3 días sin respuesta · cartas devueltas)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+                        <Clock className="h-3.5 w-3.5" />
+                        Expira: {new Date(trade.expiresAt).toLocaleString("es-ES")}
+                      </span>
+                    )}
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">

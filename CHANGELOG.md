@@ -15,6 +15,20 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.4.0] — 2026-12-30 · Perfil Privado Táctico, Vitrina Personalizable, Packs Reordenados y Aviso de Inactividad
+
+### Añadido
+- **Perfil Privado Rediseñado (`/profile`)**: renovado con estética de dossier táctico a juego con el perfil público (fondo de matriz de puntos, halos de color, esquineros tácticos, avatar con insignia de nivel, barras integradas de XP y progreso del álbum, y 6 KPIs diferenciados por color e icono).
+- **Vitrina Personalizable de Top 3 Cartas**: nuevo editor interactivo en `/profile` (*«Elegir mis 3 cartas»*) para seleccionar tus 3 cartas favoritas del inventario y lucirlas en orden tanto en tu perfil privado como en tu perfil público (`/profile/[username]`).
+- **Recompensa de +50 GC al desbloquear los 30 min en Twitch**: al acumular 30 minutos viendo el directo, además de desbloquear la apertura de packs en la web, recibes automáticamente un bono único de **+50 GC**.
+- **Aviso de Intercambios Cancelados por Inactividad**: banner de aviso en `/trades` y etiqueta *«Cancelado por inactividad»* tras 3 días sin respuesta (con devolución automática de cartas).
+
+### Mejorado
+- **Página `/packs` reordenada**: el **Pack Táctico Básico gratis** pasa a mostrarse arriba del todo como primer elemento interactivo, dejando la barra de Protección de Mala Suerte (Pity) justo debajo.
+- **Paginación en Colecciones (`/collection/[id]`)**: las colecciones ahora cargan de **24 en 24 cartas** con controles numerados y filtros en español.
+
+---
+
 ## [1.3.0] — 2026-12-30 · Perfil Público Táctico, Álbum 2.0, 45 Logros Paginados y Bot Expandido
 
 ### Añadido
