@@ -872,40 +872,51 @@ export function ObsPackOverlayClient({
                 return (
                 <motion.div
                   key={`${card.itemId}-front`}
-                  initial={{ opacity: 0.45, scale: 0.92, rotateY: 85 }}
-                  animate={{ opacity: 1, scale: 1, rotateY: 0 }}
+                  initial={{ opacity: 0.45, scale: 0.88, rotateY: 85 }}
+                  animate={{
+                    opacity: 1,
+                    scale:
+                      card.rarityCode === "COMMON"
+                        ? [0.92, 1.03, 1]
+                        : card.rarityCode === "UNCOMMON"
+                          ? [0.92, 1.045, 1]
+                          : 1,
+                    rotateY: 0,
+                  }}
                   transition={{
                     duration: card.rarityCode === "LEGENDARY" ? 0.65 : 0.48,
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   className={cn(
-                    "card-gpu tactical-card-frame relative flex flex-col overflow-hidden border-2 bg-graphite-950/95",
+                    "card-gpu tactical-card-frame holo-sheen relative flex flex-col overflow-hidden border-2 bg-graphite-950/95",
                     overlayLayout.cardWidthClass,
                     overlayLayout.cardHeightClass,
-                    (card.rarityCode === "LEGENDARY" || card.rarityCode === "EPIC") && "holo-sheen",
                     getCardFrameClasses(card.rarityCode),
                   )}
                 >
-                  {card.rarityCode === "LEGENDARY" ||
-                  card.rarityCode === "EPIC" ||
-                  card.rarityCode === "RARE" ? (
-                    <motion.div
-                      initial={{ opacity: 0.9, scale: 0.6 }}
-                      animate={{ opacity: 0, scale: 1.5 }}
-                      transition={{
-                        duration: 0.85,
-                        ease: "easeOut",
-                      }}
-                      className={cn(
-                        "pointer-events-none absolute inset-0 z-20 border-2",
-                        card.rarityCode === "LEGENDARY"
-                          ? "border-amber-300 bg-amber-400/25 shadow-[0_0_40px_rgba(255,46,76,0.9)]"
-                          : card.rarityCode === "EPIC"
-                            ? "border-fuchsia-300 bg-purple-400/20 shadow-[0_0_32px_rgba(168,85,247,0.85)]"
-                            : "border-sky-300 bg-sky-400/15 shadow-[0_0_24px_rgba(56,189,248,0.7)]",
-                      )}
-                    />
-                  ) : null}
+                  <motion.div
+                    initial={{ opacity: 0.85, scale: 0.65 }}
+                    animate={{ opacity: 0, scale: 1.45 }}
+                    transition={{
+                      duration:
+                        card.rarityCode === "COMMON" || card.rarityCode === "UNCOMMON"
+                          ? 0.55
+                          : 0.85,
+                      ease: "easeOut",
+                    }}
+                    className={cn(
+                      "pointer-events-none absolute inset-0 z-20 border-2",
+                      card.rarityCode === "LEGENDARY"
+                        ? "border-amber-300 bg-amber-400/25 shadow-[0_0_40px_rgba(255,46,76,0.9)]"
+                        : card.rarityCode === "EPIC"
+                          ? "border-fuchsia-300 bg-purple-400/20 shadow-[0_0_32px_rgba(168,85,247,0.85)]"
+                          : card.rarityCode === "RARE"
+                            ? "border-sky-300 bg-sky-400/15 shadow-[0_0_24px_rgba(56,189,248,0.7)]"
+                            : card.rarityCode === "UNCOMMON"
+                              ? "border-emerald-300/90 bg-emerald-400/18 shadow-[0_0_22px_rgba(52,211,153,0.6)]"
+                              : "border-slate-300/75 bg-slate-200/12 shadow-[0_0_16px_rgba(203,213,225,0.4)]",
+                    )}
+                  />
                   <div
                     className={cn(
                       "card-art-grid relative flex w-full items-center justify-center overflow-hidden bg-graphite-950",
