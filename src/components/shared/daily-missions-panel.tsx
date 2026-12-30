@@ -10,17 +10,33 @@ import { cn } from "@/lib/utils";
 
 export function DailyMissionsPanel({
   variant = "default",
+  initialMissions,
+  initialAllMissionsBonus,
 }: {
   variant?: "default" | "sidebar";
+  initialMissions?: DailyMissionDto[];
+  initialAllMissionsBonus?: AllMissionsBonusDto | null;
 }) {
   const isSidebar = variant === "sidebar";
   const router = useRouter();
-  const [missions, setMissions] = React.useState<DailyMissionDto[] | null>(null);
-  const [allMissionsBonus, setAllMissionsBonus] = React.useState<AllMissionsBonusDto | null>(null);
+  const [missions, setMissions] = React.useState<DailyMissionDto[] | null>(
+    initialMissions ?? null,
+  );
+  const [allMissionsBonus, setAllMissionsBonus] = React.useState<AllMissionsBonusDto | null>(
+    initialAllMissionsBonus ?? null,
+  );
   const [claiming, setClaiming] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   React.useEffect(() => {
+    if (initialMissions) {
+      setMissions(initialMissions);
+      setAllMissionsBonus(initialAllMissionsBonus ?? null);
+    }
+  }, [initialMissions, initialAllMissionsBonus]);
+
+  React.useEffect(() => {
+    if (initialMissions) return;
     let active = true;
     fetch("/api/v1/missions/daily", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -40,7 +56,7 @@ export function DailyMissionsPanel({
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialMissions]);
 
   async function claimMission(code: DailyMissionDto["code"] | AllMissionsBonusDto["code"]) {
     setClaiming(code);

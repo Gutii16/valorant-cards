@@ -6,6 +6,11 @@ import { requirePageAuth } from "@/modules/auth/application/guards";
 import { getWalletSnapshotService } from "@/modules/economy/application/economy.service";
 import type { WalletSnapshot } from "@/modules/economy/domain/types";
 import {
+  computeDailyMissionsForUser,
+  type AllMissionsBonusDto,
+  type DailyMissionDto,
+} from "@/modules/missions/application/daily-missions.service";
+import {
   getUserFreePackAndVouchersService,
   listAvailablePacksService,
 } from "@/modules/packs/application/packs.service";
@@ -26,15 +31,18 @@ type PacksLoadResult =
       vouchers: PackVoucherDto[];
       pity: PityStatusDto;
       watchTime: WatchTimeGateDto;
+      missions: DailyMissionDto[];
+      allMissionsBonus: AllMissionsBonusDto;
     }
   | { status: "unavailable" };
 
 async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
   try {
-    const [packs, wallet, perks] = await Promise.all([
+    const [packs, wallet, perks, missionsData] = await Promise.all([
       listAvailablePacksService(),
       getWalletSnapshotService(userId),
       getUserFreePackAndVouchersService(userId),
+      computeDailyMissionsForUser(userId),
     ]);
     return {
       status: "ok",
@@ -44,6 +52,8 @@ async function loadPacksPageData(userId: string): Promise<PacksLoadResult> {
       vouchers: perks.vouchers,
       pity: perks.pity,
       watchTime: perks.watchTime,
+      missions: missionsData.missions,
+      allMissionsBonus: missionsData.allMissionsBonus,
     };
   } catch {
     return { status: "unavailable" };
@@ -81,7 +91,11 @@ export default async function PacksPage() {
           />
         </div>
         <aside className="xl:sticky xl:top-20">
-          <DailyMissionsPanel variant="sidebar" />
+          <DailyMissionsPanel
+            variant="sidebar"
+            initialMissions={result.missions}
+            initialAllMissionsBonus={result.allMissionsBonus}
+          />
         </aside>
       </div>
     </div>
