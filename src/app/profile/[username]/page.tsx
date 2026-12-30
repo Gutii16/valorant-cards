@@ -186,14 +186,15 @@ export default async function PublicProfilePage({
             <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               {/* Glowing Avatar + Floating Level Pill */}
               <div className="relative shrink-0">
-                <div className="rounded-full p-1 ring-2 ring-crimson-500/70 shadow-[0_0_28px_rgba(255,46,76,0.4)]">
+                <div className="rounded-2xl bg-gradient-to-br from-crimson-500 via-purple-500 to-amber-400 p-[2px] shadow-[0_0_24px_rgba(255,46,76,0.35)]">
                   <TwitchAvatar
                     avatarUrl={profile.avatarUrl}
                     displayName={profile.displayName}
                     size="xl"
+                    className="rounded-[14px]"
                   />
                 </div>
-                <span className="absolute -right-1 -bottom-1 rounded-full border border-crimson-400/80 bg-obsidian px-2.5 py-0.5 font-mono text-[11px] font-black text-crimson-300 shadow-lg">
+                <span className="absolute -right-2 -bottom-2 rounded-md border border-crimson-400/70 bg-obsidian px-2 py-0.5 font-mono text-[11px] font-black text-crimson-300 shadow-lg">
                   N{profile.level}
                 </span>
               </div>
