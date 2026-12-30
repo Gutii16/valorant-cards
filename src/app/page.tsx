@@ -793,18 +793,18 @@ export default async function HomePage() {
                   ? {
                       card: "border-amber-400/50 bg-gradient-to-b from-amber-500/10 to-graphite-900/90 hover:border-amber-300 shadow-[0_0_24px_rgba(245,158,11,0.14)]",
                       badge: "border-amber-400/60 bg-amber-500/15 text-amber-300",
-                      label: "#1 👑 LÍDER (Mayor Friki)",
+                      label: "#1 👑 LÍDER (Sin Vida Social)",
                     }
                   : entry.rank === 2
                     ? {
                         card: "border-slate-300/45 bg-gradient-to-b from-slate-300/10 to-graphite-900/90 hover:border-slate-200 shadow-[0_0_20px_rgba(203,213,225,0.1)]",
                         badge: "border-slate-300/55 bg-slate-300/15 text-slate-200",
-                        label: "#2 🥈 PODIO (El Uno)",
+                        label: "#2 🥈 PODIO (Casi, pero no)",
                       }
                     : {
                         card: "border-orange-400/45 bg-gradient-to-b from-orange-500/10 to-graphite-900/90 hover:border-orange-300 shadow-[0_0_20px_rgba(251,146,60,0.1)]",
                         badge: "border-orange-400/55 bg-orange-500/15 text-orange-300",
-                        label: "#3 🥉 PODIO (El Otro)",
+                        label: "#3 🥉 PODIO (Por los Pelos)",
                       };
 
               return (
