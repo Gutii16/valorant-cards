@@ -15,6 +15,13 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.6] — 2026-12-30 · Apertura Unificada de Todos los Sobres
+
+### Cambiado
+- **Apertura de sobres unificada**: restaurada la apertura rápida estándar en *Paquete Legendario* y *Pack Radiante* para mantener la misma experiencia fluida en todos los sobres (la mecánica de rasgado 3D queda en el backlog para una versión futura más elaborada).
+
+---
+
 ## [1.5.5] — 2026-12-30 · Etiquetas de Calidad en Sobres y Rasgado 3D en Pack Radiante
 
 ### Mejorado
