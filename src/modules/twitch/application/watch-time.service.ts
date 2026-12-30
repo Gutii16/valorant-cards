@@ -7,6 +7,15 @@ import { applyWalletLedgerEntryTx } from "@/modules/economy/infrastructure/econo
 export const DEFAULT_WATCH_TIME_REWARD_GC = 25;
 export const DEFAULT_WATCH_TIME_INTERVAL_MINUTES = 30;
 
+function getMadridDayKey(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 export const watchTimeRewardSchema = z.object({
   channelLogin: z.string().trim().min(1).max(60),
   bucketKey: z.string().trim().min(6).max(64),
@@ -250,6 +259,8 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
       id: schema.users.id,
       username: schema.users.username,
       watchTimeMinutes: schema.users.watchTimeMinutes,
+      dailyWatchMinutes: schema.users.dailyWatchMinutes,
+      dailyWatchDay: schema.users.dailyWatchDay,
       streamStreakDays: schema.users.streamStreakDays,
       lastStreamDay: schema.users.lastStreamDay,
     })
@@ -264,33 +275,40 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
   if (input.mode === "heartbeat") {
     if (matchedUsers.length > 0) {
       const userIds = matchedUsers.map((u) => u.id);
-      await db
-        .update(schema.users)
-        .set({
-          watchTimeMinutes: sql`${schema.users.watchTimeMinutes} + ${input.minutesDelta}`,
-          updatedAt: new Date(),
-        })
-        .where(inArray(schema.users.id, userIds));
+      const now = new Date();
+      const madridDayKey = getMadridDayKey(now);
 
-      // One-time +50 GC reward when reaching 30 minutes of Twitch watch-time (unlocks web packs)
+      // Update lifetime + daily watch-time (resets automatically every day in Europe/Madrid)
       for (const u of matchedUsers) {
-        const nextWatchTime = u.watchTimeMinutes + input.minutesDelta;
-        if (u.watchTimeMinutes < 30 && nextWatchTime >= 30) {
+        const prevDaily = u.dailyWatchDay === madridDayKey ? u.dailyWatchMinutes : 0;
+        const nextDaily = prevDaily + input.minutesDelta;
+
+        await db
+          .update(schema.users)
+          .set({
+            watchTimeMinutes: sql`${schema.users.watchTimeMinutes} + ${input.minutesDelta}`,
+            dailyWatchMinutes: nextDaily,
+            dailyWatchDay: madridDayKey,
+            updatedAt: now,
+          })
+          .where(eq(schema.users.id, u.id));
+
+        // Daily +50 GC reward when reaching 30 minutes of Twitch watch-time today
+        if (prevDaily < 30 && nextDaily >= 30) {
           await db.transaction(async (tx) => {
             await applyWalletLedgerEntryTx(tx, {
               userId: u.id,
               amount: 50,
               txType: "TWITCH_REWARD",
-              reason: `Desbloqueo de packs en la web (+50 GC · 30 min viendo a @${input.channelLogin})`,
+              reason: `Desbloqueo diario de packs en la web (+50 GC · 30 min hoy viendo a @${input.channelLogin})`,
               referenceType: "TWITCH_WATCH_TIME_UNLOCK",
-              idempotencyKey: `watchtime-unlock-30m:${u.id}`,
+              idempotencyKey: `watchtime-unlock-30m:${u.id}:${madridDayKey}`,
             });
           });
         }
       }
 
       // Update daily stream watch streak (3d -> Basic, 5d -> Gold, 7d -> Diamond)
-      const now = new Date();
       const todayKey = now.toISOString().slice(0, 10);
       const yesterdayKey = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
 
