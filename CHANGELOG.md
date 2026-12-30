@@ -15,6 +15,14 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.5] — 2026-12-30 · Etiquetas de Calidad en Sobres y Rasgado 3D en Pack Radiante
+
+### Mejorado
+- **Etiquetas de calidad unificadas en todos los sobres**: todos los packs en `/packs` muestran ahora su etiqueta de calidad limpia sin recortes (*Calidad Normal*, *Calidad Ampliada*, *Calidad Élite*, *Calidad Ascendente*, *Calidad Legendaria* y *Calidad Suprema*).
+- **Rasgado 3D IRL también en Pack Radiante (`RADIANT_PACK`)**: activada la animación interactiva de rasgar el sobre con tijeras (`✂️`) tanto para *Sangre Inmortal* (`LEGENDARY_PACK`) como para *Top 1 Radiante* (`RADIANT_PACK`).
+
+---
+
 ## [1.5.4] — 2026-12-30 · Rasgado 3D IRL del Paquete Legendario y Balanceo Pack Élite Diamante
 
 ### Mejorado

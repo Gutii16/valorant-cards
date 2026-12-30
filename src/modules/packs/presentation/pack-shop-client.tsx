@@ -1533,23 +1533,31 @@ export function PackShopClient({
                       <Badge variant="default" className="shrink-0">
                         {pack.cardsCount} cartas
                       </Badge>
-                      {pack.guaranteedMinRarity && pack.guaranteedSlots > 0 ? (
-                        <Badge variant="crimson" className="truncate">
-                          <Sparkles className="h-3 w-3 shrink-0" />
-                          {pack.guaranteedSlots}x {pack.guaranteedMinRarity.name}+ garantizada
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="default"
-                          className={cn(
-                            "truncate",
-                            pack.packType === "RADIANT_PACK" &&
-                              "border-amber-400/50 bg-amber-500/15 text-amber-200",
-                          )}
-                        >
-                          {PACK_TIER_LABELS[pack.code] ?? "Estándar"}
-                        </Badge>
-                      )}
+                      <Badge
+                        variant="default"
+                        className={cn(
+                          "truncate",
+                          pack.packType === "RADIANT_PACK" &&
+                            "border-amber-400/50 bg-amber-500/15 text-amber-200",
+                          pack.packType === "LEGENDARY_PACK" &&
+                            "border-crimson-500/55 bg-crimson-500/15 text-crimson-200",
+                          pack.packType === "EVENT_PACK" &&
+                            "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+                          pack.packType === "SPECIAL_PACK" &&
+                            "border-purple-400/50 bg-purple-500/15 text-purple-200",
+                        )}
+                      >
+                        {({
+                          BASIC_PACK: "Calidad Normal",
+                          PREMIUM_PACK: "Calidad Ampliada",
+                          SPECIAL_PACK: "Calidad Élite",
+                          EVENT_PACK: "Calidad Ascendente",
+                          LEGENDARY_PACK: "Calidad Legendaria",
+                          RADIANT_PACK: "Calidad Suprema",
+                        }[pack.code] ??
+                          PACK_TIER_LABELS[pack.code] ??
+                          "Calidad Normal")}
+                      </Badge>
                     </div>
 
                     {/* Pack 3D Foil Artwork */}
