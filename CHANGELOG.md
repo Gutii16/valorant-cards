@@ -19,7 +19,7 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ### Mejorado
 - **Bloqueo de 30 min en Twitch con reinicio diario (cada 24h)**: el requisito de 30 minutos viendo el directo para abrir packs en la web ahora se reinicia automáticamente cada día (00:00 `Europe/Madrid`) y otorga **+50 GC de recompensa diaria** al alcanzarlos.
-- **Títulos personalizados en el Podio de Temporada**: `#1 👑 LÍDER (Mayor Friki)`, `#2 🥈 PODIO (El Uno)` y `#3 🥉 PODIO (El Otro)`.
+- **Títulos personalizados en el Podio de Temporada**: `#1 👑 LÍDER (Sin Vida Social)`, `#2 🥈 PODIO (Casi, pero no)` y `#3 🥉 PODIO (Por los Pelos)`.
 
 ---
 
