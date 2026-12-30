@@ -16,7 +16,17 @@ export type TwitchCommunityBadge = string;
 export type BotActionEvent =
   | {
       kind: "command";
-      command: "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar" | "salir";
+      command:
+        | "pack"
+        | "album"
+        | "top"
+        | "ayuda"
+        | "regalar"
+        | "sorteo"
+        | "entrar"
+        | "salir"
+        | "web"
+        | "cards";
       args: string[];
       channel: string;
       messageId: string;
@@ -121,7 +131,7 @@ function extractLoginFromPrefix(prefix: string | null): string {
 
 const VC_SUBCOMMAND_ALIASES: Record<
   string,
-  "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar" | "salir"
+  "pack" | "album" | "top" | "ayuda" | "regalar" | "sorteo" | "entrar" | "salir" | "web" | "cards"
 > = {
   pack: "pack",
   sobre: "pack",
@@ -148,6 +158,9 @@ const VC_SUBCOMMAND_ALIASES: Record<
   abandonar: "salir",
   fuera: "salir",
   leave: "salir",
+  web: "web",
+  hub: "web",
+  cards: "cards",
 };
 
 function parseCommunityBadgeFromTags(badgesTag: string | undefined): {
@@ -223,7 +236,7 @@ export function extractBotEvents(
       });
     }
 
-    // Check chat commands: unified !vc <subcommand> + standalone !pack
+    // Check chat commands: unified !vc <subcommand> + standalone !pack, !web, !hub, !cards
     if (text.startsWith("!")) {
       const parts = text.split(/\s+/);
       const rawCmd = (parts[0] ?? "").toLowerCase();
@@ -236,11 +249,19 @@ export function extractBotEvents(
         | "sorteo"
         | "entrar"
         | "salir"
+        | "web"
+        | "cards"
         | undefined;
       let commandArgs: string[] = [];
 
       if (rawCmd === "!pack") {
         canonical = "pack";
+        commandArgs = parts.slice(1);
+      } else if (rawCmd === "!web" || rawCmd === "!hub") {
+        canonical = "web";
+        commandArgs = parts.slice(1);
+      } else if (rawCmd === "!cards") {
+        canonical = "cards";
         commandArgs = parts.slice(1);
       } else if (rawCmd === "!vc") {
         const sub = (parts[1] ?? "").toLowerCase();

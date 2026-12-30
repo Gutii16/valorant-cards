@@ -9,9 +9,34 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 ---
 
 ## [Unreleased] — Próximas actualizaciones
-- Cartas **Especiales originales de GutaCrew** en la colección reservada `Edición Radiante — Especiales GutaCrew`.
-- Anuncio oficial del **Premio Especial por completar el 100% del álbum**.
-- Nuevos cosméticos de VALORANT con cada nuevo Acto/Episodio y eventos temporales de la comunidad.
+- Cartas **Especiales originales de GutaCrew** en la colección reservada `Expediente Comunidad (TOP SECRET)`.
+- Canjes automáticos mediante **Puntos del Canal de Twitch**.
+- Minijuego interactivo **Rasca y Gana**.
+
+---
+
+## [1.3.0] — 2026-12-30 · Perfil Público Táctico, Álbum 2.0, 45 Logros Paginados y Bot Expandido
+
+### Añadido
+- **Perfil Público Rediseñado (`/profile/[username]`)**: nueva estética de dossier táctico con fondo de matriz de puntos, avatar con halo e insignia flotante de nivel (`N{nivel}`), título de coleccionista enmarcado, barra de progreso integrada, **vitrina visual Top 3 de cartas** con arte real en marco táctico, 6 KPIs diferenciados por color e icono y tarjetas de logros renovadas.
+- **18 Nuevos Logros y Paginación (45 logros totales)**: ampliado el repertorio en Supabase (hitos de 750–2.500 cartas, 50–250 legendarias, 10–1.000 packs, niveles 5–50, colecciones Flex/Títulos y 6 colecciones) y organizada la vista en páginas de 9 logros (cuadrícula 3×3) con contador.
+- **Álbum (`/album`) con Buscador y Filtros Reorganizados**: buscador más amplio con botón de limpiar (`X`), selector de categorías en español, píldoras rápidas de rareza con su color a un clic junto a los filtros de estado y botón «Limpiar filtros».
+- **Bot de Twitch (`!web`, `!hub` y `!cards`)**: nuevos comandos directos en el chat apuntando a `https://gutacrew.com` y `https://cards.gutacrew.com`.
+- **Vista Previa Admin del Bloqueo de 30 min en `/packs`**: barra informativa para administradores con botón *«Ver como viewer bloqueado»* para previsualizar el banner morado de 30 min y el estado bloqueado de los packs.
+- **Enlace a `gutacrew.com` en Mantenimiento**: botón directo a `https://gutacrew.com` en la pantalla de mantenimiento / cierre de sesión.
+
+### Mejorado
+- **Fechas y Pases Exactos en Cartas**: enriquecidas 571 cartas en Supabase con el nombre exacto de su Pase de Batalla, Pase de Evento o Contrato de Agente y su fecha de salida (`DD/MM/YYYY`), ocultando textos genéricos redundantes en el visor.
+- **Seguridad y Cumplimiento Legal**: habilitado RLS en `user_daily_mission_claims` (0 errores / 0 avisos en Supabase Security Advisor) y añadida la cláusula oficial de marcas de Riot Games en el footer.
+
+---
+
+## [1.2.0] — 2026-12-29 · Rediseño Táctico de Cartas, Portadas Oficiales y Overlays Sin Spoilers
+
+### Añadido
+- **Rediseño Táctico de Cartas**: marco biselado con esquineros por rareza, estrellas (`★`–`★★★★★`), fondo de matriz de puntos, reverso Mezcla B + C, bloque *Archivo de Lore · VALORANT* y desplegable *Ver metadatos técnicos*.
+- **9 Portadas de Colecciones Oficiales + `TOP SECRET`**: cuadrícula 3×3 con assets oficiales de VALORANT, barras de progreso alineadas y tarjeta bloqueada de la comunidad.
+- **Overlays OBS Sin Spoilers & Discord Semanal**: animaciones en todas las rarezas, reverso táctico unificado, notificación semanal automática del ranking en Discord (domingos 20:00) y pool rotativo de 15 misiones diarias/semanales con precarga SSR.
 
 ---
 

@@ -347,7 +347,23 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     const modExtra = event.isModOrBroadcaster ? " · !vc regalar · !vc sorteo" : "";
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos !vc: !vc pack (o !pack, gratis c/10m) · !vc album (cartas y GC) · !vc top (Top 5) · !vc entrar / !vc salir (sorteos)${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
+      `@${event.displayName} 🎴 Comandos: !vc pack (o !pack, gratis c/10m) · !vc album · !vc top · !vc entrar / !vc salir (sorteos) · !web / !hub · !cards${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
+    );
+    return;
+  }
+
+  if (event.command === "web") {
+    sendChat(
+      event.channel,
+      `@${event.displayName} 🌐 Hub oficial de GutaCrew (proyectos, directo y comunidad): https://gutacrew.com`,
+    );
+    return;
+  }
+
+  if (event.command === "cards") {
+    sendChat(
+      event.channel,
+      `@${event.displayName} 🎴 GutaCrew Cards — abre sobres, colecciona cartas y completa tu álbum: https://cards.gutacrew.com`,
     );
     return;
   }

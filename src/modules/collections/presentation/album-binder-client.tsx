@@ -10,8 +10,10 @@ import {
   Copy,
   Filter,
   Lock,
+  RotateCcw,
   Search,
   Sparkles,
+  X,
 } from "lucide-react";
 import { CollectibleCard } from "@/components/cards/collectible-card";
 
@@ -39,6 +41,33 @@ import type {
 } from "@/modules/collections/domain/types";
 
 const PAGE_SIZE = 12;
+
+const CATEGORY_LABELS: Record<CardCategoryCode, string> = {
+  AGENTS: "Agentes",
+  WEAPONS: "Armas",
+  WEAPON_SKINS: "Skins de Armas",
+  MAPS: "Mapas",
+  PLAYER_CARDS: "Tarjetas de Jugador",
+  SPRAYS: "Grafitis y Sprays",
+  GUN_BUDDIES: "Gun Buddies",
+  RANKS: "Rangos",
+  SPECIAL: "Especiales",
+  TITLES: "Títulos",
+  FLEX: "Flex y Vaciles",
+};
+
+const RARITY_FILTER_OPTIONS: Array<{
+  code: RarityCode | "";
+  label: string;
+  activeClass: string;
+}> = [
+  { code: "", label: "Todas", activeClass: "border-white/40 bg-white/15 text-white" },
+  { code: "COMMON", label: "Común", activeClass: "border-slate-400/60 bg-slate-500/20 text-slate-200" },
+  { code: "UNCOMMON", label: "Poco Común", activeClass: "border-emerald-400/60 bg-emerald-500/20 text-emerald-200" },
+  { code: "RARE", label: "Rara", activeClass: "border-sky-400/60 bg-sky-500/20 text-sky-200" },
+  { code: "EPIC", label: "Épica", activeClass: "border-purple-400/65 bg-purple-500/25 text-purple-200" },
+  { code: "LEGENDARY", label: "Legendaria", activeClass: "border-amber-400/70 bg-crimson-600/30 text-amber-200" },
+];
 
 export function AlbumBinderClient({
   ownerName,
@@ -78,9 +107,26 @@ export function AlbumBinderClient({
   );
 
   const activeCollectionMeta = collections.find((c) => c.slug === collection) ?? null;
+  const hasActiveFilters =
+    Boolean(q.trim()) ||
+    Boolean(category) ||
+    Boolean(rarity) ||
+    status !== "all" ||
+    collection !== "all";
 
   function resetPageAnd(fn: () => void) {
     fn();
+    setPage(1);
+  }
+
+  function clearAllFilters() {
+    setCollection("all");
+    setCategory("");
+    setRarity("");
+    setStatus("all");
+    setQ("");
+    setSort("slot");
+    setOrder("asc");
     setPage(1);
   }
 
@@ -192,16 +238,27 @@ export function AlbumBinderClient({
       </TacticalPanel>
 
       {/* Filters, Search & Sort Toolbar */}
-      <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-graphite-900/80 p-4">
+      <div className="flex flex-col gap-3.5 rounded-xl border border-white/10 bg-graphite-900/85 p-4 shadow-lg">
+        {/* Row 1: Prominent Search + Category + Sort */}
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <div className="relative md:col-span-5">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               value={q}
               onChange={(e) => resetPageAnd(() => setQ(e.target.value))}
-              placeholder="Buscar por nombre, código o categoría..."
-              className="pl-9"
+              placeholder="Buscar carta por nombre, código o categoría..."
+              className="pr-9 pl-9"
             />
+            {q ? (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => resetPageAnd(() => setQ(""))}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </div>
 
           <select
@@ -215,26 +272,12 @@ export function AlbumBinderClient({
             <option value="">Todas las categorías</option>
             {CARD_CATEGORIES.map((code) => (
               <option key={code} value={code}>
-                {code}
+                {CATEGORY_LABELS[code] ?? code}
               </option>
             ))}
           </select>
 
-          <select
-            aria-label="Rareza"
-            value={rarity}
-            onChange={(e) => resetPageAnd(() => setRarity(e.target.value as RarityCode | ""))}
-            className="h-10 rounded-md border border-white/15 bg-obsidian/80 px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-crimson-500/70 md:col-span-2"
-          >
-            <option value="">Todas las rarezas</option>
-            {RARITY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex gap-2 md:col-span-3">
+          <div className="flex gap-2 md:col-span-4">
             <select
               aria-label="Ordenar por"
               value={sort}
@@ -244,7 +287,7 @@ export function AlbumBinderClient({
               className="h-10 flex-1 rounded-md border border-white/15 bg-obsidian/80 px-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-crimson-500/70"
             >
               <option value="slot">Orden: Álbum (#)</option>
-              <option value="name">Orden: Nombre</option>
+              <option value="name">Orden: Nombre (A–Z)</option>
               <option value="rarity">Orden: Rareza</option>
               <option value="category">Orden: Categoría</option>
               <option value="acquired_at">Orden: Obtención</option>
@@ -263,9 +306,13 @@ export function AlbumBinderClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Filter className="h-3.5 w-3.5 text-slate-500" />
+        {/* Row 2: Quick Status Pills + Quick Rarity Pills */}
+        <div className="flex flex-col justify-between gap-3 border-t border-white/8 pt-3 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <Filter className="h-3 w-3" />
+              Estado:
+            </span>
             {(
               [
                 { value: "all", label: "Todas" },
@@ -279,10 +326,10 @@ export function AlbumBinderClient({
                 type="button"
                 onClick={() => resetPageAnd(() => setStatus(opt.value))}
                 className={cn(
-                  "rounded px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
                   status === opt.value
-                    ? "bg-crimson-600 text-white"
-                    : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white",
+                    ? "border-crimson-500/70 bg-crimson-600 text-white"
+                    : "border-white/10 bg-obsidian/60 text-slate-400 hover:border-white/25 hover:text-white",
                 )}
               >
                 {opt.label}
@@ -290,9 +337,44 @@ export function AlbumBinderClient({
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Rareza:
+            </span>
+            {RARITY_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.code || "ALL"}
+                type="button"
+                onClick={() => resetPageAnd(() => setRarity(opt.code))}
+                className={cn(
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                  rarity === opt.code
+                    ? opt.activeClass
+                    : "border-white/10 bg-obsidian/60 text-slate-400 hover:border-white/25 hover:text-white",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Row 3: Result count + Reset Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-2.5">
           <span className="font-mono text-xs text-slate-400">
-            Mostrando {result.items.length} de {result.pagination.total} espacios
+            Mostrando <strong className="text-white">{result.items.length}</strong> de{" "}
+            <strong className="text-white">{result.pagination.total}</strong> espacios
           </span>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-300 transition-colors hover:border-crimson-400/50 hover:text-white cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3 text-crimson-400" />
+              Limpiar filtros
+            </button>
+          ) : null}
         </div>
       </div>
 

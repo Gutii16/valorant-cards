@@ -142,6 +142,16 @@ export function LayoutShell({
             </Button>
             <Button asChild size="md" variant="secondary">
               <a
+                href="https://gutacrew.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Ir a gutacrew.com
+              </a>
+            </Button>
+            <Button asChild size="md" variant="secondary">
+              <a
                 href="https://linktr.ee/gutaardo16_"
                 target="_blank"
                 rel="noopener noreferrer"

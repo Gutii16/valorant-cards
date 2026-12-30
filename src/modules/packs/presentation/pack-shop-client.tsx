@@ -360,7 +360,11 @@ export function PackShopClient({
   const baseFreePack = syncedState?.freePack ?? initialFreePack;
   const baseVouchers = syncedState?.vouchers ?? initialVouchers;
   const basePity = syncedState?.pity ?? initialPity;
-  const watchTime = syncedState?.watchTime ?? initialWatchTime;
+  const rawWatchTime = syncedState?.watchTime ?? initialWatchTime;
+  const [previewWatchTimeLock, setPreviewWatchTimeLock] = React.useState(false);
+  const watchTime = previewWatchTimeLock
+    ? { ...rawWatchTime, isUnlocked: false }
+    : rawWatchTime;
 
   const [walletOverride, setWalletOverride] = React.useState<{
     baseBalance: number;
@@ -950,6 +954,26 @@ export function PackShopClient({
       </TacticalPanel>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {rawWatchTime.isAdminBypass ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-500/35 bg-purple-950/25 px-4 py-2.5 text-xs text-purple-200">
+          <div className="flex items-center gap-2">
+            <Tv className="h-4 w-4 shrink-0 text-purple-400" />
+            <span>
+              <strong>Bloqueo de directo activo:</strong> los viewers necesitan{" "}
+              <strong className="text-white">{rawWatchTime.requiredMinutes} min</strong> en Twitch
+              para abrir packs en la web (tú estás exento como Admin · llevas{" "}
+              <span className="font-mono">{rawWatchTime.watchedMinutes}m</span>).
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setPreviewWatchTimeLock((prev) => !prev)}
+          >
+            {previewWatchTimeLock ? "Salir de vista previa" : "Ver como viewer bloqueado"}
+          </Button>
+        </div>
+      ) : null}
       {!watchTime.isUnlocked ? (
         <div className="rounded-xl border border-purple-500/45 bg-gradient-to-r from-purple-950/50 via-graphite-900 to-graphite-950 p-5 shadow-[0_0_30px_rgba(168,85,247,0.18)]">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

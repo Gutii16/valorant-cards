@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Award, CheckCircle2, Coins, RefreshCw, Sparkles } from "lucide-react";
+import { Award, CheckCircle2, ChevronLeft, ChevronRight, Coins, RefreshCw, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 import type { UserAchievementDto } from "@/modules/achievements/domain/types";
 
+const PAGE_SIZE = 9;
+
 export function AchievementsGridClient({
   achievements,
 }: {
@@ -20,6 +22,7 @@ export function AchievementsGridClient({
 }) {
   const router = useRouter();
   const [filter, setFilter] = React.useState<"all" | "unlocked" | "pending">("all");
+  const [page, setPage] = React.useState(1);
   const [syncing, setSyncing] = React.useState(false);
   const [syncMessage, setSyncMessage] = React.useState<string | null>(null);
 
@@ -54,6 +57,13 @@ export function AchievementsGridClient({
       return a.rewardGutocoins - b.rewardGutocoins;
     });
   }, [achievements, filter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = React.useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage],
+  );
 
   async function handleSyncAchievements() {
     if (syncing) return;
@@ -150,7 +160,10 @@ export function AchievementsGridClient({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setFilter(tab.id)}
+              onClick={() => {
+                setFilter(tab.id);
+                setPage(1);
+              }}
               className={cn(
                 "rounded-md border px-3 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer",
                 filter === tab.id
@@ -164,7 +177,7 @@ export function AchievementsGridClient({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((ach) => {
+          {paginated.map((ach) => {
             const unlocked = ach.unlockedAt !== null;
             const readyToClaim = !unlocked && ach.progressValue >= ach.targetValue;
             const pct = Math.min(
@@ -230,6 +243,52 @@ export function AchievementsGridClient({
             );
           })}
         </div>
+
+        {totalPages > 1 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <span className="font-mono text-[11px] text-slate-400">
+              Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+              {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} logros
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Anterior
+              </Button>
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setPage(pageNum)}
+                  className={cn(
+                    "h-8 min-w-8 rounded-md border px-2 font-mono text-xs font-bold transition-colors cursor-pointer",
+                    pageNum === safePage
+                      ? "border-crimson-500/70 bg-crimson-500/20 text-white"
+                      : "border-white/10 bg-obsidian/70 text-slate-400 hover:border-white/25 hover:text-white",
+                  )}
+                >
+                  {pageNum}
+                </button>
+              ))}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Siguiente
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </TacticalPanelContent>
     </TacticalPanel>
   );
