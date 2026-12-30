@@ -89,14 +89,45 @@ export function CardInspectModal({
             {/* Visual Card Stage */}
             <div className="flex flex-col items-center gap-3 md:col-span-5">
               {isLocked ? (
-                <div className="relative flex aspect-[3/4.2] w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border-2 border-dashed border-white/15 bg-graphite-900 p-5 shadow-2xl">
-                  <div className="m-auto flex flex-col items-center gap-3 text-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-obsidian text-slate-500">
-                      <Lock className="h-8 w-8" />
+                <div
+                  className={cn(
+                    "tactical-card-frame relative flex aspect-[3/4.2] w-full max-w-[260px] flex-col justify-between overflow-hidden border-2 border-dashed bg-gradient-to-b from-[#171923] to-[#0e1017] p-4 shadow-2xl",
+                    rarityStyle.borderClass,
+                  )}
+                >
+                  <div className="flex items-center justify-between font-mono text-[10px] font-bold tracking-widest text-slate-500">
+                    <span>{card.code}</span>
+                    <span>BLOQUEADA</span>
+                  </div>
+
+                  <div className="card-art-grid relative my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/85 p-3">
+                    <div className="pointer-events-none flex h-full w-full items-center justify-center opacity-35 brightness-75 saturate-50">
+                      <CardArtwork
+                        src={card.frontImageUrl}
+                        alt="Carta bloqueada"
+                        categoryCode={card.category.code}
+                        rarityColorHex={card.rarity.colorHex}
+                        sizes="240px"
+                        variant="card"
+                      />
                     </div>
-                    <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-400">
-                      Espacio Bloqueado
-                    </p>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-obsidian/45 backdrop-blur-[1px]">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-obsidian/90 text-slate-300 shadow-xl">
+                        <Lock className="h-7 w-7" />
+                      </div>
+                      <span className="rounded-md border border-white/15 bg-obsidian/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300">
+                        Bloqueada
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-white/10 pt-2">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      {card.category.name}
+                    </span>
+                    <span className="font-mono text-xs font-black tracking-widest text-slate-500">
+                      ???
+                    </span>
                   </div>
                 </div>
               ) : (
