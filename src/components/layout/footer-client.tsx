@@ -60,7 +60,7 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
               </span>
               <span
                 title={`GutaCrew Cards ${APP_VERSION}`}
-                className="rounded border border-crimson-500/45 bg-crimson-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-crimson-300"
+                className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300"
               >
                 {APP_VERSION}
               </span>

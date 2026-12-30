@@ -5,12 +5,24 @@ import { CollectibleCard } from "@/components/cards/collectible-card";
 import { CardInspectModal } from "@/components/cards/card-inspect-modal";
 import type { CardCatalogItem } from "@/modules/cards/domain/types";
 
-export function HomeFeaturedCardsClient({ cards }: { cards: CardCatalogItem[] }) {
+export function HomeFeaturedCardsClient({
+  cards,
+  columns = 4,
+}: {
+  cards: CardCatalogItem[];
+  columns?: 2 | 4;
+}) {
   const [selected, setSelected] = React.useState<CardCatalogItem | null>(null);
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div
+        className={
+          columns === 2
+            ? "grid grid-cols-2 gap-4"
+            : "grid grid-cols-2 gap-4 sm:grid-cols-4"
+        }
+      >
         {cards.map((card, idx) => (
           <CollectibleCard
             key={card.id}
