@@ -159,6 +159,9 @@ export default async function CollectionsPage() {
                     )}
                   </div>
 
+                </div>
+
+                <div className="mt-auto flex flex-col gap-4">
                   {result.isAuthenticated && col.completionPct !== null ? (
                     <div className="rounded-lg border border-white/10 bg-obsidian/70 p-3.5">
                       <div className="flex items-center justify-between text-xs">
@@ -178,21 +181,21 @@ export default async function CollectionsPage() {
                       </div>
                     </div>
                   ) : null}
-                </div>
 
-                <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
-                  <Button asChild size="sm">
-                    <Link href={`/collection/${col.slug}`}>
-                      Ver cartas
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/album?collection=${encodeURIComponent(col.slug)}`}>
-                      <BookOpen className="h-3.5 w-3.5" />
-                      Abrir en Álbum
-                    </Link>
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+                    <Button asChild size="sm">
+                      <Link href={`/collection/${col.slug}`}>
+                        Ver cartas
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="secondary">
+                      <Link href={`/album?collection=${encodeURIComponent(col.slug)}`}>
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Abrir en Álbum
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               </TacticalPanelContent>
             </TacticalPanel>
