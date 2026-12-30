@@ -15,6 +15,14 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.4] — 2026-12-30 · Rasgado 3D IRL del Paquete Legendario y Balanceo Pack Élite Diamante
+
+### Mejorado
+- **Apertura 3D IRL del Paquete Legendario**: el sobre ahora se divide físicamente en dos piezas —la solapa superior se dobla y desprende volando en 3D al deslizar las tijeras (`✂️`), mostrando un haz de luz en la costura y el brillo de las cartas asomando desde el interior.
+- **Pack Élite Diamante (`SPECIAL_PACK`)**: ajustada la carta garantizada a **1x Poco Común+ garantizada**.
+
+---
+
 ## [1.5.3] — 2026-12-30 · Apertura Interactiva con Rasgado Exclusiva para el Paquete Legendario
 
 ### Añadido
