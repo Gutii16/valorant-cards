@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valorant Cards · Draft v2 (Anverso + Reverso + Modal Lore)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* 3D Flip & Holographic Foil Effects */
+    .perspective-1000 { perspective: 1100px; }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Chamfered tactical card clip */
+    .tactical-card {
+      clip-path: polygon(
+        14px 0, calc(100% - 14px) 0,
+        100% 14px, 100% calc(100% - 14px),
+        calc(100% - 14px) 100%, 14px 100%,
+        0 calc(100% - 14px), 0 14px
+      );
+    }
+
+    /* Holographic sweep on hover */
+    .holo-sheen {
+      background: linear-gradient(
+        118deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.14) 45%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.1) 55%,
+        transparent 75%
+      );
+      background-size: 240% 240%;
+      background-position: 120% 0%;
+      transition: background-position 0.7s ease, opacity 0.35s ease;
+    }
+    .card-shell:hover .holo-sheen {
+      background-position: -40% 100%;
+      opacity: 1;
+    }
+
+    /* Diagonal subtle back pattern (matches current card-inspect-modal.tsx) */
+    .back-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.035) 0px,
+        rgba(255, 255, 255, 0.035) 2px,
+        transparent 2px,
+        transparent 11px
+      );
+    }
+
+    /* Subtle tactical grid */
+    .art-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Collapsible metadata smooth transition */
+    .meta-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s ease;
+    }
+    .meta-drawer.open {
+      grid-template-rows: 1fr;
+    }
+    .meta-drawer > div {
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="mx-auto max-w-6xl space-y-6">
+    <!-- Top Header & Controls -->
+    <header class="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+            Draft v2 · Sin aplicar
+          </span>
+          <span class="font-mono text-xs text-[var(--muted-foreground)]">
+            GutaCrew · Valorant Cards
+          </span>
+        </div>
+        <h1 class="text-lg font-extrabold tracking-tight sm:text-xl">
+          Rediseño de Cartas (Anverso + Reverso) &amp; Modal con Lore + Metadatos Colapsables
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Pulsa cualquier carta para abrir el modal combinado (Álbum + Valor + Lore + botón <strong class="text-[var(--foreground)]">Ver metadatos</strong>). Usa el botón de giro para ver el reverso con tu logo actual.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          id="flipAllBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-500/15 px-3.5 py-2 font-mono text-xs font-bold text-rose-300 transition hover:bg-rose-500/25 cursor-pointer"
+        >
+          <span>↻</span>
+          <span id="flipAllLabel">Ver todas por detrás</span>
+        </button>
+        <button
+          id="openSampleModalBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--content)] px-3.5 py-2 font-mono text-xs font-semibold text-[var(--foreground)] transition hover:border-rose-500/50 cursor-pointer"
+        >
+          <span>✦</span>
+          <span>Abrir modal ejemplo (Arándano)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Highlights strip -->
+    <section class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
+        <div class="font-mono font-bold text-amber-400">1. Valor en la carta</div>
+        <p class="mt-1 text-[var(--muted-foreground)]">Etiqueta visible de KC / VP / Pase integrada en el marco del anverso.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
+        <div class="font-mono font-bold text-rose-400">2. Reverso con tu logo</div>
+        <p class="mt-1 text-[var(--muted-foreground)]">Mantiene el aura por rareza, patrón diagonal y el emblema circular con <code class="text-[var(--foreground)]">logo.png</code>.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
+        <div class="font-mono font-bold text-sky-400">3. Modal mixto + Lore</div>
+        <p class="mt-1 text-[var(--muted-foreground)]">Une Colección, Valor, Estado en tu álbum y el nuevo bloque de Archivo de Lore.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
+        <div class="font-mono font-bold text-emerald-400">4. Ver metadatos (click)</div>
+        <p class="mt-1 text-[var(--muted-foreground)]">Los metadatos técnicos (<code class="text-[var(--foreground)]">tier</code>, <code class="text-[var(--foreground)]">costKc</code>, <code class="text-[var(--foreground)]">source</code>) salen solo al pulsar.</p>
+      </div>
+    </section>
+
+    <!-- Card Grid -->
+    <section id="cardsGrid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"></section>
+
+    <!-- Side-by-side Front & Back quick reference for Arándano -->
+    <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider">Vista simultánea: Anverso vs. Reverso</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Misma carta (<strong class="text-[var(--foreground)]">Amuleto Arándano</strong> de tu captura) mostrada por delante y por detrás a la vez.</p>
+        </div>
+        <span class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1 font-mono text-xs text-[var(--muted-foreground)]">
+          #004 // VAL-BUD-004
+        </span>
+      </div>
+      <div id="sideBySideWrap" class="grid grid-cols-1 gap-6 sm:grid-cols-2 max-w-2xl mx-auto"></div>
+    </section>
+  </div>
+
+  <!-- Interactive Inspect Modal -->
+  <div id="inspectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true">
+    <div id="modalDialog" class="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#0d0f15] text-slate-100 shadow-2xl">
+      <!-- Modal Header -->
+      <div class="sticky top-0 z-20 flex items-start justify-between gap-4 border-b border-white/10 bg-[#0d0f15]/95 px-5 py-4 backdrop-blur sm:px-7">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="mSlotCode" class="font-mono text-xs text-slate-400">#004 // VAL-BUD-004</span>
+            <span id="mRarityBadge" class="rounded px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider">COMÚN</span>
+            <span id="mCategoryBadge" class="rounded border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-300">GUN BUDDIES</span>
+          </div>
+          <h2 id="mTitle" class="mt-1.5 text-xl font-black uppercase tracking-wide text-white sm:text-2xl">
+            AMULETO ARÁNDANO
+          </h2>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Cerrar modal"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:border-white/25 hover:text-white cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="grid gap-6 p-5 sm:p-7 md:grid-cols-12">
+        <!-- Left: 3D Flippable Card -->
+        <div class="flex flex-col items-center gap-3 md:col-span-5">
+          <div id="modalCardStage" class="w-full max-w-[265px] aspect-[3/4.25] perspective-1000"></div>
+          <button
+            id="modalFlipBtn"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-bold text-slate-200 transition hover:border-rose-400/50 hover:bg-white/10 cursor-pointer"
+          >
+            <span>↻</span>
+            <span id="modalFlipLabel">Ver reverso</span>
+          </button>
+        </div>
+
+        <!-- Right: Combined Existing Info + Lore + Collapsible Metadata -->
+        <div class="flex flex-col gap-4 md:col-span-7">
+          <!-- Lore Archive Box (NEW) -->
+          <div id="mLoreBox" class="rounded-xl border border-rose-500/30 bg-gradient-to-br from-rose-500/10 via-[#131620] to-[#0f121a] p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+                ✦ Archivo de Lore · VALORANT
+              </span>
+              <span id="mLoreOrigin" class="rounded bg-white/5 px-2 py-0.5 font-mono text-xs text-slate-300"></span>
+            </div>
+            <p id="mLoreQuote" class="border-l-2 border-rose-500/60 pl-3 text-xs italic text-slate-200"></p>
+            <p id="mLoreText" class="text-xs leading-relaxed text-slate-300"></p>
+          </div>
+
+          <!-- Collection & Publication & Valor (EXISTING) -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-white/10 bg-[#12151f] p-3">
+              <div class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">Colección</div>
+              <div id="mCollection" class="mt-1 font-bold text-white"></div>
+            </div>
+            <div class="rounded-xl border border-white/10 bg-[#12151f] p-3">
+              <div class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">Publicación</div>
+              <div id="mPublished" class="mt-1 font-bold text-white"></div>
+            </div>
+            <div class="sm:col-span-2 rounded-xl border border-white/10 bg-[#12151f] p-3">
+              <div class="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
+                ✦ Valor y Obtención en VALORANT
+              </div>
+              <div class="mt-1 flex flex-wrap items-baseline gap-2">
+                <span id="mValueLabel" class="font-mono text-sm font-extrabold text-white"></span>
+                <span id="mValueObtain" class="text-xs text-slate-400"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Album Status + TCG Economy (MERGED) -->
+          <div class="rounded-xl border border-white/10 bg-[#141824] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+                Estado en tu álbum
+              </span>
+              <span id="mDropRate" class="font-mono text-xs text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <div id="mCopies" class="font-mono text-lg font-extrabold text-white">x1</div>
+                <div class="text-xs text-slate-400">Copias totales</div>
+              </div>
+              <div>
+                <div id="mDuplicates" class="font-mono text-lg font-extrabold text-rose-300">0</div>
+                <div class="text-xs text-slate-400">Duplicados</div>
+              </div>
+              <div>
+                <div id="mAcquired" class="font-mono text-xs font-bold text-white pt-1">19/12/2026</div>
+                <div class="text-xs text-slate-400">Obtenida</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 border-t border-white/10 pt-2.5 font-mono text-xs text-slate-300">
+              <span>Reciclaje: <strong id="mRecycleGc" class="text-amber-300"></strong></span>
+              <span class="text-slate-600">•</span>
+              <span>XP Nueva: <strong id="mXpNew" class="text-emerald-300"></strong></span>
+              <span class="text-slate-600">•</span>
+              <span>XP Dup: <strong id="mXpDup" class="text-sky-300"></strong></span>
+            </div>
+          </div>
+
+          <!-- Collapsible Metadata Trigger (REQUESTED: click to reveal!) -->
+          <div class="rounded-xl border border-white/10 bg-[#10131c]">
+            <button
+              id="toggleMetaBtn"
+              type="button"
+              aria-expanded="false"
+              class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-white/[0.03] cursor-pointer"
+            >
+              <span class="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
+                <span class="text-rose-400">✦</span>
+                <span id="toggleMetaText">Ver metadatos de la carta</span>
+                <span id="metaCountPill" class="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-300">4</span>
+              </span>
+              <span id="metaChevron" class="font-mono text-xs text-slate-400 transition-transform duration-200">▾</span>
+            </button>
+            <div id="metaDrawer" class="meta-drawer">
+              <div class="px-4 pb-3.5">
+                <div id="mMetadataChips" class="flex flex-wrap gap-2 border-t border-white/10 pt-3"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGO_DATA_URI = "data:image/jpeg;base64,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";
+
+    const RARITIES = {
+      COMMON: {
+        name: "Común",
+        stars: 1,
+        border: "border-slate-400/55",
+        badge: "bg-slate-500/20 text-slate-200 border border-slate-400/40",
+        frontGlow: "radial-gradient(circle at 50% 34%, rgba(148,163,184,0.28), transparent 68%)",
+        backBg: "linear-gradient(135deg, #232734 0%, #151822 52%, #0c0e14 100%)",
+        backGlow: "radial-gradient(circle at 50% 42%, rgba(148,163,184,0.26), transparent 68%)",
+        backRing: "border-slate-400/65 shadow-[0_0_24px_rgba(148,163,184,0.35)]",
+        backInnerBorder: "border-slate-400/25",
+        accent: "#94a3b8",
+      },
+      RARE: {
+        name: "Rara",
+        stars: 3,
+        border: "border-sky-400/75",
+        badge: "bg-sky-500/20 text-sky-200 border border-sky-400/50",
+        frontGlow: "radial-gradient(circle at 50% 34%, rgba(56,189,248,0.34), transparent 68%)",
+        backBg: "linear-gradient(135deg, #0b2542 0%, #0c182e 52%, #070e1c 100%)",
+        backGlow: "radial-gradient(circle at 50% 42%, rgba(56,189,248,0.34), transparent 68%)",
+        backRing: "border-sky-400/75 shadow-[0_0_26px_rgba(56,189,248,0.48)]",
+        backInnerBorder: "border-sky-400/30",
+        accent: "#38bdf8",
+      },
+      EPIC: {
+        name: "Épica",
+        stars: 4,
+        border: "border-purple-400/80",
+        badge: "bg-purple-500/20 text-purple-200 border border-purple-400/50",
+        frontGlow: "radial-gradient(circle at 50% 34%, rgba(192,132,252,0.38), transparent 68%)",
+        backBg: "linear-gradient(135deg, #2d1248 0%, #1a0b2e 52%, #0e061a 100%)",
+        backGlow: "radial-gradient(circle at 50% 42%, rgba(192,132,252,0.38), transparent 68%)",
+        backRing: "border-purple-400/80 shadow-[0_0_28px_rgba(192,132,252,0.52)]",
+        backInnerBorder: "border-purple-400/35",
+        accent: "#c084fc",
+      },
+      LEGENDARY: {
+        name: "Legendaria",
+        stars: 5,
+        border: "border-amber-400/85",
+        badge: "bg-amber-500/20 text-amber-200 border border-amber-400/55",
+        frontGlow: "radial-gradient(circle at 50% 34%, rgba(251,191,36,0.36), rgba(255,46,76,0.16) 52%, transparent 72%)",
+        backBg: "linear-gradient(135deg, #3d0a18 0%, #210710 52%, #120409 100%)",
+        backGlow: "radial-gradient(circle at 50% 42%, rgba(255,46,76,0.44), rgba(251,191,36,0.15) 48%, transparent 72%)",
+        backRing: "border-amber-400/85 shadow-[0_0_32px_rgba(255,46,76,0.68)]",
+        backInnerBorder: "border-amber-400/40",
+        accent: "#fbbf24",
+      },
+    };
+
+    const CURRENCY_STYLES = {
+      KC: "bg-sky-950/90 text-sky-200 border border-sky-400/50",
+      VP: "bg-rose-950/90 text-rose-200 border border-rose-500/55",
+      BP: "bg-amber-950/90 text-amber-200 border border-amber-400/55",
+    };
+
+    const CARDS = [
+      {
+        id: "bud-004",
+        slot: "#004",
+        code: "VAL-BUD-004",
+        season: "V26",
+        rarity: "COMMON",
+        category: "GUN BUDDIES",
+        collection: "Amuletos de Arma (Gun Buddies)",
+        published: "17/12/2026 (V26)",
+        name: "Amuleto Arándano",
+        valueLabel: "5.000 KC",
+        currency: "KC",
+        obtainability: "Tienda de Accesorios (Kingdom Credits)",
+        description: "Tienda de Accesorios (5.000 KC) oficial de VALORANT: Amuleto Arándano.",
+        loreOrigin: "Tierra Alfa · Tienda de Accesorios",
+        loreQuote: "«Un pequeño amuleto dulce para recordar que hasta en las rondas más tensas hay espacio para el estilo.»",
+        loreText: "Pieza de colección de la rotación semanal de la Tienda de Accesorios del Protocolo VALORANT. Muy buscada entre agentes que personalizan sus rifles con amuletos de comida y mascotas tácticas.",
+        copies: 1,
+        duplicates: 0,
+        acquired: "19/12/2026",
+        dropRate: "46.0% drop",
+        recycleGc: "15 GC",
+        xpNew: "+10 XP",
+        xpDup: "+3 XP",
+        metadata: {
+          tier: "Tienda de Accesorios (5.000 KC)",
+          costKc: 5000,
+          source: "valorant-api",
+          Accesorio: "Gun Buddy HD",
+        },
+        artSvg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)]">
+            <circle cx="90" cy="92" r="64" fill="none" stroke="rgba(148,163,184,0.22)" stroke-dasharray="4 4" stroke-width="1.5"/>
+            <line x1="90" y1="18" x2="90" y2="36" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
+            <line x1="90" y1="148" x2="90" y2="164" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
+            <line x1="18" y1="92" x2="34" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
+            <line x1="146" y1="92" x2="162" y2="92" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
+            <ellipse cx="90" cy="144" rx="28" ry="6" fill="rgba(0,0,0,0.5)"/>
+            <rect x="82" y="34" width="16" height="10" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+            <circle cx="90" cy="56" r="14" fill="#be123c"/>
+            <ellipse cx="86" cy="53" rx="3" ry="5" fill="#fda4af" opacity="0.5"/>
+            <path d="M74 92 C74 72, 106 72, 106 92 C112 108, 106 132, 90 132 C74 132, 68 108, 74 92 Z" fill="#6366f1"/>
+            <path d="M77 95 C77 80, 103 80, 103 95 C107 109, 102 126, 90 126 C78 126, 73 109, 77 95 Z" fill="#818cf8" opacity="0.55"/>
+            <circle cx="83" cy="96" r="3" fill="#0f172a"/>
+            <circle cx="97" cy="96" r="3" fill="#0f172a"/>
+            <path d="M86 103 Q90 107 94 103" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        `,
+      },
+      {
+        id: "skn-118",
+        slot: "#118",
+        code: "VAL-SKN-118",
+        season: "V26",
+        rarity: "RARE",
+        category: "SKINS",
+        collection: "Arsenal · Colección Reaver",
+        published: "17/12/2026 (V26)",
+        name: "Vandal Reaver",
+        valueLabel: "1.775 VP",
+        currency: "VP",
+        obtainability: "Tienda Diaria · Edición Premium",
+        description: "Diseño Premium oficial de VALORANT: Vandal Reaver con animaciones espectrales.",
+        loreOrigin: "Línea Temporal Alterna · Culto Sombrío",
+        loreQuote: "«Forjada en sombras y ecos del vacío; cada eliminación reclama un alma para el cargador.»",
+        loreText: "Una de las primeras colecciones icónicas en llegar al mercado de VALORANT. Su recarga telequinética y campana fúnebre al rematar al último rival la convirtieron en un clásico absoluto del competitivo.",
+        copies: 2,
+        duplicates: 1,
+        acquired: "22/12/2026",
+        dropRate: "15.0% drop",
+        recycleGc: "45 GC",
+        xpNew: "+25 XP",
+        xpDup: "+8 XP",
+        metadata: {
+          tier: "Edición Premium (1.775 VP)",
+          costVp: 1775,
+          weapon: "Vandal",
+          source: "valorant-api",
+        },
+        artSvg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 drop-shadow-[0_10px_22px_rgba(56,189,248,0.4)]">
+            <polygon points="90,22 152,58 152,122 90,158 28,122 28,58" fill="rgba(56,189,248,0.08)" stroke="rgba(56,189,248,0.4)" stroke-width="1.5"/>
+            <path d="M26 104 L68 78 L142 74 L154 84 L126 92 L108 106 L86 104 L76 122 L62 120 L68 102 L44 114 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <path d="M88 84 L132 80 L124 88 L86 90 Z" fill="#38bdf8" opacity="0.75"/>
+            <circle cx="96" cy="96" r="5" fill="#7dd3fc"/>
+          </svg>
+        `,
+      },
+      {
+        id: "agt-021",
+        slot: "#021",
+        code: "VAL-AGT-021",
+        season: "V26",
+        rarity: "EPIC",
+        category: "AGENTES",
+        collection: "Protocolo VALORANT · Duelistas",
+        published: "17/12/2026 (V26)",
+        name: "Reyna · Emperatriz",
+        valueLabel: "8.000 KC",
+        currency: "KC",
+        obtainability: "Reclutamiento de Agentes (8.000 KC / 1.000 VP)",
+        description: "Agente 11 del Protocolo VALORANT. Duelista radiante originaria de México.",
+        loreOrigin: "México · Agente #11 (Radiante)",
+        loreQuote: "«Me temen con razón. Cada alma que cosecho me acerca a salvar a mi hermana.»",
+        loreText: "Zyanya Mondragón —conocida como Reyna— forjó su poder en el corazón de México. Se alimenta de la energía vital de sus rivales caídos para mantenerse viva y sostener el santuario donde intenta salvar a su hermana menor, Lucía.",
+        copies: 1,
+        duplicates: 0,
+        acquired: "27/12/2026",
+        dropRate: "5.5% drop",
+        recycleGc: "110 GC",
+        xpNew: "+60 XP",
+        xpDup: "+18 XP",
+        metadata: {
+          role: "Duelista",
+          costKc: 8000,
+          origin: "México",
+          source: "valorant-api",
+        },
+        artSvg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 drop-shadow-[0_10px_26px_rgba(192,132,252,0.55)]">
+            <circle cx="90" cy="90" r="58" fill="rgba(192,132,252,0.12)" stroke="rgba(192,132,252,0.55)" stroke-width="1.5"/>
+            <path d="M40 90 Q90 42 140 90 Q90 138 40 90 Z" fill="#2e1065" stroke="#c084fc" stroke-width="2.5"/>
+            <circle cx="90" cy="90" r="20" fill="#a855f7"/>
+            <circle cx="90" cy="90" r="9" fill="#faf5ff"/>
+            <path d="M90 30 L96 50 L90 44 L84 50 Z" fill="#e9d5ff"/>
+            <path d="M90 150 L96 130 L90 136 L84 130 Z" fill="#e9d5ff"/>
+          </svg>
+        `,
+      },
+      {
+        id: "agt-001",
+        slot: "#001",
+        code: "VAL-AGT-001",
+        season: "V26",
+        rarity: "LEGENDARY",
+        category: "AGENTES",
+        collection: "Protocolo VALORANT · Edición Élite",
+        published: "17/12/2026 (V26)",
+        name: "Jett · Tormenta",
+        valueLabel: "2.175 VP",
+        currency: "BP",
+        obtainability: "Edición Exclusiva · Colección Legendaria",
+        description: "Agente 10 del Protocolo VALORANT. Radiante de viento oriunda de Seúl.",
+        loreOrigin: "Seúl, Corea del Sur · Agente #10",
+        loreQuote: "«¡Apártate de mi camino! Si parpadeas, ya tienes cinco cuchillas encima.»",
+        loreText: "Sunwoo Han trabajaba como chef en Seúl antes de que sus poderes de viento destruyeran el restaurante tras la Primera Luz. Reclutada por el Protocolo VALORANT, fue injustamente culpada por el incidente de Venecia (Ascent) causado por su contraparte de Tierra Omega.",
+        copies: 1,
+        duplicates: 0,
+        acquired: "29/12/2026",
+        dropRate: "1.5% drop",
+        recycleGc: "280 GC",
+        xpNew: "+150 XP",
+        xpDup: "+45 XP",
+        metadata: {
+          tier: "Legendaria Exclusiva",
+          costVp: 2175,
+          role: "Duelista",
+          origin: "Corea del Sur",
+          source: "valorant-api",
+        },
+        artSvg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 drop-shadow-[0_10px_28px_rgba(251,191,36,0.55)]">
+            <polygon points="90,16 156,90 90,164 24,90" fill="rgba(251,191,36,0.1)" stroke="rgba(251,191,36,0.65)" stroke-width="2"/>
+            <path d="M90 28 L104 94 L90 150 L76 94 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+            <path d="M48 64 L74 92 L58 118 L44 96 Z" fill="#38bdf8" opacity="0.85"/>
+            <path d="M132 64 L106 92 L122 118 L136 96 Z" fill="#38bdf8" opacity="0.85"/>
+            <circle cx="90" cy="92" r="8" fill="#ff2e4c"/>
+          </svg>
+        `,
+      },
+    ];
+
+    let allFlipped = false;
+    let activeCard = null;
+    let modalFlipped = false;
+    let metaOpen = false;
+
+    function buildCardFront(card) {
+      const r = RARITIES[card.rarity];
+      const cStyle = CURRENCY_STYLES[card.currency] || CURRENCY_STYLES.KC;
+      const stars = "★".repeat(r.stars) + "☆".repeat(5 - r.stars);
+      return `
+        <div class="tactical-card relative flex h-full w-full flex-col justify-between overflow-hidden border-2 ${r.border} bg-[#0f1118] p-3.5 text-left shadow-2xl">
+          <!-- Rarity ambient glow -->
+          <div class="pointer-events-none absolute inset-0" style="background:${r.frontGlow}"></div>
+          <!-- Holo sheen -->
+          <div class="holo-sheen pointer-events-none absolute inset-0 opacity-0"></div>
+          <!-- Corner accents -->
+          <span class="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2" style="border-color:${r.accent}"></span>
+          <span class="pointer-events-none absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2" style="border-color:${r.accent}"></span>
+
+          <!-- Top Header: Slot + Rarity Badge -->
+          <div class="relative z-10 flex items-center justify-between gap-1.5">
+            <span class="font-mono text-xs font-bold tracking-wider text-slate-400">${card.slot}</span>
+            <span class="rounded px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider ${r.badge}">
+              ${r.name}
+            </span>
+          </div>
+
+          <!-- Central Artwork Frame -->
+          <div class="art-grid relative z-10 my-2.5 flex flex-1 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#08090e]/90">
+            <div class="pointer-events-none absolute inset-0 opacity-30" style="background:${r.frontGlow}"></div>
+            <div class="relative z-10 transition-transform duration-300 group-hover:scale-105">
+              ${card.artSvg}
+            </div>
+
+            <!-- VALUE BADGE DIRECTLY ON THE CARD -->
+            <div class="absolute bottom-2 left-2 z-20 rounded-md px-2 py-0.5 font-mono text-xs font-extrabold shadow-md backdrop-blur-sm ${cStyle}">
+              ${card.valueLabel}
+            </div>
+
+            <!-- COPIES BADGE -->
+            <div class="absolute bottom-2 right-2 z-20 rounded-md border border-white/15 bg-[#08090e]/90 px-2 py-0.5 font-mono text-xs font-bold text-white">
+              x${card.copies}
+            </div>
+          </div>
+
+          <!-- Bottom Identity Bar -->
+          <div class="relative z-10 border-t border-white/10 pt-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate font-mono text-xs font-bold uppercase tracking-wider text-rose-400">${card.category}</span>
+              <span class="font-mono text-xs tracking-tighter" style="color:${r.accent}">${stars}</span>
+            </div>
+            <div class="mt-0.5 truncate text-base font-black uppercase tracking-wide text-white">
+              ${card.name}
+            </div>
+            <div class="mt-1 flex items-center justify-between font-mono text-xs text-slate-400">
+              <span>${card.code}</span>
+              <span class="text-rose-300/90">${card.season}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildCardBack(card) {
+      const r = RARITIES[card.rarity];
+      return `
+        <div class="tactical-card relative flex h-full w-full flex-col items-center justify-between overflow-hidden border-2 ${r.border} p-4 text-center shadow-2xl" style="background:${r.backBg}">
+          <!-- Rarity aura + diagonal stripes (matches existing back) -->
+          <div class="pointer-events-none absolute inset-0" style="background:${r.backGlow}"></div>
+          <div class="back-stripes pointer-events-none absolute inset-0"></div>
+          <!-- Inner tactical border -->
+          <div class="pointer-events-none absolute inset-2.5 rounded-lg border ${r.backInnerBorder}"></div>
+
+          <!-- Top micro label -->
+          <div class="relative z-10 flex w-full items-center justify-between px-1 font-mono text-xs text-white/60">
+            <span>${card.season}</span>
+            <span class="uppercase tracking-widest" style="color:${r.accent}">${r.name}</span>
+          </div>
+
+          <!-- Center Logo Emblem (EXACT current logo.png) -->
+          <div class="relative z-10 my-auto flex flex-col items-center gap-3">
+            <div class="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black ${r.backRing}">
+              <img src="${LOGO_DATA_URI}" alt="GutaCrew Cards" class="h-full w-full scale-105 object-cover" />
+            </div>
+            <div class="space-y-0.5">
+              <div class="font-mono text-xs font-black uppercase tracking-[0.22em] text-white">
+                GUTACREW CARDS
+              </div>
+              <div class="max-w-[180px] truncate text-xs text-slate-300">
+                ${card.collection}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom serial + Lore hint -->
+          <div class="relative z-10 flex w-full items-center justify-between border-t border-white/10 px-1 pt-2 font-mono text-xs text-white/60">
+            <span>${card.code}</span>
+            <span>${card.valueLabel}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = CARDS.map((card) => `
+        <div class="card-shell group flex flex-col items-center gap-2.5">
+          <div
+            class="perspective-1000 w-full aspect-[3/4.25] cursor-pointer"
+            data-open-card="${card.id}"
+            title="Click para abrir detalles y Lore"
+          >
+            <div class="flip-inner ${allFlipped ? "is-flipped" : ""}" id="flip-${card.id}">
+              <div class="flip-face">${buildCardFront(card)}</div>
+              <div class="flip-face flip-back">${buildCardBack(card)}</div>
+            </div>
+          </div>
+          <div class="flex w-full items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              data-open-card="${card.id}"
+              class="flex-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs font-semibold text-[var(--foreground)] transition hover:border-rose-500/50 cursor-pointer"
+            >
+              Ver ficha + Lore
+            </button>
+            <button
+              type="button"
+              data-flip-single="${card.id}"
+              class="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-mono text-xs text-[var(--muted-foreground)] transition hover:border-white/30 hover:text-[var(--foreground)] cursor-pointer"
+              title="Girar carta"
+            >
+              ↻ Girar
+            </button>
+          </div>
+        </div>
+      `).join("");
+
+      // Side-by-side Front & Back for Arándano
+      const sample = CARDS[0];
+      document.getElementById("sideBySideWrap").innerHTML = `
+        <div class="flex flex-col items-center gap-2">
+          <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--muted-foreground)]">Anverso (Delante)</span>
+          <div class="card-shell group w-full max-w-[260px] aspect-[3/4.25] cursor-pointer" data-open-card="${sample.id}">
+            ${buildCardFront(sample)}
+          </div>
+        </div>
+        <div class="flex flex-col items-center gap-2">
+          <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--muted-foreground)]">Reverso (Detrás · con logo actual)</span>
+          <div class="w-full max-w-[260px] aspect-[3/4.25] cursor-pointer" data-open-card="${sample.id}">
+            ${buildCardBack(sample)}
+          </div>
+        </div>
+      `;
+    }
+
+    function openModal(cardId) {
+      const card = CARDS.find((c) => c.id === cardId);
+      if (!card) return;
+      activeCard = card;
+      modalFlipped = false;
+      metaOpen = false;
+
+      const r = RARITIES[card.rarity];
+      document.getElementById("mSlotCode").textContent = `${card.slot} // ${card.code}`;
+      const rBadge = document.getElementById("mRarityBadge");
+      rBadge.textContent = r.name;
+      rBadge.className = `rounded px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider ${r.badge}`;
+      document.getElementById("mCategoryBadge").textContent = card.category;
+      document.getElementById("mTitle").textContent = card.name;
+
+      // Lore
+      document.getElementById("mLoreOrigin").textContent = card.loreOrigin;
+      document.getElementById("mLoreQuote").textContent = card.loreQuote;
+      document.getElementById("mLoreText").textContent = card.loreText;
+
+      // Existing info
+      document.getElementById("mCollection").textContent = card.collection;
+      document.getElementById("mPublished").textContent = card.published;
+      document.getElementById("mValueLabel").textContent = card.valueLabel;
+      document.getElementById("mValueObtain").textContent = `· ${card.obtainability}`;
+
+      // Album + TCG
+      document.getElementById("mCopies").textContent = `x${card.copies}`;
+      document.getElementById("mDuplicates").textContent = String(card.duplicates);
+      document.getElementById("mAcquired").textContent = card.acquired;
+      document.getElementById("mDropRate").textContent = card.dropRate;
+      document.getElementById("mRecycleGc").textContent = card.recycleGc;
+      document.getElementById("mXpNew").textContent = card.xpNew;
+      document.getElementById("mXpDup").textContent = card.xpDup;
+
+      // Metadata (collapsed by default!)
+      const entries = Object.entries(card.metadata);
+      document.getElementById("metaCountPill").textContent = String(entries.length);
+      document.getElementById("mMetadataChips").innerHTML = entries
+        .map(([k, v]) => `
+          <span class="rounded-md border border-white/10 bg-[#090b10] px-2.5 py-1 font-mono text-xs text-slate-300">
+            <span class="text-slate-500">${k}:</span> <span class="text-white">${v}</span>
+          </span>
+        `)
+        .join("");
+      syncMetaDrawer();
+
+      // Modal 3D card
+      document.getElementById("modalCardStage").innerHTML = `
+        <div class="flip-inner" id="modalFlipInner">
+          <div class="flip-face">${buildCardFront(card)}</div>
+          <div class="flip-face flip-back">${buildCardBack(card)}</div>
+        </div>
+      `;
+      document.getElementById("modalFlipLabel").textContent = "Ver reverso";
+
+      const modal = document.getElementById("inspectModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("inspectModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function syncMetaDrawer() {
+      const drawer = document.getElementById("metaDrawer");
+      const btn = document.getElementById("toggleMetaBtn");
+      const text = document.getElementById("toggleMetaText");
+      const chev = document.getElementById("metaChevron");
+      drawer.classList.toggle("open", metaOpen);
+      btn.setAttribute("aria-expanded", String(metaOpen));
+      text.textContent = metaOpen ? "Ocultar metadatos de la carta" : "Ver metadatos de la carta";
+      chev.style.transform = metaOpen ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    // Event delegation
+    document.addEventListener("click", (e) => {
+      const flipSingle = e.target.closest("[data-flip-single]");
+      if (flipSingle) {
+        const id = flipSingle.dataset.flipSingle;
+        const inner = document.getElementById(`flip-${id}`);
+        if (inner) inner.classList.toggle("is-flipped");
+        return;
+      }
+
+      const openTarget = e.target.closest("[data-open-card]");
+      if (openTarget) {
+        openModal(openTarget.dataset.openCard);
+        return;
+      }
+    });
+
+    document.getElementById("flipAllBtn").addEventListener("click", () => {
+      allFlipped = !allFlipped;
+      document.getElementById("flipAllLabel").textContent = allFlipped
+        ? "Ver todas por delante"
+        : "Ver todas por detrás";
+      CARDS.forEach((c) => {
+        const inner = document.getElementById(`flip-${c.id}`);
+        if (inner) inner.classList.toggle("is-flipped", allFlipped);
+      });
+    });
+
+    document.getElementById("openSampleModalBtn").addEventListener("click", () => openModal("bud-004"));
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("inspectModal").addEventListener("click", (e) => {
+      if (e.target.id === "inspectModal") closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    document.getElementById("modalFlipBtn").addEventListener("click", () => {
+      modalFlipped = !modalFlipped;
+      const inner = document.getElementById("modalFlipInner");
+      if (inner) inner.classList.toggle("is-flipped", modalFlipped);
+      document.getElementById("modalFlipLabel").textContent = modalFlipped ? "Ver anverso" : "Ver reverso";
+    });
+
+    document.getElementById("toggleMetaBtn").addEventListener("click", () => {
+      metaOpen = !metaOpen;
+      syncMetaDrawer();
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>

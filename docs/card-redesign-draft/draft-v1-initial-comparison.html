@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo Rediseño de Cartas + Modal de Lore — GutaCrew Cards</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .card-3d-wrap {
+      perspective: 950px;
+    }
+    .tcg-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      clip-path: polygon(14px 0%, 100% 0%, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0% 100%, 0% 14px);
+    }
+    .tcg-card:hover {
+      transform: translateY(-8px) rotateX(4deg) rotateY(-4deg) scale(1.025);
+    }
+    .holo-foil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: linear-gradient(
+        118deg,
+        transparent 22%,
+        rgba(255, 255, 255, 0.14) 38%,
+        rgba(255, 215, 100, 0.18) 46%,
+        rgba(255, 46, 76, 0.16) 54%,
+        transparent 70%
+      );
+      background-size: 220% 220%;
+      animation: foilShift 3.6s ease-in-out infinite;
+    }
+    .tcg-card:hover .holo-foil,
+    .tcg-card.always-foil .holo-foil {
+      opacity: 0.85;
+    }
+    @keyframes foilShift {
+      0% { background-position: 0% 30%; }
+      50% { background-position: 100% 70%; }
+      100% { background-position: 0% 30%; }
+    }
+    .scanlines {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-8 m-0">
+  <div class="mx-auto max-w-6xl space-y-6">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+          Prototipo Visual · Sin aplicar al repo
+        </div>
+        <h1 class="mt-2 text-2xl font-black uppercase tracking-tight">
+          Rediseño Premium de Cartas + Inspector de Lore
+        </h1>
+        <p class="mt-1 text-sm text-[var(--muted-foreground)]">
+          Pasa el ratón por las cartas para ver el brillo holográfico 3D y <strong>haz clic en cualquiera</strong> para abrir su ficha de <strong>Lore de Valorant</strong>.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="toggleModeBtn"
+          type="button"
+          class="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider hover:border-rose-500/60 transition cursor-pointer"
+        >
+          Comparar: Diseño Nuevo ✓
+        </button>
+      </div>
+    </div>
+
+    <!-- Cards Showcase Grid -->
+    <div id="cardsGrid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+    <!-- Footer note -->
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+      <span>
+        <strong class="text-[var(--foreground)]">Cómo funcionaría en producción:</strong> al abrir un pack (web o tras <code class="font-mono text-rose-400">!pack</code> en tu álbum), cualquier carta revelada será clicable para desplegar su Lore oficial (importado de Valorant API + textos curados), rareza, probabilidad y valor en GC.
+      </span>
+      <span class="font-mono text-[var(--foreground)]">GutaCrew Cards · Preview v2</span>
+    </div>
+  </div>
+
+  <!-- Lore Modal -->
+  <div
+    id="loreModal"
+    class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4"
+  >
+    <div class="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0d14] text-slate-100 shadow-2xl">
+      <div id="modalAccentBar" class="h-1.5 w-full bg-gradient-to-r from-rose-500 via-amber-400 to-rose-500"></div>
+
+      <div class="grid grid-cols-1 gap-6 p-6 sm:grid-cols-[210px_1fr]">
+        <!-- Left mini preview -->
+        <div class="flex flex-col items-center gap-3">
+          <div id="modalArtBox" class="relative flex h-60 w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 p-4 text-center"></div>
+          <div class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs">
+            <span class="text-slate-400">Código</span>
+            <strong id="modalCode" class="text-white">VAL-AGT-013</strong>
+          </div>
+        </div>
+
+        <!-- Right Lore & Metadata -->
+        <div class="flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="modalRarityPill" class="rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wider"></span>
+                  <span id="modalCategoryPill" class="rounded border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-xs font-bold uppercase text-slate-300"></span>
+                </div>
+                <h2 id="modalTitle" class="mt-2 text-2xl font-black uppercase tracking-wide text-white"></h2>
+                <p id="modalSub" class="font-mono text-xs text-slate-400"></p>
+              </div>
+              <button
+                id="closeModalBtn"
+                type="button"
+                class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-sm font-bold text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <!-- Quote -->
+            <blockquote id="modalQuote" class="rounded-lg border-l-2 border-rose-500 bg-white/[0.04] px-3 py-2 text-xs italic text-slate-200"></blockquote>
+
+            <!-- Lore block -->
+            <div class="space-y-1.5">
+              <div class="font-mono text-xs font-bold uppercase tracking-widest text-amber-300">
+                Archivo de Lore · Protocolo VALORANT
+              </div>
+              <p id="modalLore" class="text-sm leading-relaxed text-slate-300"></p>
+            </div>
+          </div>
+
+          <!-- Stats strip -->
+          <div class="grid grid-cols-3 gap-2 border-t border-white/10 pt-3 font-mono text-xs">
+            <div class="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-center">
+              <div class="text-slate-400">Drop Rate</div>
+              <div id="modalDrop" class="mt-0.5 font-bold text-white"></div>
+            </div>
+            <div class="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-center">
+              <div class="text-slate-400">Reciclaje</div>
+              <div id="modalGc" class="mt-0.5 font-bold text-emerald-400"></div>
+            </div>
+            <div class="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-center">
+              <div class="text-slate-400">XP Carta</div>
+              <div id="modalXp" class="mt-0.5 font-bold text-amber-300"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_CARDS = [
+      {
+        code: "VAL-AGT-013",
+        serial: "#013 / 4892",
+        name: "JETT",
+        category: "AGENTE · DUELISTA",
+        origin: "Seúl, Corea del Sur · Agente #10",
+        rarity: "LEGENDARY",
+        rarityLabel: "LEGENDARIA",
+        stars: "★★★★★",
+        isNew: true,
+        copies: 1,
+        dropRate: "1.8%",
+        gcValue: "+150 GC",
+        xpValue: "+120 XP",
+        quote: "«¡Apartaos de mi camino! Si parpadeas, ya estás fuera.»",
+        lore: "Sunwoo Han, conocida como Jett, es una Radiante de Seúl capaz de manipular el viento a voluntad. Fue acusada injustamente de un incidente catastrófico en Venecia (Ascent) causado por su contraparte de Tierra Omega antes de unirse al Protocolo VALORANT como especialista en entradas relámpago.",
+        theme: {
+          border: "border-amber-400/90",
+          glow: "shadow-[0_0_32px_rgba(255,46,76,0.45)]",
+          bg: "from-[#2d0814] via-[#120912] to-[#08090d]",
+          aura: "radial-gradient(circle at 50% 38%, rgba(255,46,76,0.52), rgba(251,191,36,0.22) 48%, transparent 72%)",
+          badge: "bg-gradient-to-r from-rose-600 to-amber-500 text-white",
+          accentBar: "from-rose-500 via-amber-400 to-rose-500",
+          svgColor: "#fbbf24",
+          iconPath: "M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+        }
+      },
+      {
+        code: "VAL-AGT-010",
+        serial: "#010 / 4892",
+        name: "REYNA",
+        category: "AGENTE · DUELISTA",
+        origin: "México · Agente #11",
+        rarity: "EPIC",
+        rarityLabel: "ÉPICA",
+        stars: "★★★★☆",
+        isNew: true,
+        copies: 1,
+        dropRate: "8.5%",
+        gcValue: "+65 GC",
+        xpValue: "+60 XP",
+        quote: "«Para ellos somos monstruos. Pues que teman lo que viene.»",
+        lore: "Forjada en el corazón de México, Zyanya Mondragón domina el combate uno contra uno absorbiendo la energía vital de cada enemigo abatido. Impulsada por salvar a su hermana Lucía, lidera un santuario para Radiantes y mantiene una tensa rivalidad ideológica con Viper.",
+        theme: {
+          border: "border-purple-400/85",
+          glow: "shadow-[0_0_26px_rgba(168,85,247,0.42)]",
+          bg: "from-[#25103d] via-[#130b21] to-[#08090d]",
+          aura: "radial-gradient(circle at 50% 38%, rgba(168,85,247,0.5), rgba(232,121,249,0.2) 50%, transparent 72%)",
+          badge: "bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white",
+          accentBar: "from-purple-500 via-fuchsia-400 to-purple-500",
+          svgColor: "#e879f9",
+          iconPath: "M12 3C7 3 3 7.5 3 12C3 16.5 7 21 12 21C17 21 21 16.5 21 12C21 7.5 17 3 12 3ZM12 7L15 12L12 17L9 12L12 7Z"
+        }
+      },
+      {
+        code: "VAL-WPN-204",
+        serial: "#204 / 4892",
+        name: "VANDAL REAVER",
+        category: "ARMA · RIFLE",
+        origin: "Colección Saqueador · Edición Clásica",
+        rarity: "RARE",
+        rarityLabel: "RARA",
+        stars: "★★★☆☆",
+        isNew: false,
+        copies: 2,
+        dropRate: "21.0%",
+        gcValue: "+25 GC",
+        xpValue: "+30 XP",
+        quote: "«Un disparo limpio a la cabeza resuena como campana fúnebre.»",
+        lore: "Una de las líneas de armas más icónicas de la historia de Valorant, forjada con runas oscuras y energía etérea. Su sonido grave de disparo y su remate espectral convirtieron al Vandal Saqueador en el favorito indiscutible de los duelistas en Ranked.",
+        theme: {
+          border: "border-sky-400/80",
+          glow: "shadow-[0_0_22px_rgba(56,189,248,0.34)]",
+          bg: "from-[#0a233b] via-[#0b1626] to-[#08090d]",
+          aura: "radial-gradient(circle at 50% 38%, rgba(56,189,248,0.42), transparent 72%)",
+          badge: "bg-sky-500 text-slate-950",
+          accentBar: "from-sky-500 via-cyan-300 to-sky-500",
+          svgColor: "#38bdf8",
+          iconPath: "M3 13H15L19 9H21V12L17 16H11L9 19H6L7.5 15H3V13Z"
+        }
+      },
+      {
+        code: "VAL-MAP-001",
+        serial: "#001 / 4892",
+        name: "ASCENT",
+        category: "MAPA · ITALIA",
+        origin: "Venecia, Tierra Alfa · Coordenadas 45°26'N",
+        rarity: "UNCOMMON",
+        rarityLabel: "POCO COMÚN",
+        stars: "★★☆☆☆",
+        isNew: false,
+        copies: 3,
+        dropRate: "34.0%",
+        gcValue: "+12 GC",
+        xpValue: "+15 XP",
+        quote: "«El fragmento flotante de Venecia que reveló al mundo la guerra entre Tierras.»",
+        lore: "Tras la detonación de una Spike de Tierra Omega en Venecia, un sector entero de la ciudad fue arrancado del suelo y quedó suspendido en el cielo por la radiación de Radianita. Su control del medio y sus puertas blindadas lo convirtieron en el mapa más clásico del competitivo.",
+        theme: {
+          border: "border-emerald-400/75",
+          glow: "shadow-[0_0_18px_rgba(16,185,129,0.28)]",
+          bg: "from-[#08261e] via-[#0b1918] to-[#08090d]",
+          aura: "radial-gradient(circle at 50% 38%, rgba(16,185,129,0.38), transparent 72%)",
+          badge: "bg-emerald-500 text-slate-950",
+          accentBar: "from-emerald-500 via-teal-300 to-emerald-500",
+          svgColor: "#34d399",
+          iconPath: "M12 2L20 7V17L12 22L4 17V7L12 2ZM12 6.5L7.5 9.2V14.8L12 17.5L16.5 14.8V9.2L12 6.5Z"
+        }
+      }
+    ];
+
+    let showNewDesign = true;
+    const grid = document.getElementById("cardsGrid");
+    const toggleBtn = document.getElementById("toggleModeBtn");
+
+    function renderGrid() {
+      grid.innerHTML = SAMPLE_CARDS.map((c, idx) => {
+        if (!showNewDesign) {
+          // Current basic card style for side-by-side mental comparison
+          return `
+            <div onclick="openLore(${idx})" class="cursor-pointer rounded-xl border border-white/15 bg-[#12151f] p-3.5 text-slate-100 flex flex-col justify-between gap-3 hover:border-white/35 transition">
+              <div class="flex items-center justify-between text-xs">
+                <span class="rounded bg-white/10 px-2 py-0.5 font-mono text-xs">${c.rarityLabel}</span>
+                <span class="font-mono text-xs text-slate-400">${c.isNew ? "¡NUEVA!" : "x" + c.copies}</span>
+              </div>
+              <div class="flex h-44 items-center justify-center rounded-lg border border-white/10 bg-[#08090d]">
+                <svg class="h-16 w-16" viewBox="0 0 24 24" fill="${c.theme.svgColor}">
+                  <path d="${c.theme.iconPath}"/>
+                </svg>
+              </div>
+              <div class="border-t border-white/10 pt-2">
+                <div class="text-xs text-rose-400 uppercase font-semibold">${c.category}</div>
+                <div class="text-base font-bold uppercase text-white">${c.name}</div>
+              </div>
+            </div>`;
+        }
+
+        // NEW PREMIUM TACTICAL TCG CARD DESIGN
+        return `
+          <div class="card-3d-wrap">
+            <button
+              type="button"
+              onclick="openLore(${idx})"
+              class="tcg-card ${c.rarity === "LEGENDARY" ? "always-foil" : ""} group relative flex w-full flex-col justify-between overflow-hidden border-2 ${c.theme.border} ${c.theme.glow} bg-gradient-to-b ${c.theme.bg} p-3.5 text-left text-slate-100 cursor-pointer"
+            >
+              <div class="holo-foil"></div>
+              <div class="scanlines pointer-events-none absolute inset-0 opacity-60"></div>
+
+              <!-- Tactical Corner Accents -->
+              <span class="pointer-events-none absolute top-1.5 right-1.5 h-3 w-3 border-t-2 border-r-2 border-white/35"></span>
+              <span class="pointer-events-none absolute bottom-1.5 left-1.5 h-3 w-3 border-b-2 border-l-2 border-white/35"></span>
+
+              <!-- Top Meta Header -->
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wider shadow ${c.theme.badge}">
+                  ${c.rarityLabel}
+                </span>
+                ${c.isNew
+                  ? `<span class="rounded border border-emerald-400/60 bg-emerald-500/20 px-2 py-0.5 font-mono text-xs font-black uppercase text-emerald-300">¡NUEVA!</span>`
+                  : `<span class="rounded border border-white/15 bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-slate-300">x${c.copies}</span>`}
+              </div>
+
+              <!-- Artwork Stage -->
+              <div class="relative z-10 my-3 flex h-48 flex-col items-center justify-center overflow-hidden rounded-lg border border-white/12 bg-[#07090e]/85">
+                <div class="pointer-events-none absolute inset-0" style="background:${c.theme.aura}"></div>
+                <div class="pointer-events-none absolute top-2 left-2 font-mono text-xs font-bold tracking-widest text-white/40">${c.serial}</div>
+                <svg class="relative z-10 h-20 w-20 drop-shadow-[0_0_20px_rgba(255,255,255,0.28)] transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24" fill="${c.theme.svgColor}">
+                  <path d="${c.theme.iconPath}"/>
+                </svg>
+                <span class="relative z-10 mt-3 rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-200">
+                  ${c.category}
+                </span>
+              </div>
+
+              <!-- Bottom Tactical Plate -->
+              <div class="relative z-10 space-y-2 border-t border-white/12 pt-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="truncate text-lg font-black uppercase tracking-wide text-white">${c.name}</h3>
+                  <span class="font-mono text-xs text-amber-300">${c.stars}</span>
+                </div>
+                <p class="line-clamp-2 text-xs leading-snug text-slate-300/90">${c.quote}</p>
+                <div class="flex items-center justify-between pt-1 font-mono text-xs">
+                  <span class="text-slate-400">${c.code}</span>
+                  <span class="font-bold text-rose-400 group-hover:translate-x-0.5 transition-transform">Ver Lore →</span>
+                </div>
+              </div>
+            </button>
+          </div>`;
+      }).join("");
+    }
+
+    window.openLore = function(idx) {
+      const c = SAMPLE_CARDS[idx];
+      document.getElementById("modalAccentBar").className = `h-1.5 w-full bg-gradient-to-r ${c.theme.accentBar}`;
+      const artBox = document.getElementById("modalArtBox");
+      artBox.className = `relative flex h-60 w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 ${c.theme.border} bg-gradient-to-b ${c.theme.bg} p-4 text-center`;
+      artBox.innerHTML = `
+        <div class="pointer-events-none absolute inset-0" style="background:${c.theme.aura}"></div>
+        <svg class="relative z-10 h-24 w-24" viewBox="0 0 24 24" fill="${c.theme.svgColor}"><path d="${c.theme.iconPath}"/></svg>
+        <span class="relative z-10 mt-3 font-mono text-xs font-bold text-amber-300">${c.stars}</span>
+      `;
+      document.getElementById("modalCode").textContent = c.code;
+      const rPill = document.getElementById("modalRarityPill");
+      rPill.textContent = c.rarityLabel;
+      rPill.className = `rounded px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wider ${c.theme.badge}`;
+      document.getElementById("modalCategoryPill").textContent = c.category;
+      document.getElementById("modalTitle").textContent = c.name;
+      document.getElementById("modalSub").textContent = c.origin;
+      document.getElementById("modalQuote").textContent = c.quote;
+      document.getElementById("modalLore").textContent = c.lore;
+      document.getElementById("modalDrop").textContent = c.dropRate;
+      document.getElementById("modalGc").textContent = c.gcValue;
+      document.getElementById("modalXp").textContent = c.xpValue;
+
+      const modal = document.getElementById("loreModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    function closeModal() {
+      const modal = document.getElementById("loreModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("loreModal").addEventListener("click", (e) => {
+      if (e.target.id === "loreModal") closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      showNewDesign = !showNewDesign;
+      toggleBtn.textContent = showNewDesign ? "Comparar: Diseño Nuevo ✓" : "Comparar: Diseño Actual";
+      renderGrid();
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>

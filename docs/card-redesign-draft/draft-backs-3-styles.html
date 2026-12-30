@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valorant Cards · Propuestas de Nuevo Reverso por Rareza</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tactical-card {
+      clip-path: polygon(
+        14px 0, calc(100% - 14px) 0,
+        100% 14px, 100% calc(100% - 14px),
+        calc(100% - 14px) 100%, 14px 100%,
+        0 calc(100% - 14px), 0 14px
+      );
+    }
+
+    .foil-sweep {
+      background: linear-gradient(
+        120deg,
+        transparent 22%,
+        rgba(255, 255, 255, 0.08) 42%,
+        rgba(255, 255, 255, 0.24) 50%,
+        rgba(255, 255, 255, 0.08) 58%,
+        transparent 78%
+      );
+      background-size: 250% 250%;
+      background-position: 120% 0%;
+      transition: background-position 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .back-card:hover .foil-sweep {
+      background-position: -40% 100%;
+      opacity: 1;
+    }
+
+    .back-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .back-card:hover {
+      transform: translateY(-6px) scale(1.015);
+    }
+
+    /* Hex / Diamond tactical mesh */
+    .mesh-diamond {
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%);
+      background-size: 22px 22px;
+      background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+    }
+
+    /* Fine carbon lines */
+    .carbon-lines {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,0.025) 0px,
+        rgba(255,255,255,0.025) 1px,
+        transparent 1px,
+        transparent 5px
+      );
+    }
+
+    /* Vertical side text */
+    .vertical-label {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow {
+      animation: slowSpin 26s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="mx-auto max-w-6xl space-y-6">
+    <!-- Header -->
+    <header class="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+              Cambio de Look · Reverso
+            </span>
+            <span class="font-mono text-xs text-[var(--muted-foreground)]">
+              3 estilos × 5 rarezas · Sin aplicar
+            </span>
+          </div>
+          <h1 class="text-lg font-extrabold tracking-tight sm:text-xl">
+            Propuestas de Nuevo Fondo para el Reverso (Logo GutaCrew + Rareza)
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Pasa el ratón por encima de cada carta para ver el brillo holográfico. Puedes comparar los 3 estilos en una misma rareza o ver las 5 rarezas de un estilo.
+          </p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="flex flex-wrap gap-1.5 shrink-0">
+          <button type="button" data-mode="compare" class="mode-btn rounded-xl border px-3 py-2 font-mono text-xs font-bold transition cursor-pointer">
+            Comparar 3 estilos
+          </button>
+          <button type="button" data-mode="all-rarities" class="mode-btn rounded-xl border px-3 py-2 font-mono text-xs font-bold transition cursor-pointer">
+            Ver las 5 rarezas
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Controls -->
+      <div id="subControls" class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3"></div>
+    </header>
+
+    <!-- Showcase Grid -->
+    <section id="showcase" class="grid gap-6"></section>
+  </div>
+
+  <script>
+    const LOGO_DATA_URI = "data:image/jpeg;base64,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";
+
+    const RARITIES = [
+      {
+        code: "COMMON",
+        name: "Común",
+        stars: 1,
+        hex: "#94a3b8",
+        hex2: "#cbd5e1",
+        bg: "linear-gradient(150deg, #1e222e 0%, #12151e 55%, #090b10 100%)",
+        glow: "rgba(148,163,184,0.34)",
+        ring: "rgba(148,163,184,0.75)",
+        pillBg: "rgba(148,163,184,0.16)",
+        codeSample: "VAL-BUD-004",
+        value: "5.000 KC",
+      },
+      {
+        code: "UNCOMMON",
+        name: "Poco Común",
+        stars: 2,
+        hex: "#34d399",
+        hex2: "#6ee7b7",
+        bg: "linear-gradient(150deg, #07291e 0%, #091a15 55%, #050d0a 100%)",
+        glow: "rgba(52,211,153,0.38)",
+        ring: "rgba(52,211,153,0.8)",
+        pillBg: "rgba(52,211,153,0.16)",
+        codeSample: "VAL-MAP-012",
+        value: "7.500 KC",
+      },
+      {
+        code: "RARE",
+        name: "Rara",
+        stars: 3,
+        hex: "#38bdf8",
+        hex2: "#7dd3fc",
+        bg: "linear-gradient(150deg, #082442 0%, #0a162b 55%, #050b16 100%)",
+        glow: "rgba(56,189,248,0.42)",
+        ring: "rgba(56,189,248,0.85)",
+        pillBg: "rgba(56,189,248,0.16)",
+        codeSample: "VAL-SKN-118",
+        value: "1.775 VP",
+      },
+      {
+        code: "EPIC",
+        name: "Épica",
+        stars: 4,
+        hex: "#c084fc",
+        hex2: "#e879f9",
+        bg: "linear-gradient(150deg, #2d104b 0%, #190a2d 55%, #0c0517 100%)",
+        glow: "rgba(192,132,252,0.48)",
+        ring: "rgba(192,132,252,0.88)",
+        pillBg: "rgba(192,132,252,0.18)",
+        codeSample: "VAL-AGT-021",
+        value: "8.000 KC",
+      },
+      {
+        code: "LEGENDARY",
+        name: "Legendaria",
+        stars: 5,
+        hex: "#fbbf24",
+        hex2: "#ff2e4c",
+        bg: "linear-gradient(150deg, #3c0a18 0%, #230912 48%, #100409 100%)",
+        glow: "rgba(255,46,76,0.52)",
+        ring: "rgba(251,191,36,0.92)",
+        pillBg: "rgba(251,191,36,0.2)",
+        codeSample: "VAL-AGT-001",
+        value: "2.175 VP",
+      },
+    ];
+
+    const STYLES = [
+      {
+        id: "crest",
+        title: "Propuesta A · Escudo Táctico Foil",
+        desc: "Malla de diamante, doble anillo táctico orbital alrededor del logo y cintas simétricas con estrellas y rareza arriba/abajo.",
+      },
+      {
+        id: "cyber",
+        title: "Propuesta B · Dossier Protocolo",
+        desc: "Textura carbono oscura, haz de luz vertical del color de la rareza, marca de agua gigante detrás y placa inferior de rareza.",
+      },
+      {
+        id: "relic",
+        title: "Propuesta C · Sello Reliquia",
+        desc: "Rayos geométricos radiales que ganan intensidad con la rareza, doble bisel metálico y emblema de rareza bajo el logo.",
+      },
+    ];
+
+    let viewMode = "compare"; // "compare" | "all-rarities"
+    let selectedRarityCode = "EPIC";
+    let selectedStyleId = "crest";
+
+    function starsText(n) {
+      return "★".repeat(n) + "☆".repeat(5 - n);
+    }
+
+    function renderStyleA(r) {
+      const isLeg = r.code === "LEGENDARY";
+      return `
+        <div class="back-card tactical-card relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden border-2 p-4 text-center shadow-2xl"
+             style="background:${r.bg}; border-color:${r.ring}; box-shadow:0 18px 42px -14px ${r.glow}">
+          <div class="mesh-diamond pointer-events-none absolute inset-0"></div>
+          <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 48%, ${r.glow}, transparent 68%)"></div>
+          <div class="foil-sweep pointer-events-none absolute inset-0 opacity-0"></div>
+
+          <!-- Inner chamfered frame -->
+          <div class="pointer-events-none absolute inset-2.5 tactical-card border" style="border-color:${r.hex}44"></div>
+
+          <!-- Top Rarity Ribbon -->
+          <div class="relative z-10 flex flex-col items-center gap-1 pt-1">
+            <div class="flex items-center gap-2">
+              <span class="h-[1px] w-6" style="background:${r.hex}"></span>
+              <span class="font-mono text-xs font-black uppercase tracking-[0.22em]" style="color:${r.hex}">${r.name}</span>
+              <span class="h-[1px] w-6" style="background:${r.hex}"></span>
+            </div>
+            <span class="font-mono text-xs tracking-[0.18em]" style="color:${r.hex2}">${starsText(r.stars)}</span>
+          </div>
+
+          <!-- Center Tactical Orbital Medallion -->
+          <div class="relative z-10 my-auto flex flex-col items-center">
+            <div class="relative flex h-36 w-36 items-center justify-center">
+              <!-- Outer SVG tactical ring -->
+              <svg viewBox="0 0 160 160" class="spin-slow pointer-events-none absolute inset-0 h-full w-full">
+                <circle cx="80" cy="80" r="74" fill="none" stroke="${r.hex}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="10 6"/>
+                <polygon points="80,8 142,44 142,116 80,152 18,116 18,44" fill="none" stroke="${r.hex2}" stroke-opacity="0.45" stroke-width="1.5"/>
+              </svg>
+              <!-- Static crosshairs -->
+              <svg viewBox="0 0 160 160" class="pointer-events-none absolute inset-0 h-full w-full">
+                <line x1="80" y1="2" x2="80" y2="18" stroke="${r.hex}" stroke-width="2"/>
+                <line x1="80" y1="142" x2="80" y2="158" stroke="${r.hex}" stroke-width="2"/>
+                <line x1="2" y1="80" x2="18" y2="80" stroke="${r.hex}" stroke-width="2"/>
+                <line x1="142" y1="80" x2="158" y2="80" stroke="${r.hex}" stroke-width="2"/>
+              </svg>
+              <!-- Logo -->
+              <div class="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black"
+                   style="border-color:${r.ring}; box-shadow:0 0 28px ${r.glow}">
+                <img src="${LOGO_DATA_URI}" alt="GutaCrew" class="h-full w-full scale-105 object-cover" />
+              </div>
+            </div>
+            <div class="mt-2 font-mono text-xs font-black uppercase tracking-[0.24em] text-white">
+              GUTACREW CARDS
+            </div>
+          </div>
+
+          <!-- Bottom Symmetrical Stamp -->
+          <div class="relative z-10 flex items-center justify-between border-t pt-2 font-mono text-xs" style="border-color:${r.hex}33">
+            <span class="text-white/65">${r.codeSample}</span>
+            <span class="rounded px-2 py-0.5 font-bold uppercase" style="background:${r.pillBg}; color:${isLeg ? '#fde68a' : r.hex2}">
+              V26
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStyleB(r) {
+      return `
+        <div class="back-card tactical-card relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden border-2 p-4 text-center shadow-2xl"
+             style="background:${r.bg}; border-color:${r.ring}; box-shadow:0 18px 42px -14px ${r.glow}">
+          <div class="carbon-lines pointer-events-none absolute inset-0"></div>
+          <!-- Vertical energy pillar -->
+          <div class="pointer-events-none absolute inset-y-0 left-1/2 w-24 -translate-x-1/2 opacity-45"
+               style="background:linear-gradient(90deg, transparent, ${r.glow}, transparent)"></div>
+          <!-- Giant subtle watermark logo -->
+          <img src="${LOGO_DATA_URI}" alt="" class="pointer-events-none absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full object-cover opacity-[0.07] grayscale" />
+          <div class="foil-sweep pointer-events-none absolute inset-0 opacity-0"></div>
+
+          <!-- Side vertical cyber labels -->
+          <span class="vertical-label pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 font-mono text-xs uppercase tracking-[0.26em] opacity-55" style="color:${r.hex}">
+            // ${r.name}
+          </span>
+          <span class="vertical-label pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rotate-180 font-mono text-xs uppercase tracking-[0.26em] opacity-55" style="color:${r.hex}">
+            GUTACREW // V26
+          </span>
+
+          <!-- Top micro bar -->
+          <div class="relative z-10 flex items-center justify-between px-3 font-mono text-xs text-white/70">
+            <span>${r.codeSample}</span>
+            <span style="color:${r.hex}">${starsText(r.stars)}</span>
+          </div>
+
+          <!-- Center Framed Logo -->
+          <div class="relative z-10 my-auto flex flex-col items-center gap-3">
+            <div class="relative p-1.5 rounded-2xl border" style="border-color:${r.hex}66; background:rgba(8,10,16,0.72)">
+              <div class="h-24 w-24 overflow-hidden rounded-xl border bg-black" style="border-color:${r.ring}; box-shadow:0 0 26px ${r.glow}">
+                <img src="${LOGO_DATA_URI}" alt="GutaCrew" class="h-full w-full scale-105 object-cover" />
+              </div>
+            </div>
+            <div class="space-y-0.5">
+              <div class="font-mono text-xs font-black uppercase tracking-[0.24em] text-white">GUTACREW</div>
+              <div class="font-mono text-xs text-white/60">VALORANT COLLECTION</div>
+            </div>
+          </div>
+
+          <!-- Bold Bottom Rarity Plate -->
+          <div class="relative z-10 mx-2 rounded-lg border px-3 py-2"
+               style="border-color:${r.ring}; background:linear-gradient(90deg, ${r.pillBg}, rgba(10,12,18,0.85), ${r.pillBg})">
+            <div class="font-mono text-xs font-black uppercase tracking-[0.26em]" style="color:${r.hex2}">
+              EDICIÓN ${r.name}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStyleC(r) {
+      return `
+        <div class="back-card tactical-card relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden border-2 p-4 text-center shadow-2xl"
+             style="background:${r.bg}; border-color:${r.ring}; box-shadow:0 18px 42px -14px ${r.glow}">
+          <!-- Geometric Sunburst SVG -->
+          <svg viewBox="0 0 300 420" class="pointer-events-none absolute inset-0 h-full w-full opacity-55">
+            <defs>
+              <radialGradient id="sun-${r.code}" cx="50%" cy="46%" r="55%">
+                <stop offset="0%" stop-color="${r.hex}" stop-opacity="0.45"/>
+                <stop offset="55%" stop-color="${r.hex2}" stop-opacity="0.12"/>
+                <stop offset="100%" stop-color="${r.hex}" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="300" height="420" fill="url(#sun-${r.code})"/>
+            <g stroke="${r.hex}" stroke-opacity="0.22" stroke-width="1">
+              <line x1="150" y1="190" x2="150" y2="10"/>
+              <line x1="150" y1="190" x2="150" y2="410"/>
+              <line x1="150" y1="190" x2="10" y2="190"/>
+              <line x1="150" y1="190" x2="290" y2="190"/>
+              <line x1="150" y1="190" x2="20" y2="40"/>
+              <line x1="150" y1="190" x2="280" y2="40"/>
+              <line x1="150" y1="190" x2="20" y2="340"/>
+              <line x1="150" y1="190" x2="280" y2="340"/>
+              <polygon points="150,42 254,190 150,338 46,190" fill="none" stroke="${r.hex2}" stroke-opacity="0.32" stroke-width="1.4"/>
+            </g>
+          </svg>
+          <div class="foil-sweep pointer-events-none absolute inset-0 opacity-0"></div>
+
+          <!-- Double Bevel Corner Brackets -->
+          <span class="pointer-events-none absolute top-2.5 left-2.5 h-5 w-5 border-t-2 border-l-2" style="border-color:${r.hex}"></span>
+          <span class="pointer-events-none absolute top-2.5 right-2.5 h-5 w-5 border-t-2 border-r-2" style="border-color:${r.hex}"></span>
+          <span class="pointer-events-none absolute bottom-2.5 left-2.5 h-5 w-5 border-b-2 border-l-2" style="border-color:${r.hex}"></span>
+          <span class="pointer-events-none absolute bottom-2.5 right-2.5 h-5 w-5 border-b-2 border-r-2" style="border-color:${r.hex}"></span>
+
+          <!-- Top Gem Indicator -->
+          <div class="relative z-10 flex items-center justify-center pt-1">
+            <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest"
+                  style="border-color:${r.hex}66; background:rgba(8,10,16,0.75); color:${r.hex2}">
+              <span>◆</span>
+              <span>V26</span>
+              <span>◆</span>
+            </span>
+          </div>
+
+          <!-- Center Logo + Rarity Pill Directly Underneath -->
+          <div class="relative z-10 my-auto flex flex-col items-center gap-3">
+            <div class="relative flex h-28 w-28 items-center justify-center rounded-full border-2 p-1"
+                 style="border-color:${r.hex}; box-shadow:0 0 34px ${r.glow}">
+              <div class="h-full w-full overflow-hidden rounded-full border border-white/20 bg-black">
+                <img src="${LOGO_DATA_URI}" alt="GutaCrew" class="h-full w-full scale-105 object-cover" />
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="rounded-full border px-3.5 py-1 font-mono text-xs font-black uppercase tracking-[0.22em]"
+                    style="border-color:${r.ring}; background:${r.pillBg}; color:#fff; box-shadow:0 0 18px ${r.glow}">
+                ${r.name}
+              </span>
+              <span class="font-mono text-xs tracking-[0.2em]" style="color:${r.hex}">
+                ${starsText(r.stars)}
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottom Brand Footer -->
+          <div class="relative z-10 space-y-0.5 pb-1">
+            <div class="font-mono text-xs font-black uppercase tracking-[0.24em] text-white/95">
+              GUTACREW CARDS
+            </div>
+            <div class="font-mono text-xs text-white/55">${r.codeSample} · ${r.value}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderByStyleId(styleId, rarity) {
+      if (styleId === "crest") return renderStyleA(rarity);
+      if (styleId === "cyber") return renderStyleB(rarity);
+      return renderStyleC(rarity);
+    }
+
+    function render() {
+      // Update mode buttons
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        const active = btn.dataset.mode === viewMode;
+        btn.className = `mode-btn rounded-xl border px-3 py-2 font-mono text-xs font-bold transition cursor-pointer ${
+          active
+            ? "border-rose-500/60 bg-rose-500/15 text-rose-300"
+            : "border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+        }`;
+      });
+
+      const sub = document.getElementById("subControls");
+      const showcase = document.getElementById("showcase");
+
+      if (viewMode === "compare") {
+        sub.innerHTML = `
+          <span class="font-mono text-xs text-[var(--muted-foreground)] mr-1">Rareza a comparar:</span>
+          ${RARITIES.map((r) => `
+            <button type="button" data-pick-rarity="${r.code}"
+              class="rounded-lg border px-2.5 py-1 font-mono text-xs font-bold transition cursor-pointer ${
+                selectedRarityCode === r.code
+                  ? "text-white"
+                  : "border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              }"
+              style="${selectedRarityCode === r.code ? `border-color:${r.hex}; background:${r.pillBg}; color:${r.hex2}` : ""}">
+              ${r.name}
+            </button>
+          `).join("")}
+        `;
+
+        const activeRarity = RARITIES.find((r) => r.code === selectedRarityCode) || RARITIES[3];
+        showcase.className = "grid grid-cols-1 gap-6 md:grid-cols-3";
+        showcase.innerHTML = STYLES.map((st) => `
+          <div class="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+            <div class="w-full space-y-1 text-left">
+              <h2 class="text-sm font-extrabold">${st.title}</h2>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${st.desc}</p>
+            </div>
+            <div class="w-full max-w-[270px]">
+              ${renderByStyleId(st.id, activeRarity)}
+            </div>
+          </div>
+        `).join("");
+      } else {
+        sub.innerHTML = `
+          <span class="font-mono text-xs text-[var(--muted-foreground)] mr-1">Estilo seleccionado:</span>
+          ${STYLES.map((st) => `
+            <button type="button" data-pick-style="${st.id}"
+              class="rounded-lg border px-3 py-1 font-mono text-xs font-bold transition cursor-pointer ${
+                selectedStyleId === st.id
+                  ? "border-rose-500/60 bg-rose-500/15 text-rose-300"
+                  : "border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              }">
+              ${st.title}
+            </button>
+          `).join("")}
+        `;
+
+        showcase.className = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5";
+        showcase.innerHTML = RARITIES.map((r) => `
+          <div class="flex flex-col items-center gap-2">
+            <div class="w-full max-w-[240px]">
+              ${renderByStyleId(selectedStyleId, r)}
+            </div>
+            <span class="font-mono text-xs font-bold" style="color:${r.hex}">${r.name}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const mBtn = e.target.closest(".mode-btn");
+      if (mBtn) {
+        viewMode = mBtn.dataset.mode;
+        render();
+        return;
+      }
+      const rBtn = e.target.closest("[data-pick-rarity]");
+      if (rBtn) {
+        selectedRarityCode = rBtn.dataset.pickRarity;
+        render();
+        return;
+      }
+      const sBtn = e.target.closest("[data-pick-style]");
+      if (sBtn) {
+        selectedStyleId = sBtn.dataset.pickStyle;
+        render();
+        return;
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
