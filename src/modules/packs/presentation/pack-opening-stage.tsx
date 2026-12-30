@@ -63,18 +63,7 @@ export function PackOpeningStage({
   onClose: () => void;
   onBalanceUpdated?: (newBalance: number) => void;
 }) {
-  const isLegendaryTearPack =
-    opening.pack.code === "LEGENDARY_PACK" ||
-    opening.pack.packType === "LEGENDARY_PACK" ||
-    opening.pack.code === "RADIANT_PACK" ||
-    opening.pack.packType === "RADIANT_PACK";
-  const [stage, setStage] = React.useState<"tear" | "burst" | "reveal">(
-    isLegendaryTearPack ? "tear" : "burst",
-  );
-  const [tearProgress, setTearProgress] = React.useState(0);
-  const [isTearing, setIsTearing] = React.useState(false);
-  const [isTearRipped, setIsTearRipped] = React.useState(false);
-  const tearTrackRef = React.useRef<HTMLDivElement | null>(null);
+  const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [chargingSlots, setChargingSlots] = React.useState<
     Record<number, "RARE" | "EPIC" | "LEGENDARY">
@@ -189,35 +178,11 @@ export function PackOpeningStage({
   }, [opening.items, sortBestFirst]);
 
   React.useEffect(() => {
-    if (stage !== "burst") return;
     const timer = window.setTimeout(() => {
       setStage("reveal");
     }, 950);
     return () => window.clearTimeout(timer);
-  }, [opening.openingId, stage]);
-
-  function finishLegendaryTear() {
-    if (isTearRipped) return;
-    setIsTearRipped(true);
-    setTearProgress(100);
-    setIsTearing(false);
-    playRareRewardSound();
-    const t = window.setTimeout(() => {
-      setStage("burst");
-    }, 620);
-    suspenseTimersRef.current.push(t);
-  }
-
-  function updateTearFromClientX(clientX: number) {
-    const track = tearTrackRef.current;
-    if (!track) return;
-    const rect = track.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-    setTearProgress(pct);
-    if (pct >= 85) {
-      finishLegendaryTear();
-    }
-  }
+  }, [opening.openingId]);
 
   const allRevealed = revealedIndices.size === opening.items.length;
   const newCount = opening.items.filter((i) => i.wasNewDiscovery).length;
@@ -560,149 +525,8 @@ export function PackOpeningStage({
           </div>
         ) : null}
 
-        {/* Stage 0: Interactive Foil Tear (Exclusive to Legendary Pack) */}
-        {stage === "tear" ? (
-          <div className="flex min-h-[420px] flex-col items-center justify-center gap-5 py-4 select-none">
-            <div className="text-center">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300">
-                Apertura Exclusiva · {opening.pack.name}
-              </p>
-              <p className="mt-1 text-xs text-slate-300">
-                Arrastra las tijeras <strong className="text-amber-200">✂️</strong> de izquierda a
-                derecha para rasgar el sobre
-              </p>
-            </div>
-
-            <div
-              className="relative h-[350px] w-[244px] transition-transform duration-150"
-              style={{
-                perspective: "1100px",
-                transformStyle: "preserve-3d",
-                transform: isTearRipped
-                  ? "perspective(1100px) scale(1.04)"
-                  : `perspective(1100px) rotateY(${(tearProgress / 100) * 14 - 7}deg) rotateX(${(tearProgress / 100) * -4}deg)`,
-              }}
-            >
-              {/* Ambient crimson/gold aura (intensifies as you rip) */}
-              <div
-                className="pointer-events-none absolute -inset-8 rounded-full bg-crimson-500/30 blur-3xl transition-opacity duration-300"
-                style={{ opacity: 0.45 + (tearProgress / 100) * 0.55 }}
-              />
-
-              {/* Inner glowing card edge peeking out from inside the torn pack */}
-              <div
-                className="pointer-events-none absolute top-[62px] right-4 left-4 z-10 h-28 rounded-t-xl border-2 border-amber-300/80 bg-gradient-to-b from-amber-200/30 via-crimson-500/25 to-obsidian shadow-[0_0_32px_rgba(251,191,36,0.65)] transition-all duration-500"
-                style={{
-                  opacity: isTearRipped ? 1 : Math.max(0, (tearProgress - 20) / 80),
-                  transform: isTearRipped
-                    ? "translateY(-44px) scale(1.02)"
-                    : `translateY(${Math.max(0, 18 - tearProgress * 0.28)}px)`,
-                }}
-              >
-                <div className="flex h-full flex-col items-center justify-start pt-3">
-                  <Sparkles className="h-5 w-5 animate-pulse text-amber-300" />
-                </div>
-              </div>
-
-              {/* Blinding light slit right along the tear seam */}
-              <div
-                className="pointer-events-none absolute top-[84px] right-1 left-1 z-25 h-2 rounded-full bg-gradient-to-r from-amber-200 via-white to-amber-300 blur-[3px] transition-all duration-200"
-                style={{
-                  opacity: isTearRipped ? 1 : tearProgress / 100,
-                  transform: isTearRipped ? "scaleX(1.35) scaleY(3.5)" : `scaleX(${Math.max(0.05, tearProgress / 100)})`,
-                }}
-              />
-
-              {/* TOP FOIL FLAP (physically peels back & flies off in 3D when ripped) */}
-              <div
-                className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-2xl border-2 border-crimson-400/80 bg-obsidian shadow-[0_0_40px_rgba(255,46,76,0.4)] transition-all"
-                style={{
-                  clipPath: "inset(0 0 74% 0)",
-                  transformOrigin: "left 26%",
-                  transitionDuration: isTearRipped ? "580ms" : "80ms",
-                  transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-                  transform: isTearRipped
-                    ? "translate3d(120px, -135px, 60px) rotateZ(30deg) rotateX(48deg) scale(0.88)"
-                    : `translate3d(${tearProgress * 0.08}px, ${-tearProgress * 0.14}px, ${tearProgress * 0.25}px) rotateZ(${tearProgress * 0.11}deg) rotateX(${tearProgress * 0.22}deg)`,
-                  opacity: isTearRipped ? 0 : 1,
-                }}
-              >
-                <Image
-                  src={PACK_ARTWORK_BY_CODE[opening.pack.code] ?? "/packs/legendary-pack.jpg"}
-                  alt={opening.pack.name}
-                  fill
-                  unoptimized
-                  sizes="250px"
-                  className="object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/35" />
-              </div>
-
-              {/* BOTTOM PACK BODY (stays & drops slightly as cards emerge) */}
-              <div
-                className="pointer-events-none absolute inset-0 z-15 overflow-hidden rounded-2xl border-2 border-crimson-400/80 bg-obsidian shadow-[0_0_45px_rgba(255,46,76,0.45)] transition-all duration-500"
-                style={{
-                  clipPath: "inset(25.5% 0 0 0)",
-                  transform: isTearRipped ? "translateY(26px) scale(0.97)" : "translateY(0)",
-                }}
-              >
-                <Image
-                  src={PACK_ARTWORK_BY_CODE[opening.pack.code] ?? "/packs/legendary-pack.jpg"}
-                  alt={opening.pack.name}
-                  fill
-                  unoptimized
-                  sizes="250px"
-                  className="object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-obsidian/75 via-transparent to-transparent" />
-                <div className="absolute right-0 bottom-3 left-0 text-center">
-                  <span className="rounded-full border border-amber-400/60 bg-obsidian/85 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest text-amber-300">
-                    {opening.pack.name}
-                  </span>
-                </div>
-              </div>
-
-              {/* Interactive Tear Line across top seam (hidden once ripped) */}
-              {!isTearRipped ? (
-                <div
-                  ref={tearTrackRef}
-                  onPointerDown={(e) => {
-                    setIsTearing(true);
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    updateTearFromClientX(e.clientX);
-                  }}
-                  onPointerMove={(e) => {
-                    if (isTearing) updateTearFromClientX(e.clientX);
-                  }}
-                  onPointerUp={() => {
-                    if (tearProgress < 85 && !isTearRipped) {
-                      setIsTearing(false);
-                      setTearProgress(0);
-                    }
-                  }}
-                  className="absolute top-[70px] -right-4 -left-4 z-30 flex h-11 cursor-ew-resize items-center touch-none"
-                >
-                  <div className="relative h-1.5 w-full rounded-full bg-white/25 backdrop-blur-sm">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-crimson-500 via-amber-400 to-yellow-300 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
-                      style={{ width: `${tearProgress}%` }}
-                    />
-                    <div
-                      className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-amber-300 bg-obsidian text-sm shadow-[0_0_20px_rgba(251,191,36,0.85)]"
-                      style={{ left: `${tearProgress}%` }}
-                    >
-                      ✂️
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <Button type="button" variant="ghost" size="sm" onClick={finishLegendaryTear}>
-              Abrir directo →
-            </Button>
-          </div>
-        ) : stage === "burst" ? (
+        {/* Stage A: Pack Ignition & Burst */}
+        {stage === "burst" ? (
           <div className="flex min-h-[380px] flex-col items-center justify-center gap-6">
             {(() => {
               const packArtwork =
