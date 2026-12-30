@@ -15,6 +15,19 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.0] — 2026-12-30 · Versión Dinámica, Home Interactiva con Cartas Aleatorias, Podio Unificado y Logro Secreto del 100%
+
+### Añadido
+- **Cartas Destacadas Interactivas y Aleatorias en la Home**: cada vez que recargas la portada se muestran 4 cartas reales distintas del catálogo; al hacer clic en cualquiera se abre el visor completo con giro 3D (reverso), Lore, valor y metadatos.
+- **Logro Especial «Leyenda Suprema · 100% del Álbum» (Recompensa Secreta Bloqueada)**: tarjeta destacada dorada en la parte superior de Logros con barra de progreso hacia el 100%, decoración especial extra al superar el 50% y **alerta automática en Discord** cuando cualquier coleccionista (excepto admins) alcanza el **50% del álbum**.
+- **Versión dinámica en el Footer (`v1.5.0`)**: sustituida la etiqueta `BETA` por la versión real leída automáticamente desde `package.json`.
+
+### Mejorado
+- **Podio de Temporada unificado en la Home**: eliminada la lista duplicada de *Clasificación en Vivo* e integrado el enlace **«Ver Ranking Completo →»** directamente en el Podio de Temporada (Top 3 del mes).
+- **Marco de avatar en perfil público**: alineado al formato cuadrado redondeado con degradado e insignia de nivel integrada.
+
+---
+
 ## [1.4.1] — 2026-12-30 · Ajustes de Bot (`!entrar` / `!salir`) y Vista Bloqueada
 
 ### Mejorado

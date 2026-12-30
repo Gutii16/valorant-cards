@@ -33,6 +33,88 @@ export interface DiscordSiteStatusAnnouncement {
 const SITE_STATUS_LAST_NOTIFIED_KEY = "site_status_last_notified";
 
 /**
+ * Fire-and-forget announcement when a non-admin collector reaches 50%+ of the active album.
+ * Idempotent per user via `system_settings` so it only fires once.
+ */
+export async function notifyDiscordAlbumMilestone50(payload: {
+  userId: string;
+  username: string;
+  displayName: string;
+  albumCompletionPct: number;
+  uniqueCardsCount: number;
+}): Promise<void> {
+  try {
+    const normalizedUser = payload.username.trim().toLowerCase().replace(/^@/, "");
+    if (!normalizedUser || normalizedUser === "gutaardo16_") {
+      return;
+    }
+
+    const db = getDb();
+    const adminRows = await db
+      .select({ role: schema.userRoles.role })
+      .from(schema.userRoles)
+      .where(eq(schema.userRoles.userId, payload.userId))
+      .limit(5);
+    if (adminRows.some((r) => r.role === "ADMIN")) {
+      return;
+    }
+
+    const settingKey = `discord_milestone_50_${payload.userId}`;
+    const inserted = await db
+      .insert(schema.systemSettings)
+      .values({
+        key: settingKey,
+        value: {
+          notifiedAt: new Date().toISOString(),
+          albumCompletionPct: payload.albumCompletionPct,
+        },
+        description: `Aviso único en Discord por alcanzar el 50% del álbum (@${normalizedUser})`,
+      })
+      .onConflictDoNothing()
+      .returning({ key: schema.systemSettings.key });
+
+    if (inserted.length === 0) {
+      return;
+    }
+
+    const webhookRows = await db
+      .select({ value: schema.systemSettings.value })
+      .from(schema.systemSettings)
+      .where(eq(schema.systemSettings.key, "discord_webhook_url"))
+      .limit(1);
+
+    const rawUrl = typeof webhookRows[0]?.value === "string" ? webhookRows[0].value.trim() : "";
+    if (!rawUrl || !isValidDiscordWebhookUrl(rawUrl)) {
+      return;
+    }
+
+    const baseUrl = publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+    const profileUrl = `${baseUrl}/profile/${encodeURIComponent(normalizedUser)}`;
+
+    await fetch(rawUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(4000),
+      body: JSON.stringify({
+        username: "GUTACREW CARDS | GTD",
+        embeds: [
+          {
+            title: "🏆 ¡HITO HISTÓRICO: 50% DEL ÁLBUM COMPLETADO!",
+            url: profileUrl,
+            description: `¡**${payload.displayName}** (@${normalizedUser}) ha superado el **${payload.albumCompletionPct.toFixed(1)}% del álbum** (${payload.uniqueCardsCount} cartas únicas) y ya está a mitad de camino del **Premio Especial Secreto del 100%**!\n\n👉 [**Ver perfil de ${payload.displayName}**](${profileUrl})`,
+            color: 0xf59e0b,
+            footer: { text: "GUTACREW CARDS | VALORANT FAN COLLECTION" },
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      }),
+    });
+  } catch {
+    // Non-blocking
+  }
+}
+
+/**
  * Fire-and-forget announcement when GUTACREW CARDS transitions between ONLINE and OFFLINE.
  * Uses the configured `discord_webhook_url` in `system_settings`.
  */

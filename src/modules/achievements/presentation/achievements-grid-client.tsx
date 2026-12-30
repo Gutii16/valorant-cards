@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Award, CheckCircle2, ChevronLeft, ChevronRight, Coins, RefreshCw, Sparkles } from "lucide-react";
+import {
+  Award,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Crown,
+  Lock,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,13 +45,22 @@ export function AchievementsGridClient({
     .filter((a) => a.unlockedAt !== null)
     .reduce((sum, a) => sum + a.rewardGutocoins, 0);
 
+  const specialMysteryAchievement = React.useMemo(
+    () => achievements.find((a) => a.code === "ALBUM_100_MYSTERY") ?? null,
+    [achievements],
+  );
+  const regularAchievements = React.useMemo(
+    () => achievements.filter((a) => a.code !== "ALBUM_100_MYSTERY"),
+    [achievements],
+  );
+
   const filtered = React.useMemo(() => {
     const list =
       filter === "unlocked"
-        ? achievements.filter((a) => a.unlockedAt !== null)
+        ? regularAchievements.filter((a) => a.unlockedAt !== null)
         : filter === "pending"
-          ? achievements.filter((a) => a.unlockedAt === null)
-          : achievements;
+          ? regularAchievements.filter((a) => a.unlockedAt === null)
+          : regularAchievements;
 
     // Sort: ready-to-claim first, then unlocked, then highest completion %
     return [...list].sort((a, b) => {
@@ -175,6 +194,89 @@ export function AchievementsGridClient({
             </button>
           ))}
         </div>
+
+        {specialMysteryAchievement ? (
+          (() => {
+            const pct = Math.min(
+              100,
+              Math.round(
+                (specialMysteryAchievement.progressValue /
+                  Math.max(1, specialMysteryAchievement.targetValue)) *
+                  100,
+              ),
+            );
+            const reachedHalfway = pct >= 50;
+            const isUnlocked = specialMysteryAchievement.unlockedAt !== null;
+            return (
+              <div
+                className={cn(
+                  "relative overflow-hidden rounded-xl border-2 p-5 transition-all",
+                  isUnlocked
+                    ? "border-emerald-400/75 bg-gradient-to-r from-emerald-950/60 via-amber-950/40 to-graphite-950 shadow-[0_0_32px_rgba(16,185,129,0.28)]"
+                    : reachedHalfway
+                      ? "border-amber-400/80 bg-gradient-to-r from-amber-950/55 via-crimson-950/40 to-purple-950/50 shadow-[0_0_36px_rgba(245,158,11,0.32)]"
+                      : "border-amber-500/40 bg-gradient-to-r from-amber-950/30 via-graphite-900 to-graphite-950 shadow-[0_0_24px_rgba(245,158,11,0.14)]",
+                )}
+              >
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={cn(
+                        "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border",
+                        isUnlocked
+                          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
+                          : reachedHalfway
+                            ? "border-amber-400/70 bg-amber-500/20 text-amber-300"
+                            : "border-amber-500/35 bg-obsidian/80 text-amber-400",
+                      )}
+                    >
+                      {isUnlocked ? <Crown className="h-6 w-6" /> : <Lock className="h-5 w-5" />}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="legendary">
+                          {isUnlocked
+                            ? "🏆 Premio Especial Desbloqueado"
+                            : reachedHalfway
+                              ? "🔥 ¡50%+ Alcanzado · Premio Secreto Cerca!"
+                              : "🔒 Recompensa Especial Bloqueada"}
+                        </Badge>
+                        <span className="font-mono text-[11px] font-bold text-amber-300">
+                          +{specialMysteryAchievement.rewardGutocoins.toLocaleString("es-ES")} GC · +
+                          {specialMysteryAchievement.rewardXp.toLocaleString("es-ES")} XP + Premio
+                          Secreto
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 font-display text-base font-black uppercase tracking-wide text-white">
+                        {specialMysteryAchievement.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+                        {specialMysteryAchievement.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-mono text-2xl font-black text-amber-300">{pct}%</p>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                      Progreso del Álbum
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-black/50">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-500",
+                      isUnlocked
+                        ? "bg-gradient-to-r from-emerald-400 to-amber-300"
+                        : "bg-gradient-to-r from-crimson-500 via-amber-400 to-yellow-300",
+                    )}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {paginated.map((ach) => {

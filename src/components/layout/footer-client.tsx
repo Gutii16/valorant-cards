@@ -59,8 +59,8 @@ export function FooterClient({ creatorConfig }: { creatorConfig: CreatorCommunit
                 GUTACREW CARDS <span className="text-crimson-400">| TACTICAL FAN COLLECTION</span>
               </span>
               <span
-                title="Esta aplicación se encuentra actualmente en fase BETA"
-                className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300"
+                title={`GutaCrew Cards ${APP_VERSION}`}
+                className="rounded border border-crimson-500/45 bg-crimson-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-crimson-300"
               >
                 {APP_VERSION}
               </span>
