@@ -257,6 +257,12 @@ export function extractBotEvents(
       if (rawCmd === "!pack") {
         canonical = "pack";
         commandArgs = parts.slice(1);
+      } else if (rawCmd === "!entrar") {
+        canonical = "entrar";
+        commandArgs = parts.slice(1);
+      } else if (rawCmd === "!salir") {
+        canonical = "salir";
+        commandArgs = parts.slice(1);
       } else if (rawCmd === "!web" || rawCmd === "!hub") {
         canonical = "web";
         commandArgs = parts.slice(1);

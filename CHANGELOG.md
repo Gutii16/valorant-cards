@@ -15,6 +15,14 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.4.1] — 2026-12-30 · Ajustes de Bot (`!entrar` / `!salir`) y Vista Bloqueada
+
+### Mejorado
+- **Bot de Twitch**: añadidos atajos directos `!entrar` y `!salir` para sorteos (manteniendo todos los alias bajo `!vc`) y acortado el mensaje de `!vc` / `!vc ayuda` para lectura rápida en el chat.
+- **Vista previa de cartas bloqueadas**: el visor muestra el arte atenuado de la carta detrás del candado de *Bloqueada*.
+
+---
+
 ## [1.4.0] — 2026-12-30 · Perfil Privado Táctico, Vitrina Personalizable, Packs Reordenados y Aviso de Inactividad
 
 ### Añadido
