@@ -24,6 +24,7 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 - **Aviso de Intercambios Cancelados por Inactividad**: banner de aviso en `/trades` y etiqueta *«Cancelado por inactividad»* tras 3 días sin respuesta (con devolución automática de cartas).
 
 ### Mejorado
+- **Vista previa de cartas bloqueadas**: al inspeccionar una carta aún no descubierta, el visor muestra ahora el arte atenuado de la carta con el candado de *Bloqueada* encima (a juego con el álbum).
 - **Página `/packs` reordenada**: el **Pack Táctico Básico gratis** pasa a mostrarse arriba del todo como primer elemento interactivo, dejando la barra de Protección de Mala Suerte (Pity) justo debajo.
 - **Paginación en Colecciones (`/collection/[id]`)**: las colecciones ahora cargan de **24 en 24 cartas** con controles numerados y filtros en español.
 
