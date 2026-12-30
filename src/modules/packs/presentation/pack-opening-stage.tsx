@@ -313,7 +313,10 @@ export function PackOpeningStage({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex flex-col items-center overflow-y-auto overscroll-contain bg-obsidian/97 p-4 sm:bg-obsidian/94 sm:p-8 sm:backdrop-blur-md"
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain bg-obsidian/97 p-4 sm:bg-obsidian/94 sm:p-8 sm:backdrop-blur-md",
+        isBulkOpening ? "justify-start" : "justify-center",
+      )}
     >
       {/* God Pack Royal Trumpet Celebration Shockwave */}
       <AnimatePresence>
@@ -447,7 +450,7 @@ export function PackOpeningStage({
         ) : null}
       </AnimatePresence>
 
-      <div className="relative my-auto flex w-full max-w-6xl flex-col gap-6 py-2">
+      <div className="relative flex w-full max-w-6xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
             <Badge variant="crimson">Apertura Verificada en Servidor</Badge>
@@ -569,8 +572,8 @@ export function PackOpeningStage({
             {/* Stage B: Interactive Card-by-Card Reveal (always centered, adapts from 1 pack to bulk) */}
             <div
               className={cn(
-                "mx-auto flex w-full flex-wrap items-center justify-center",
-                opening.items.length === 6 ? "max-w-[700px] gap-4" : isBulkOpening ? "gap-3" : "gap-4 sm:gap-5",
+                "flex flex-wrap items-center justify-center",
+                isBulkOpening ? "gap-3" : "gap-4 sm:gap-5",
               )}
             >
               {displayedItems.map((item, idx) => {

@@ -52,6 +52,7 @@ export function CardInspectModal({
   const isGenericDescription =
     !rawLore ||
     /de valorant\s*:/i.test(rawLore) ||
+    /^pase de batalla de valorant\s*\.?$/i.test(rawLore) ||
     /^tienda de accesorios/i.test(rawLore) ||
     rawLore.toLowerCase() === card.name.toLowerCase();
   const hasRealLore = !isGenericDescription;

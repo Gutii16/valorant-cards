@@ -276,6 +276,7 @@ export interface WatchTimeGateDto {
   watchedMinutes: number;
   requiredMinutes: number;
   isUnlocked: boolean;
+  isAdminBypass?: boolean;
 }
 
 export const DEFAULT_MIN_WATCH_MINUTES_FOR_PACKS = 30;
@@ -695,6 +696,7 @@ export class DrizzlePacksRepository {
       watchedMinutes,
       requiredMinutes,
       isUnlocked: isAdminUser || requiredMinutes <= 0 || watchedMinutes >= requiredMinutes,
+      isAdminBypass: isAdminUser && requiredMinutes > 0,
     };
   }
 
