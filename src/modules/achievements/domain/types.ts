@@ -5,6 +5,7 @@ export const ACHIEVEMENT_RULE_TYPES = [
   "COMPLETED_COLLECTIONS_COUNT",
   "COMPLETE_CATEGORY",
   "LEVEL_REACHED",
+  "ALBUM_COMPLETION_PCT",
 ] as const;
 
 export type AchievementRuleType = (typeof ACHIEVEMENT_RULE_TYPES)[number];
@@ -18,6 +19,7 @@ export interface AchievementRuleEvaluationInput {
     completedCollectionsCount: number;
     packsOpenedCount?: number;
     level?: number;
+    albumCompletionPct?: number;
   };
   categoryProgress: Record<string, { owned: number; total: number }>;
 }
@@ -87,6 +89,15 @@ export function evaluateAchievementRule(
     case "LEVEL_REACHED": {
       const target = Math.max(1, Number(cfg.threshold ?? 1));
       const progress = Math.max(1, input.stats.level ?? 1);
+      return {
+        progressValue: Math.min(progress, target),
+        targetValue: target,
+        isCompleted: progress >= target,
+      };
+    }
+    case "ALBUM_COMPLETION_PCT": {
+      const target = Math.max(1, Number(cfg.threshold ?? 100));
+      const progress = Math.max(0, Math.floor(input.stats.albumCompletionPct ?? 0));
       return {
         progressValue: Math.min(progress, target),
         targetValue: target,

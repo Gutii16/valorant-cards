@@ -7,6 +7,7 @@ import {
   type UserAchievementDto,
 } from "@/modules/achievements/domain/types";
 import { computeLevelFromXp } from "@/modules/users/domain/level";
+import { notifyDiscordAlbumMilestone50 } from "@/modules/twitch/infrastructure/discord-webhook";
 
 type DbTx = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
@@ -75,7 +76,11 @@ export async function evaluateUserAchievementsTx(
         .where(eq(schema.userStats.userId, userId))
         .limit(1),
       tx
-        .select({ level: schema.users.level })
+        .select({
+          level: schema.users.level,
+          username: schema.users.username,
+          displayName: schema.users.displayName,
+        })
         .from(schema.users)
         .where(eq(schema.users.id, userId))
         .limit(1),
@@ -87,8 +92,20 @@ export async function evaluateUserAchievementsTx(
     legendaryCardsCount: 0,
     completedCollectionsCount: 0,
     packsOpenedCount: 0,
+    albumCompletionBps: 0,
   };
   const currentLevel = userLevelRows[0]?.level ?? 1;
+  const albumCompletionPct = (stats.albumCompletionBps ?? 0) / 100;
+
+  if (albumCompletionPct >= 50 && userLevelRows[0]) {
+    void notifyDiscordAlbumMilestone50({
+      userId,
+      username: userLevelRows[0].username,
+      displayName: userLevelRows[0].displayName,
+      albumCompletionPct,
+      uniqueCardsCount: stats.uniqueCardsCount,
+    });
+  }
 
   const existingMap = new Map(existingRows.map((row) => [row.achievementId, row]));
   const newlyUnlocked: UnlockedAchievementSummary[] = [];
@@ -112,6 +129,7 @@ export async function evaluateUserAchievementsTx(
         completedCollectionsCount: stats.completedCollectionsCount,
         packsOpenedCount: stats.packsOpenedCount,
         level: currentLevel,
+        albumCompletionPct,
       },
       categoryProgress,
     });
@@ -228,8 +246,10 @@ export async function listUserAchievements(userId: string): Promise<UserAchievem
     legendaryCardsCount: 0,
     completedCollectionsCount: 0,
     packsOpenedCount: 0,
+    albumCompletionBps: 0,
   };
   const currentLevel = userRows[0]?.level ?? 1;
+  const albumCompletionPct = (stats.albumCompletionBps ?? 0) / 100;
 
   return allAchievements.map((ach) => {
     const prog = progressMap.get(ach.id);
@@ -246,6 +266,7 @@ export async function listUserAchievements(userId: string): Promise<UserAchievem
         completedCollectionsCount: stats.completedCollectionsCount,
         packsOpenedCount: stats.packsOpenedCount,
         level: currentLevel,
+        albumCompletionPct,
       },
       categoryProgress,
     });

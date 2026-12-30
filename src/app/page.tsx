@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { unstable_cache } from "next/cache";
-import { gte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -20,13 +20,83 @@ import {
 } from "lucide-react";
 import { getOverlaySettings } from "@/app/api/v1/overlay/events/route";
 import { TacticalCardPreview } from "@/components/cards/tactical-card-preview";
+import { HomeFeaturedCardsClient } from "@/components/home/home-featured-cards-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TacticalPanel } from "@/components/ui/tactical-panel";
 import { getDb, schema } from "@/lib/db/client";
 import { getCurrentAuthContext } from "@/modules/auth/application/guards";
+import type { CardCatalogItem } from "@/modules/cards/domain/types";
 import { getLeaderboardService } from "@/modules/leaderboard/application/leaderboard.service";
 import type { LeaderboardEntryDto } from "@/modules/leaderboard/domain/types";
+
+export const dynamic = "force-dynamic";
+
+async function getRandomFeaturedCards(): Promise<CardCatalogItem[]> {
+  try {
+    const db = getDb();
+    const rows = await db
+      .select({
+        card: schema.cards,
+        rarity: schema.rarities,
+        category: schema.cardCategories,
+        collection: schema.collections,
+      })
+      .from(schema.cards)
+      .innerJoin(schema.rarities, eq(schema.cards.rarityId, schema.rarities.id))
+      .innerJoin(schema.cardCategories, eq(schema.cards.categoryId, schema.cardCategories.id))
+      .innerJoin(schema.collectionCards, eq(schema.collectionCards.cardId, schema.cards.id))
+      .innerJoin(schema.collections, eq(schema.collectionCards.collectionId, schema.collections.id))
+      .where(
+        and(
+          eq(schema.cards.isActive, true),
+          isNull(schema.cards.deletedAt),
+          inArray(schema.rarities.code, ["LEGENDARY", "EPIC", "RARE"]),
+          sql`${schema.cards.frontImageUrl} IS NOT NULL AND ${schema.cards.frontImageUrl} != ''`,
+        ),
+      )
+      .orderBy(sql`RANDOM()`)
+      .limit(4);
+
+    return rows.map((row) => ({
+      id: row.card.id,
+      code: row.card.code,
+      name: row.card.name,
+      description: row.card.description,
+      subcategory: row.card.subcategory,
+      frontImageUrl: row.card.frontImageUrl,
+      backImageUrl: row.card.backImageUrl,
+      season: row.card.season,
+      isActive: row.card.isActive,
+      publishedAt: row.card.publishedAt
+        ? row.card.publishedAt.toISOString()
+        : new Date().toISOString(),
+      countsForMainAlbum: row.card.countsForMainAlbum,
+      metadata: (row.card.metadata as Record<string, unknown> | null) ?? {},
+      rarity: {
+        id: row.rarity.id,
+        code: row.rarity.code as CardCatalogItem["rarity"]["code"],
+        name: row.rarity.name,
+        rankOrder: row.rarity.rankOrder,
+        colorHex: row.rarity.colorHex,
+        effectStyle: row.rarity.effectStyle,
+      },
+      category: {
+        id: row.category.id,
+        code: row.category.code as CardCatalogItem["category"]["code"],
+        name: row.category.name,
+        icon: row.category.icon,
+      },
+      collection: {
+        id: row.collection.id,
+        slug: row.collection.slug,
+        name: row.collection.name,
+      },
+    }));
+  } catch {
+    return [];
+  }
+}
 
 const SHOWCASE_CARDS = [
   {
@@ -181,6 +251,7 @@ export default async function HomePage() {
     }
   }
   const userCompletionPct = auth ? (auth.stats.albumCompletionBps / 100).toFixed(1) : "0.0";
+  const featuredCards = await getRandomFeaturedCards();
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
@@ -592,11 +663,15 @@ export default async function HomePage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {SHOWCASE_CARDS.map((card) => (
-            <TacticalCardPreview key={card.code} {...card} />
-          ))}
-        </div>
+        {featuredCards.length > 0 ? (
+          <HomeFeaturedCardsClient cards={featuredCards} />
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {SHOWCASE_CARDS.map((card) => (
+              <TacticalCardPreview key={card.code} {...card} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Rarity Probabilities & Twitch Rewards Strip */}
@@ -690,7 +765,7 @@ export default async function HomePage() {
       {/* Top 3 Monthly Podium */}
       {community.topCollectors.length >= 3 ? (
         <section className="flex flex-col gap-4">
-          <div className="flex items-end justify-between">
+          <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-300">
                 Podio de Temporada
@@ -699,6 +774,9 @@ export default async function HomePage() {
                 Top 3 Coleccionistas del Mes
               </h2>
             </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/leaderboard">Ver Ranking Completo →</Link>
+            </Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             {community.topCollectors.slice(0, 3).map((entry) => (
@@ -719,70 +797,6 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
-        </section>
-      ) : null}
-
-      {/* Top 5 Collectors Leaderboard */}
-      {community.topCollectors.length > 0 ? (
-        <section className="flex flex-col gap-4">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson-400">
-                Clasificación en Vivo
-              </p>
-              <h2 className="mt-0.5 font-display text-xl font-bold uppercase tracking-wide text-white">
-                Top Coleccionistas GutaCrew
-              </h2>
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/leaderboard">Ver Ranking Completo →</Link>
-            </Button>
-          </div>
-          <TacticalPanel>
-            <div className="divide-y divide-white/8">
-              {community.topCollectors.map((entry) => {
-                const rankColor =
-                  entry.rank === 1
-                    ? "text-amber-300"
-                    : entry.rank === 2
-                      ? "text-slate-200"
-                      : entry.rank === 3
-                        ? "text-amber-600"
-                        : "text-crimson-400";
-                return (
-                  <Link
-                    key={entry.userId}
-                    href={`/profile/${entry.username}`}
-                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.03]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className={`w-7 font-mono text-sm font-black ${rankColor}`}>
-                        #{entry.rank}
-                      </span>
-                      <span className="font-semibold text-white">{entry.displayName}</span>
-                      <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                        N{entry.level}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-white/10 sm:block">
-                        <div
-                          className="h-full rounded-full bg-crimson-500"
-                          style={{ width: `${Math.min(100, entry.albumCompletionPct)}%` }}
-                        />
-                      </div>
-                      <span className="font-mono text-sm font-bold text-white">
-                        {entry.uniqueCardsCount} únicas{" "}
-                        <span className="text-xs font-normal text-slate-400">
-                          ({entry.albumCompletionPct}%)
-                        </span>
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </TacticalPanel>
         </section>
       ) : null}
     </div>
