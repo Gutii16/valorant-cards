@@ -983,13 +983,15 @@ export function PackShopClient({
               </div>
               <div>
                 <p className="font-display text-sm font-black uppercase tracking-wider text-purple-200">
-                  Requisito del directo: mínimo {watchTime.requiredMinutes} min en Twitch
+                  Requisito del directo: mínimo {watchTime.requiredMinutes} min en Twitch (+50 GC de regalo)
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-300">
                   Para poder abrir packs gratis o comprados necesitas haber visto al menos{" "}
                   <strong className="text-white">{watchTime.requiredMinutes} minutos</strong> el
                   directo de <strong className="text-purple-300">@gutaardo16_</strong> en Twitch
-                  (se suma automáticamente cada 5 min mientras estás en el chat en directo).
+                  (se suma automáticamente cada 5 min mientras estás en el chat en directo). Al
+                  llegar a {watchTime.requiredMinutes} min se desbloquea el botón y recibes{" "}
+                  <strong className="text-amber-300">+50 GC de recompensa</strong>.
                 </p>
               </div>
             </div>
@@ -1026,60 +1028,7 @@ export function PackShopClient({
         </div>
       ) : null}
 
-      {/* Legendary Pity Protection Progress Strip */}
-      <div
-        className={cn(
-          "rounded-xl border px-5 py-4",
-          pity.nextPackGuaranteedLegendary
-            ? "border-amber-400/70 bg-gradient-to-r from-amber-500/15 via-crimson-500/10 to-graphite-900 shadow-[0_0_24px_rgba(245,158,11,0.18)]"
-            : pity.bonusLegendaryPct > 0
-              ? "border-crimson-500/45 bg-graphite-900/85"
-              : "border-white/10 bg-graphite-900/70",
-        )}
-      >
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <Crown
-              className={cn(
-                "h-4 w-4 shrink-0",
-                pity.nextPackGuaranteedLegendary ? "text-amber-300" : "text-crimson-400",
-              )}
-            />
-            <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
-              Protección de Mala Suerte (Pity Legendaria)
-            </span>
-            {pity.nextPackGuaranteedLegendary ? (
-              <Badge variant="legendary">¡Siguiente pack = 70% Legendaria!</Badge>
-            ) : pity.bonusLegendaryPct > 0 ? (
-              <Badge variant="crimson">Soft Pity activo (+{pity.bonusLegendaryPct}% Legendaria)</Badge>
-            ) : null}
-          </div>
-          <span className="font-mono text-xs font-bold text-slate-200">
-            {pity.counter} / {pity.hardCap} packs sin Legendaria
-          </span>
-        </div>
-        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-          <div
-            className={cn(
-              "h-full rounded-full transition-all duration-500",
-              pity.nextPackGuaranteedLegendary
-                ? "bg-gradient-to-r from-amber-400 to-crimson-500"
-                : "bg-gradient-to-r from-crimson-600 to-crimson-400",
-            )}
-            style={{ width: `${Math.min(100, Math.round((pity.counter / pity.hardCap) * 100))}%` }}
-          />
-        </div>
-        <p className="mt-1.5 text-[11px] text-slate-400">
-          A partir del pack {pity.softStart} sin Legendaria sube +5% tu probabilidad cada pack, y en
-          el pack {pity.hardCap} alcanzas el tope de protección:{" "}
-          <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong>. Tras abrir el
-          pack {pity.hardCap} (salga Legendaria o no), el contador vuelve a 0 y el pack 16 empieza
-          un nuevo ciclo de 1 a {pity.hardCap} (cuenta tanto en web como con{" "}
-          <code className="text-slate-200">!pack</code>).
-        </p>
-      </div>
-
-      {/* Shared 12-Minute Free Pack Banner (Synced Web + !pack Twitch) */}
+      {/* Shared Free Pack Banner (First Interactive Element — Synced Web + !pack Twitch) */}
       <TacticalPanel
         className={cn(
           "border-2 transition-colors",
@@ -1180,6 +1129,59 @@ export function PackShopClient({
           </div>
         </TacticalPanelContent>
       </TacticalPanel>
+
+      {/* Legendary Pity Protection Progress Strip */}
+      <div
+        className={cn(
+          "rounded-xl border px-5 py-4",
+          pity.nextPackGuaranteedLegendary
+            ? "border-amber-400/70 bg-gradient-to-r from-amber-500/15 via-crimson-500/10 to-graphite-900 shadow-[0_0_24px_rgba(245,158,11,0.18)]"
+            : pity.bonusLegendaryPct > 0
+              ? "border-crimson-500/45 bg-graphite-900/85"
+              : "border-white/10 bg-graphite-900/70",
+        )}
+      >
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <Crown
+              className={cn(
+                "h-4 w-4 shrink-0",
+                pity.nextPackGuaranteedLegendary ? "text-amber-300" : "text-crimson-400",
+              )}
+            />
+            <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
+              Protección de Mala Suerte (Pity Legendaria)
+            </span>
+            {pity.nextPackGuaranteedLegendary ? (
+              <Badge variant="legendary">¡Siguiente pack = 70% Legendaria!</Badge>
+            ) : pity.bonusLegendaryPct > 0 ? (
+              <Badge variant="crimson">Soft Pity activo (+{pity.bonusLegendaryPct}% Legendaria)</Badge>
+            ) : null}
+          </div>
+          <span className="font-mono text-xs font-bold text-slate-200">
+            {pity.counter} / {pity.hardCap} packs sin Legendaria
+          </span>
+        </div>
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-500",
+              pity.nextPackGuaranteedLegendary
+                ? "bg-gradient-to-r from-amber-400 to-crimson-500"
+                : "bg-gradient-to-r from-crimson-600 to-crimson-400",
+            )}
+            style={{ width: `${Math.min(100, Math.round((pity.counter / pity.hardCap) * 100))}%` }}
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-400">
+          A partir del pack {pity.softStart} sin Legendaria sube +5% tu probabilidad cada pack, y en
+          el pack {pity.hardCap} alcanzas el tope de protección:{" "}
+          <strong>{pity.hardCapLegendaryPct}% de probabilidad de Legendaria</strong>. Tras abrir el
+          pack {pity.hardCap} (salga Legendaria o no), el contador vuelve a 0 y el pack 16 empieza
+          un nuevo ciclo de 1 a {pity.hardCap} (cuenta tanto en web como con{" "}
+          <code className="text-slate-200">!pack</code>).
+        </p>
+      </div>
 
       {/* Pending Free, Bundle & Choice Pack Vouchers */}
       {vouchers.length > 0 ? (

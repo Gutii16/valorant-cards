@@ -249,6 +249,7 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
     .select({
       id: schema.users.id,
       username: schema.users.username,
+      watchTimeMinutes: schema.users.watchTimeMinutes,
       streamStreakDays: schema.users.streamStreakDays,
       lastStreamDay: schema.users.lastStreamDay,
     })
@@ -270,6 +271,23 @@ export async function processWatchTimeRewards(rawBody: unknown): Promise<WatchTi
           updatedAt: new Date(),
         })
         .where(inArray(schema.users.id, userIds));
+
+      // One-time +50 GC reward when reaching 30 minutes of Twitch watch-time (unlocks web packs)
+      for (const u of matchedUsers) {
+        const nextWatchTime = u.watchTimeMinutes + input.minutesDelta;
+        if (u.watchTimeMinutes < 30 && nextWatchTime >= 30) {
+          await db.transaction(async (tx) => {
+            await applyWalletLedgerEntryTx(tx, {
+              userId: u.id,
+              amount: 50,
+              txType: "TWITCH_REWARD",
+              reason: `Desbloqueo de packs en la web (+50 GC · 30 min viendo a @${input.channelLogin})`,
+              referenceType: "TWITCH_WATCH_TIME_UNLOCK",
+              idempotencyKey: `watchtime-unlock-30m:${u.id}`,
+            });
+          });
+        }
+      }
 
       // Update daily stream watch streak (3d -> Basic, 5d -> Gold, 7d -> Diamond)
       const now = new Date();
