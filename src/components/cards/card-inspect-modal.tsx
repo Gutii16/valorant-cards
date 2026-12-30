@@ -113,7 +113,7 @@ export function CardInspectModal({
                         pointerEvents: showBack ? "none" : "auto",
                       }}
                       className={cn(
-                        "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-5 shadow-2xl",
+                        "tactical-card-frame holo-sheen absolute inset-0 flex flex-col justify-between overflow-hidden border-2 bg-gradient-to-b from-[#171923] to-[#0e1017] p-5 shadow-2xl",
                         rarityStyle.borderClass,
                       )}
                     >
@@ -123,11 +123,35 @@ export function CardInspectModal({
                           rarityStyle.glowClass,
                         )}
                       />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute top-2 left-2 z-20 h-3.5 w-3.5 border-t-2 border-l-2",
+                          rarityStyle.cornerBorderClass,
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute top-2 right-2 z-20 h-3.5 w-3.5 border-t-2 border-r-2",
+                          rarityStyle.cornerBorderClass,
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute bottom-2 left-2 z-20 h-3.5 w-3.5 border-b-2 border-l-2",
+                          rarityStyle.cornerBorderClass,
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute right-2 bottom-2 z-20 h-3.5 w-3.5 border-r-2 border-b-2",
+                          rarityStyle.cornerBorderClass,
+                        )}
+                      />
                       <div className="relative z-10 flex items-center justify-between">
                         <span className="font-mono text-[10px] text-slate-400">{card.code}</span>
                         <span className="font-mono text-[10px] text-crimson-300">{card.season}</span>
                       </div>
-                      <div className="relative z-10 my-2.5 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80 p-2.5">
+                      <div className="card-art-grid relative z-10 my-2.5 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/85 p-2.5">
                         <div
                           className="pointer-events-none absolute inset-0 opacity-25"
                           style={{
@@ -155,7 +179,15 @@ export function CardInspectModal({
                         )}
                       </div>
                       <div className="relative z-10 border-t border-white/10 pt-3">
-                        <p className="truncate font-display text-base font-bold uppercase text-white">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-crimson-400">
+                            {card.category.name}
+                          </span>
+                          <span className={cn("shrink-0 font-mono text-[10px] tracking-tighter", rarityStyle.starColorClass)}>
+                            {rarityStyle.stars}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate font-display text-base font-bold uppercase text-white">
                           {card.name}
                         </p>
                       </div>

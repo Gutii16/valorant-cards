@@ -39,42 +39,60 @@ export const RARITY_VISUALS: Record<
     glowClass: string;
     ringClass: string;
     holoClass: string;
+    cornerBorderClass: string;
+    starColorClass: string;
+    stars: string;
   }
 > = {
   COMMON: {
     badgeVariant: "common",
-    borderClass: "border-slate-500/35 hover:border-slate-400/60",
+    borderClass: "border-slate-400/50 hover:border-slate-300/80",
     glowClass: "from-slate-500/15 via-transparent to-transparent",
     ringClass: "border-slate-500/25",
-    holoClass: "",
+    holoClass: "holo-sheen",
+    cornerBorderClass: "border-slate-400/75",
+    starColorClass: "text-slate-400",
+    stars: "★☆☆☆☆",
   },
   UNCOMMON: {
     badgeVariant: "uncommon",
-    borderClass: "border-emerald-500/40 hover:border-emerald-400/75",
+    borderClass: "border-emerald-400/60 hover:border-emerald-300/90",
     glowClass: "from-emerald-500/20 via-transparent to-transparent",
     ringClass: "border-emerald-500/35",
     holoClass: "holo-sheen",
+    cornerBorderClass: "border-emerald-400/80",
+    starColorClass: "text-emerald-400",
+    stars: "★★☆☆☆",
   },
   RARE: {
     badgeVariant: "rare",
-    borderClass: "border-sky-500/45 hover:border-sky-400/85",
+    borderClass: "border-sky-400/65 hover:border-sky-300/95",
     glowClass: "from-sky-500/25 via-transparent to-transparent",
     ringClass: "border-sky-500/40",
     holoClass: "holo-sheen",
+    cornerBorderClass: "border-sky-400/85",
+    starColorClass: "text-sky-400",
+    stars: "★★★☆☆",
   },
   EPIC: {
     badgeVariant: "epic",
-    borderClass: "border-purple-500/55 hover:border-purple-400/90",
+    borderClass: "border-purple-400/75 hover:border-purple-300",
     glowClass: "from-purple-500/28 via-fuchsia-500/10 to-transparent",
     ringClass: "border-purple-400/45",
     holoClass: "holo-sheen",
+    cornerBorderClass: "border-purple-400/90",
+    starColorClass: "text-purple-400",
+    stars: "★★★★☆",
   },
   LEGENDARY: {
     badgeVariant: "legendary",
     borderClass:
-      "border-crimson-500/80 shadow-[0_0_24px_rgba(255,46,76,0.2)] hover:border-crimson-400 hover:shadow-[0_0_32px_rgba(255,46,76,0.38)]",
+      "border-crimson-500/90 shadow-[0_0_24px_rgba(255,46,76,0.24)] hover:border-amber-400 hover:shadow-[0_0_32px_rgba(255,46,76,0.42)]",
     glowClass: "from-crimson-500/35 via-amber-500/10 to-transparent",
     ringClass: "border-crimson-500/60",
     holoClass: "holo-sheen",
+    cornerBorderClass: "border-amber-400/95",
+    starColorClass: "text-amber-300",
+    stars: "★★★★★",
   },
 };

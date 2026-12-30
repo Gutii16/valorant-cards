@@ -43,7 +43,7 @@ export function CollectibleCard({
         whileTap={{ scale: 0.98 }}
         onClick={onSelect}
         className={cn(
-          "card-gpu card-tile-opt touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border border-dashed bg-graphite-950/95 p-3.5 text-left transition-colors cursor-pointer",
+          "card-gpu card-tile-opt tactical-card-frame touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden border border-dashed bg-graphite-950/95 p-3.5 text-left transition-colors cursor-pointer",
           rarityStyle.ringClass,
           "hover:border-white/30",
         )}
@@ -111,12 +111,37 @@ export function CollectibleCard({
       transition={{ type: "spring", stiffness: 340, damping: 26 }}
       onClick={onSelect}
       className={cn(
-        "card-gpu card-tile-opt touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden rounded-xl border bg-graphite-900 p-3.5 text-left shadow-xl transition-colors cursor-pointer",
+        "card-gpu card-tile-opt tactical-card-frame touch-manipulation group relative flex aspect-[3/4.25] w-full flex-col justify-between overflow-hidden border-2 bg-gradient-to-b from-[#171923] to-[#0e1017] p-3.5 text-left shadow-xl transition-colors cursor-pointer",
         rarityStyle.borderClass,
         rarityStyle.holoClass,
       )}
     >
       <div className={cn("pointer-events-none absolute inset-0 bg-gradient-to-b", rarityStyle.glowClass)} />
+      {/* Tactical corner accent brackets */}
+      <span
+        className={cn(
+          "pointer-events-none absolute top-1.5 left-1.5 z-20 h-3 w-3 border-t-2 border-l-2",
+          rarityStyle.cornerBorderClass,
+        )}
+      />
+      <span
+        className={cn(
+          "pointer-events-none absolute top-1.5 right-1.5 z-20 h-3 w-3 border-t-2 border-r-2",
+          rarityStyle.cornerBorderClass,
+        )}
+      />
+      <span
+        className={cn(
+          "pointer-events-none absolute bottom-1.5 left-1.5 z-20 h-3 w-3 border-b-2 border-l-2",
+          rarityStyle.cornerBorderClass,
+        )}
+      />
+      <span
+        className={cn(
+          "pointer-events-none absolute right-1.5 bottom-1.5 z-20 h-3 w-3 border-r-2 border-b-2",
+          rarityStyle.cornerBorderClass,
+        )}
+      />
 
       {/* Top metadata bar */}
       <div className="relative z-10 flex items-center justify-between gap-1.5">
@@ -129,7 +154,7 @@ export function CollectibleCard({
       </div>
 
       {/* Central Visual Artwork Frame */}
-      <div className="relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/80 p-2.5">
+      <div className="card-art-grid relative z-10 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-obsidian/85 p-2.5">
         <div
           className="pointer-events-none absolute inset-0 opacity-25"
           style={{
@@ -189,13 +214,18 @@ export function CollectibleCard({
 
       {/* Bottom identity bar */}
       <div className="relative z-10 border-t border-white/10 pt-2.5">
-        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
+        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
           <span className="truncate text-crimson-400">{card.category.name}</span>
-          <span className="font-mono text-slate-500">{card.season}</span>
+          <span className={cn("shrink-0 font-mono text-[10px] tracking-tighter", rarityStyle.starColorClass)}>
+            {rarityStyle.stars}
+          </span>
         </div>
-        <h3 className="mt-0.5 truncate font-display text-sm font-bold uppercase tracking-wide text-white sm:text-base">
-          {card.name}
-        </h3>
+        <div className="mt-0.5 flex items-baseline justify-between gap-2">
+          <h3 className="truncate font-display text-sm font-bold uppercase tracking-wide text-white sm:text-base">
+            {card.name}
+          </h3>
+          <span className="shrink-0 font-mono text-[9px] text-slate-500">{card.season}</span>
+        </div>
       </div>
     </motion.button>
   );

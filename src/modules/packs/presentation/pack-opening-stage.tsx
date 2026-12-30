@@ -743,7 +743,7 @@ export function PackOpeningStage({
                         transition={{ type: "spring", stiffness: 300, damping: 24 }}
                         title="Pulsa para examinar esta carta en grande"
                         className={cn(
-                          "card-gpu holo-sheen group relative flex aspect-[3/4.3] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border-2 bg-graphite-900 p-3.5 text-left shadow-2xl",
+                          "card-gpu tactical-card-frame holo-sheen group relative flex aspect-[3/4.3] w-full cursor-pointer flex-col justify-between overflow-hidden border-2 bg-gradient-to-b from-[#171923] to-[#0e1017] p-3.5 text-left shadow-2xl",
                           rarityStyle.borderClass,
                         )}
                       >
@@ -751,6 +751,30 @@ export function PackOpeningStage({
                           className={cn(
                             "pointer-events-none absolute inset-0 bg-gradient-to-b",
                             rarityStyle.glowClass,
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute top-1.5 left-1.5 z-20 h-3 w-3 border-t-2 border-l-2",
+                            rarityStyle.cornerBorderClass,
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute top-1.5 right-1.5 z-20 h-3 w-3 border-t-2 border-r-2",
+                            rarityStyle.cornerBorderClass,
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute bottom-1.5 left-1.5 z-20 h-3 w-3 border-b-2 border-l-2",
+                            rarityStyle.cornerBorderClass,
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute right-1.5 bottom-1.5 z-20 h-3 w-3 border-r-2 border-b-2",
+                            rarityStyle.cornerBorderClass,
                           )}
                         />
 
@@ -769,7 +793,7 @@ export function PackOpeningStage({
                           )}
                         </div>
 
-                        <div className="relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-obsidian/80 p-2.5">
+                        <div className="card-art-grid relative z-10 my-2 flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/10 bg-obsidian/85 p-2.5">
                           <div
                             className="pointer-events-none absolute inset-0 opacity-25"
                             style={{
@@ -799,9 +823,14 @@ export function PackOpeningStage({
                         </div>
 
                         <div className="relative z-10 border-t border-white/10 pt-2">
-                          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-crimson-400">
-                            {item.card.categoryName}
-                          </p>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-crimson-400">
+                              {item.card.categoryName}
+                            </p>
+                            <span className={cn("shrink-0 font-mono text-[9px] tracking-tighter", rarityStyle.starColorClass)}>
+                              {rarityStyle.stars}
+                            </span>
+                          </div>
                           <h3 className="truncate font-display text-sm font-bold uppercase text-white">
                             {item.card.name}
                           </h3>
