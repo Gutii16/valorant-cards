@@ -807,3 +807,72 @@ export function playCaughtYouWarningSound(): void {
     // Gracefully ignore if browser blocks audio playback
   }
 }
+
+/**
+ * Plays a crisp tactical recycle + coin-clink sound when recycling duplicate cards.
+ */
+export function playRecycleSound(options?: {
+  volume?: number;
+  ignoreMutePreference?: boolean;
+}): void {
+  if (!options?.ignoreMutePreference && isLegendarySoundMuted()) return;
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const targetVolume =
+      typeof options?.volume === "number" && Number.isFinite(options.volume)
+        ? Math.max(0.05, Math.min(1, options.volume))
+        : 0.16;
+
+    const schedule = () => {
+      const now = ctx.currentTime + 0.01;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(targetVolume, now);
+      master.connect(ctx.destination);
+
+      // 1. Short crisp mechanical swoosh/crunch (filtered noise/saw drop)
+      const swoosh = ctx.createOscillator();
+      const swooshGain = ctx.createGain();
+      swoosh.type = "triangle";
+      swoosh.frequency.setValueAtTime(420, now);
+      swoosh.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+      swooshGain.gain.setValueAtTime(0.001, now);
+      swooshGain.gain.linearRampToValueAtTime(0.32, now + 0.012);
+      swooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      swoosh.connect(swooshGain);
+      swooshGain.connect(master);
+      swoosh.start(now);
+      swoosh.stop(now + 0.11);
+
+      // 2. Bright double coin-clink chime (GutoCredits credited!)
+      const coins: Array<{ freq: number; offset: number; dur: number }> = [
+        { freq: 1174.66, offset: 0.07, dur: 0.16 }, // D6
+        { freq: 1567.98, offset: 0.14, dur: 0.24 }, // G6
+      ];
+      for (const c of coins) {
+        const start = now + c.offset;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(c.freq, start);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(0.36, start + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, start + c.dur);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(start);
+        osc.stop(start + c.dur + 0.02);
+      }
+    };
+
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(schedule).catch(() => undefined);
+    } else {
+      schedule();
+    }
+  } catch {
+    // Gracefully ignore if browser blocks audio playback
+  }
+}
