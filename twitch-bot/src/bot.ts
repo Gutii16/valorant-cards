@@ -344,10 +344,10 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
   const cleanHost = config.apiBaseUrl.replace(/^https?:\/\//, "");
 
   if (event.command === "ayuda") {
-    const modExtra = event.isModOrBroadcaster ? " · !vc regalar · !vc sorteo" : "";
+    const modExtra = event.isModOrBroadcaster ? " · !vc sorteo · !vc regalar" : "";
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 Comandos: !vc pack (o !pack, gratis c/10m) · !vc album · !vc top · !vc entrar / !vc salir (sorteos) · !web / !hub · !cards${modExtra} | Directo = +25 GC/30m · Sub = 1 pack · 5 Subs/500 Bits = 2 packs élite → ${cleanHost}`,
+      `@${event.displayName} 🎴 !vc = Valorant Cards: !pack (gratis c/10m) · !vc album · !vc top · !entrar / !salir (sorteos) · !cards · !web${modExtra} | 30m en directo = +50 GC y desbloqueo web → ${cleanHost}`,
     );
     return;
   }
