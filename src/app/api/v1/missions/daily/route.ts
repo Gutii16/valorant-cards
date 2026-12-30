@@ -9,6 +9,7 @@ import { assertSameOrigin } from "@/lib/security/csrf";
 import { mutationRateLimiter } from "@/lib/security/rate-limit";
 import { requireApiAuth } from "@/modules/auth/application/guards";
 import {
+  ALL_MISSION_CODES,
   ALL_MISSIONS_BONUS_DEF,
   computeDailyMissionsForUser,
   type AllMissionsBonusDto,
@@ -31,15 +32,7 @@ export async function GET(request: NextRequest) {
 }
 
 const claimSchema = z.object({
-  missionCode: z.enum([
-    "OPEN_3_PACKS",
-    "RECYCLE_5_DUPS",
-    "COMPLETE_1_TRADE",
-    "WEEKLY_OPEN_15_PACKS",
-    "WEEKLY_COMPLETE_5_TRADES",
-    "WEEKLY_RECYCLE_25_DUPS",
-    "ALL_MISSIONS_BONUS",
-  ]),
+  missionCode: z.enum([...ALL_MISSION_CODES, "ALL_MISSIONS_BONUS"]),
 });
 
 export async function POST(request: NextRequest) {
