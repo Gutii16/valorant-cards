@@ -193,85 +193,199 @@ export function CardInspectModal({
                       </div>
                     </div>
 
-                    {/* BACK FACE */}
-                    <div
-                      style={{
-                        backfaceVisibility: "hidden",
-                        WebkitBackfaceVisibility: "hidden",
-                        transform: "rotateY(180deg) translateZ(1px)",
-                        pointerEvents: showBack ? "auto" : "none",
-                      }}
-                      className={cn(
-                        "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border-2 p-5 shadow-2xl",
+                    {/* BACK FACE (Mezcla B + C sin marca de agua repetida) */}
+                    {(() => {
+                      const backTheme =
                         card.rarity.code === "LEGENDARY"
-                          ? "border-amber-400/85 bg-gradient-to-br from-[#3d0a18] via-[#210710] to-[#120409] shadow-[0_0_34px_rgba(255,46,76,0.5)]"
+                          ? {
+                              hex: "#fbbf24",
+                              hex2: "#ff2e4c",
+                              glow: "rgba(255,46,76,0.52)",
+                              ring: "rgba(251,191,36,0.92)",
+                              pillBg: "rgba(251,191,36,0.2)",
+                              bg: "linear-gradient(150deg, #3c0a18 0%, #230912 48%, #100409 100%)",
+                            }
                           : card.rarity.code === "EPIC"
-                            ? "border-purple-400/80 bg-gradient-to-br from-[#2d1248] via-[#1a0b2e] to-[#0e061a] shadow-[0_0_26px_rgba(192,132,252,0.38)]"
+                            ? {
+                                hex: "#c084fc",
+                                hex2: "#e879f9",
+                                glow: "rgba(192,132,252,0.48)",
+                                ring: "rgba(192,132,252,0.88)",
+                                pillBg: "rgba(192,132,252,0.18)",
+                                bg: "linear-gradient(150deg, #2d104b 0%, #190a2d 55%, #0c0517 100%)",
+                              }
                             : card.rarity.code === "RARE"
-                              ? "border-sky-400/75 bg-gradient-to-br from-[#0b2542] via-[#0c182e] to-[#070e1c] shadow-[0_0_22px_rgba(56,189,248,0.3)]"
+                              ? {
+                                  hex: "#38bdf8",
+                                  hex2: "#7dd3fc",
+                                  glow: "rgba(56,189,248,0.42)",
+                                  ring: "rgba(56,189,248,0.85)",
+                                  pillBg: "rgba(56,189,248,0.16)",
+                                  bg: "linear-gradient(150deg, #082442 0%, #0a162b 55%, #050b16 100%)",
+                                }
                               : card.rarity.code === "UNCOMMON"
-                                ? "border-emerald-400/70 bg-gradient-to-br from-[#0a2b20] via-[#0a1c17] to-[#06100d] shadow-[0_0_20px_rgba(52,211,153,0.25)]"
-                                : "border-slate-400/60 bg-gradient-to-br from-[#232734] via-[#151822] to-[#0c0e14] shadow-[0_0_20px_rgba(148,163,184,0.2)]",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "pointer-events-none absolute inset-0",
-                          card.rarity.code === "LEGENDARY"
-                            ? "bg-[radial-gradient(circle_at_50%_38%,rgba(255,46,76,0.42),rgba(251,191,36,0.12)_48%,transparent_72%)]"
-                            : card.rarity.code === "EPIC"
-                              ? "bg-[radial-gradient(circle_at_50%_38%,rgba(192,132,252,0.34),transparent_70%)]"
-                              : card.rarity.code === "RARE"
-                                ? "bg-[radial-gradient(circle_at_50%_38%,rgba(56,189,248,0.3),transparent_70%)]"
-                                : card.rarity.code === "UNCOMMON"
-                                  ? "bg-[radial-gradient(circle_at_50%_38%,rgba(52,211,153,0.28),transparent_70%)]"
-                                  : "bg-[radial-gradient(circle_at_50%_38%,rgba(148,163,184,0.22),transparent_70%)]",
-                        )}
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.03)_0px,rgba(255,255,255,0.03)_2px,transparent_2px,transparent_12px)]" />
-                      <div
-                        className={cn(
-                          "pointer-events-none absolute inset-2.5 rounded-lg border",
-                          card.rarity.code === "LEGENDARY"
-                            ? "border-amber-400/35"
-                            : card.rarity.code === "EPIC"
-                              ? "border-purple-400/30"
-                              : card.rarity.code === "RARE"
-                                ? "border-sky-400/25"
-                                : card.rarity.code === "UNCOMMON"
-                                  ? "border-emerald-400/25"
-                                  : "border-slate-400/25",
-                        )}
-                      />
-                      <div className="relative z-10 m-auto flex flex-col items-center gap-3 text-center">
+                                ? {
+                                    hex: "#34d399",
+                                    hex2: "#6ee7b7",
+                                    glow: "rgba(52,211,153,0.38)",
+                                    ring: "rgba(52,211,153,0.8)",
+                                    pillBg: "rgba(52,211,153,0.16)",
+                                    bg: "linear-gradient(150deg, #07291e 0%, #091a15 55%, #050d0a 100%)",
+                                  }
+                                : {
+                                    hex: "#94a3b8",
+                                    hex2: "#cbd5e1",
+                                    glow: "rgba(148,163,184,0.34)",
+                                    ring: "rgba(148,163,184,0.75)",
+                                    pillBg: "rgba(148,163,184,0.16)",
+                                    bg: "linear-gradient(150deg, #1e222e 0%, #12151e 55%, #090b10 100%)",
+                                  };
+
+                      return (
                         <div
-                          className={cn(
-                            "relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black",
-                            card.rarity.code === "LEGENDARY"
-                              ? "border-amber-400/80 shadow-[0_0_30px_rgba(255,46,76,0.65)]"
-                              : card.rarity.code === "EPIC"
-                                ? "border-purple-400/75 shadow-[0_0_26px_rgba(192,132,252,0.5)]"
-                                : card.rarity.code === "RARE"
-                                  ? "border-sky-400/70 shadow-[0_0_24px_rgba(56,189,248,0.45)]"
-                                  : card.rarity.code === "UNCOMMON"
-                                    ? "border-emerald-400/65 shadow-[0_0_22px_rgba(52,211,153,0.4)]"
-                                    : "border-slate-400/60 shadow-[0_0_20px_rgba(148,163,184,0.3)]",
-                          )}
+                          style={{
+                            backfaceVisibility: "hidden",
+                            WebkitBackfaceVisibility: "hidden",
+                            transform: "rotateY(180deg) translateZ(1px)",
+                            pointerEvents: showBack ? "auto" : "none",
+                            background: backTheme.bg,
+                            borderColor: backTheme.ring,
+                            boxShadow: `0 18px 42px -14px ${backTheme.glow}`,
+                          }}
+                          className="tactical-card-frame holo-sheen absolute inset-0 flex flex-col justify-between overflow-hidden border-2 p-4 text-center shadow-2xl"
                         >
-                          <Image
-                            src="/logo.png"
-                            alt="GutaCrew Cards"
-                            width={96}
-                            height={96}
-                            className="h-full w-full scale-105 object-cover"
+                          {/* Carbon lines */}
+                          <div className="card-carbon-lines pointer-events-none absolute inset-0" />
+                          {/* Vertical energy pillar */}
+                          <div
+                            className="pointer-events-none absolute inset-y-0 left-1/2 w-24 -translate-x-1/2 opacity-40"
+                            style={{
+                              background: `linear-gradient(90deg, transparent, ${backTheme.glow}, transparent)`,
+                            }}
                           />
+                          {/* Geometric Sunburst & Diamond SVG */}
+                          <svg
+                            viewBox="0 0 300 420"
+                            className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+                          >
+                            <defs>
+                              <radialGradient
+                                id={`sun-back-${card.id}`}
+                                cx="50%"
+                                cy="48%"
+                                r="55%"
+                              >
+                                <stop offset="0%" stopColor={backTheme.hex} stopOpacity="0.38" />
+                                <stop offset="55%" stopColor={backTheme.hex2} stopOpacity="0.1" />
+                                <stop offset="100%" stopColor={backTheme.hex} stopOpacity="0" />
+                              </radialGradient>
+                            </defs>
+                            <rect width="300" height="420" fill={`url(#sun-back-${card.id})`} />
+                            <g stroke={backTheme.hex} strokeOpacity="0.22" strokeWidth="1">
+                              <line x1="150" y1="200" x2="150" y2="12" />
+                              <line x1="150" y1="200" x2="150" y2="408" />
+                              <line x1="150" y1="200" x2="12" y2="200" />
+                              <line x1="150" y1="200" x2="288" y2="200" />
+                              <line x1="150" y1="200" x2="24" y2="46" />
+                              <line x1="150" y1="200" x2="276" y2="46" />
+                              <line x1="150" y1="200" x2="24" y2="354" />
+                              <line x1="150" y1="200" x2="276" y2="354" />
+                              <polygon
+                                points="150,52 248,200 150,348 52,200"
+                                fill="none"
+                                stroke={backTheme.hex2}
+                                strokeOpacity="0.3"
+                                strokeWidth="1.3"
+                              />
+                            </g>
+                          </svg>
+
+                          {/* Corner accent brackets */}
+                          <span
+                            className="pointer-events-none absolute top-2 left-2 z-20 h-3.5 w-3.5 border-t-2 border-l-2"
+                            style={{ borderColor: backTheme.hex }}
+                          />
+                          <span
+                            className="pointer-events-none absolute top-2 right-2 z-20 h-3.5 w-3.5 border-t-2 border-r-2"
+                            style={{ borderColor: backTheme.hex }}
+                          />
+                          <span
+                            className="pointer-events-none absolute bottom-2 left-2 z-20 h-3.5 w-3.5 border-b-2 border-l-2"
+                            style={{ borderColor: backTheme.hex }}
+                          />
+                          <span
+                            className="pointer-events-none absolute right-2 bottom-2 z-20 h-3.5 w-3.5 border-r-2 border-b-2"
+                            style={{ borderColor: backTheme.hex }}
+                          />
+
+                          {/* Vertical side cyber labels */}
+                          <span
+                            className="card-vertical-label pointer-events-none absolute top-1/2 left-1.5 z-10 -translate-y-1/2 font-mono text-[9px] uppercase tracking-[0.26em] opacity-50"
+                            style={{ color: backTheme.hex }}
+                          >
+                            {"// "}
+                            {card.rarity.name}
+                          </span>
+                          <span
+                            className="card-vertical-label pointer-events-none absolute top-1/2 right-1.5 z-10 -translate-y-1/2 rotate-180 font-mono text-[9px] uppercase tracking-[0.26em] opacity-50"
+                            style={{ color: backTheme.hex }}
+                          >
+                            GUTACREW {"//"} {card.season}
+                          </span>
+
+                          {/* Top micro bar */}
+                          <div className="relative z-10 flex items-center justify-between px-3 pt-0.5 font-mono text-[10px] text-white/70">
+                            <span className="truncate">{card.code}</span>
+                            <span className="shrink-0" style={{ color: backTheme.hex }}>
+                              {rarityStyle.stars}
+                            </span>
+                          </div>
+
+                          {/* Center Circular Double-Ring Medallion */}
+                          <div className="relative z-10 my-auto flex flex-col items-center gap-2.5">
+                            <div
+                              className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 p-1"
+                              style={{
+                                borderColor: backTheme.hex,
+                                boxShadow: `0 0 30px ${backTheme.glow}`,
+                              }}
+                            >
+                              <div className="h-full w-full overflow-hidden rounded-full border border-white/20 bg-black">
+                                <Image
+                                  src="/logo.png"
+                                  alt="GutaCrew Cards"
+                                  width={96}
+                                  height={96}
+                                  className="h-full w-full scale-105 object-cover"
+                                />
+                              </div>
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="font-display text-xs font-black uppercase tracking-[0.22em] text-white/95">
+                                GUTACREW CARDS
+                              </p>
+                              <p className="text-[10px] text-white/60">{entry.collectionName}</p>
+                            </div>
+                          </div>
+
+                          {/* Bottom Rarity Plate */}
+                          <div
+                            className="relative z-10 mx-2 rounded-lg border px-3 py-1.5"
+                            style={{
+                              borderColor: backTheme.ring,
+                              background: `linear-gradient(90deg, ${backTheme.pillBg}, rgba(10,12,18,0.85), ${backTheme.pillBg})`,
+                            }}
+                          >
+                            <div
+                              className="font-mono text-[10px] font-black uppercase tracking-[0.22em]"
+                              style={{ color: backTheme.hex2 }}
+                            >
+                              EDICIÓN {card.rarity.name}
+                            </div>
+                          </div>
                         </div>
-                        <p className="font-display text-xs font-black uppercase tracking-[0.2em] text-white/95">
-                          GUTACREW CARDS
-                        </p>
-                        <p className="text-[11px] text-slate-300">{entry.collectionName}</p>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </div>
                 </button>
               )}
