@@ -92,10 +92,8 @@
 }
 
 .card-art-grid {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.065' stroke-width='1'%3E%3Ccircle cx='100' cy='100' r='74' stroke-dasharray='6 6'/%3E%3Ccircle cx='100' cy='100' r='44'/%3E%3Ccircle cx='100' cy='100' r='4'/%3E%3Cline x1='100' y1='6' x2='100' y2='86'/%3E%3Cline x1='100' y1='114' x2='100' y2='194'/%3E%3Cline x1='6' y1='100' x2='86' y2='100'/%3E%3Cline x1='114' y1='100' x2='194' y2='100'/%3E%3Cline x1='94' y1='38' x2='106' y2='38'/%3E%3Cline x1='94' y1='162' x2='106' y2='162'/%3E%3Cline x1='38' y1='94' x2='38' y2='106'/%3E%3Cline x1='162' y1='94' x2='162' y2='106'/%3E%3C/g%3E%3C/svg%3E");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 88% 88%;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
 
 .card-carbon-lines {

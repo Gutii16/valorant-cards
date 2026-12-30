@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Calendar, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
+import { Calendar, ChevronDown, Copy, Layers, Lock, RotateCw, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,10 +22,12 @@ export function CardInspectModal({
   onClose: () => void;
 }) {
   const [flippedCardId, setFlippedCardId] = React.useState<string | null>(null);
+  const [expandedMetaCardId, setExpandedMetaCardId] = React.useState<string | null>(null);
 
   if (!entry) return null;
 
   const showBack = flippedCardId === entry.card.id;
+  const showMetadata = expandedMetaCardId === entry.card.id;
 
   const isLocked = lockedMode && !entry.discovered;
   const { card } = entry;
@@ -422,7 +424,28 @@ export function CardInspectModal({
                   </p>
                 </div>
               ) : (
-                <p className="text-sm leading-relaxed text-slate-300">{card.description}</p>
+                <div className="relative overflow-hidden rounded-xl border border-white/12 bg-gradient-to-br from-graphite-900/90 via-obsidian/90 to-obsidian p-4">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-crimson-300">
+                      <Sparkles className="h-3 w-3" />
+                      Archivo de Lore · VALORANT
+                    </span>
+                    <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-400">
+                      {card.subcategory ?? card.category.name}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-slate-200">
+                    {typeof card.metadata?.lore === "string" && card.metadata.lore.trim().length > 0
+                      ? card.metadata.lore
+                      : card.description}
+                  </p>
+                  {typeof card.metadata?.quote === "string" &&
+                  card.metadata.quote.trim().length > 0 ? (
+                    <p className="mt-2.5 border-l-2 border-crimson-500/70 pl-3 text-xs italic text-slate-400">
+                      “{card.metadata.quote}”
+                    </p>
+                  ) : null}
+                </div>
               )}
 
               <div className="grid grid-cols-2 gap-3 text-xs">
@@ -493,22 +516,42 @@ export function CardInspectModal({
               </div>
 
               {!isLocked && metadataEntries.length > 0 ? (
-                <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                    <Sparkles className="h-3.5 w-3.5 text-crimson-400" />
-                    Metadatos de la carta
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {metadataEntries.map(([key, value]) => (
-                      <span
-                        key={key}
-                        className="rounded border border-white/10 bg-obsidian/80 px-2.5 py-1 font-mono text-[11px] text-slate-300"
-                      >
-                        <span className="text-slate-500">{key}:</span>{" "}
-                        <span className="text-white">{String(value)}</span>
-                      </span>
-                    ))}
-                  </div>
+                <div className="rounded-lg border border-white/10 bg-obsidian/65">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedMetaCardId((prev) => (prev === entry.card.id ? null : entry.card.id))
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:text-white"
+                  >
+                    <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em]">
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 text-crimson-400 transition-transform duration-200",
+                          showMetadata ? "rotate-180" : "-rotate-90",
+                        )}
+                      />
+                      {showMetadata ? "Ocultar metadatos técnicos" : "Ver metadatos técnicos"}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500">
+                      {metadataEntries.length} {metadataEntries.length === 1 ? "campo" : "campos"}
+                    </span>
+                  </button>
+                  {showMetadata ? (
+                    <div className="border-t border-white/10 px-3.5 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        {metadataEntries.map(([key, value]) => (
+                          <span
+                            key={key}
+                            className="rounded border border-white/10 bg-obsidian/90 px-2.5 py-1 font-mono text-[11px] text-slate-300"
+                          >
+                            <span className="text-slate-500">{key}:</span>{" "}
+                            <span className="text-white">{String(value)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
