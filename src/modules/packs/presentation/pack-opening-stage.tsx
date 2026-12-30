@@ -63,7 +63,14 @@ export function PackOpeningStage({
   onClose: () => void;
   onBalanceUpdated?: (newBalance: number) => void;
 }) {
-  const [stage, setStage] = React.useState<"burst" | "reveal">("burst");
+  const isLegendaryTearPack =
+    opening.pack.code === "LEGENDARY_PACK" || opening.pack.packType === "LEGENDARY_PACK";
+  const [stage, setStage] = React.useState<"tear" | "burst" | "reveal">(
+    isLegendaryTearPack ? "tear" : "burst",
+  );
+  const [tearProgress, setTearProgress] = React.useState(0);
+  const [isTearing, setIsTearing] = React.useState(false);
+  const tearTrackRef = React.useRef<HTMLDivElement | null>(null);
   const [revealedIndices, setRevealedIndices] = React.useState<Set<number>>(() => new Set());
   const [chargingSlots, setChargingSlots] = React.useState<
     Record<number, "RARE" | "EPIC" | "LEGENDARY">
@@ -178,11 +185,30 @@ export function PackOpeningStage({
   }, [opening.items, sortBestFirst]);
 
   React.useEffect(() => {
+    if (stage !== "burst") return;
     const timer = window.setTimeout(() => {
       setStage("reveal");
     }, 950);
     return () => window.clearTimeout(timer);
-  }, [opening.openingId]);
+  }, [opening.openingId, stage]);
+
+  function finishLegendaryTear() {
+    setTearProgress(100);
+    setIsTearing(false);
+    playRareRewardSound();
+    setStage("burst");
+  }
+
+  function updateTearFromClientX(clientX: number) {
+    const track = tearTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    setTearProgress(pct);
+    if (pct >= 85) {
+      finishLegendaryTear();
+    }
+  }
 
   const allRevealed = revealedIndices.size === opening.items.length;
   const newCount = opening.items.filter((i) => i.wasNewDiscovery).length;
@@ -525,8 +551,85 @@ export function PackOpeningStage({
           </div>
         ) : null}
 
-        {/* Stage A: Pack Ignition & Burst */}
-        {stage === "burst" ? (
+        {/* Stage 0: Interactive Foil Tear (Exclusive to Legendary Pack) */}
+        {stage === "tear" ? (
+          <div className="flex min-h-[420px] flex-col items-center justify-center gap-5 py-4 select-none">
+            <div className="text-center">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300">
+                Apertura Exclusiva · {opening.pack.name}
+              </p>
+              <p className="mt-1 text-xs text-slate-300">
+                Arrastra las tijeras <strong className="text-amber-200">✂️</strong> de izquierda a
+                derecha para rasgar el sobre
+              </p>
+            </div>
+
+            <div
+              className="relative h-[340px] w-[236px] transition-transform duration-100"
+              style={{
+                transform: `perspective(900px) rotateY(${(tearProgress / 100) * 10 - 5}deg) rotateZ(${tearProgress * 0.03}deg)`,
+              }}
+            >
+              {/* Ambient crimson/gold aura */}
+              <div className="pointer-events-none absolute -inset-6 rounded-full bg-crimson-500/25 blur-3xl" />
+
+              {/* Real Legendary Pack Artwork */}
+              <div className="relative h-full w-full overflow-hidden rounded-2xl border-2 border-crimson-400/80 bg-obsidian shadow-[0_0_45px_rgba(255,46,76,0.45)]">
+                <Image
+                  src={PACK_ARTWORK_BY_CODE[opening.pack.code] ?? "/packs/legendary-pack.jpg"}
+                  alt={opening.pack.name}
+                  fill
+                  unoptimized
+                  sizes="240px"
+                  className="pointer-events-none object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-obsidian/35" />
+                <div className="pointer-events-none absolute right-0 bottom-3 left-0 text-center">
+                  <span className="rounded-full border border-amber-400/60 bg-obsidian/85 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest text-amber-300">
+                    {opening.pack.name}
+                  </span>
+                </div>
+              </div>
+
+              {/* Interactive Tear Line across top of the foil pack */}
+              <div
+                ref={tearTrackRef}
+                onPointerDown={(e) => {
+                  setIsTearing(true);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  updateTearFromClientX(e.clientX);
+                }}
+                onPointerMove={(e) => {
+                  if (isTearing) updateTearFromClientX(e.clientX);
+                }}
+                onPointerUp={() => {
+                  if (tearProgress < 85) {
+                    setIsTearing(false);
+                    setTearProgress(0);
+                  }
+                }}
+                className="absolute top-[52px] -right-4 -left-4 z-30 flex h-11 cursor-ew-resize items-center touch-none"
+              >
+                <div className="relative h-1.5 w-full rounded-full bg-white/25 backdrop-blur-sm">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-crimson-500 via-amber-400 to-yellow-300 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
+                    style={{ width: `${tearProgress}%` }}
+                  />
+                  <div
+                    className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-amber-300 bg-obsidian text-sm shadow-[0_0_20px_rgba(251,191,36,0.85)]"
+                    style={{ left: `${tearProgress}%` }}
+                  >
+                    ✂️
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Button type="button" variant="ghost" size="sm" onClick={finishLegendaryTear}>
+              Abrir directo →
+            </Button>
+          </div>
+        ) : stage === "burst" ? (
           <div className="flex min-h-[380px] flex-col items-center justify-center gap-6">
             {(() => {
               const packArtwork =

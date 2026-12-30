@@ -15,6 +15,13 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.3] — 2026-12-30 · Apertura Interactiva con Rasgado Exclusiva para el Paquete Legendario
+
+### Añadido
+- **Apertura interactiva «Rasgar el Sobre» (Paquete Legendario)**: al abrir un *Paquete Legendario*, ahora puedes deslizar las tijeras (`✂️`) de izquierda a derecha sobre el sobre 3D con el ratón o el dedo para rasgarlo antes de revelar las cartas (incluye botón *«Abrir directo →»*).
+
+---
+
 ## [1.5.2] — 2026-12-30 · Portada Solo Épicas/Legendarias, Hero Clicable, Podio Oro/Plata/Bronce y Tag Ámbar
 
 ### Mejorado
