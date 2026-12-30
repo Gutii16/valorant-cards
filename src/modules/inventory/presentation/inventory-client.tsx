@@ -290,7 +290,7 @@ export function InventoryClient({
               {recyclingKey === "all-safe"
                 ? "Reciclando..."
                 : recycleSummary.safeCopies > 0
-                  ? `Comunes–Raras (${recycleSummary.safeCopies} → +${recycleSummary.safeCoins} GC)`
+                  ? `Reciclar Comunes–Raras (${recycleSummary.safeCopies} → +${recycleSummary.safeCoins} GC)`
                   : "Sin Comunes–Raras duplicadas"}
             </Button>
 
