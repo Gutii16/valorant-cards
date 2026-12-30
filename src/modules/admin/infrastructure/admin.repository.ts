@@ -99,6 +99,7 @@ export async function getAdminOverviewSnapshot() {
         communityBadge: schema.users.communityBadge,
         level: schema.users.level,
         isBanned: schema.users.isBanned,
+        deletionRequestedAt: schema.users.deletionRequestedAt,
         createdAt: schema.users.createdAt,
         balance: schema.walletAccounts.balance,
         uniqueCards: schema.userStats.uniqueCardsCount,
@@ -206,6 +207,7 @@ export async function getAdminOverviewSnapshot() {
       balance: u.balance ?? 0,
       uniqueCards: u.uniqueCards ?? 0,
       isAdmin: adminUserIds.has(u.id),
+      deletionRequestedAt: u.deletionRequestedAt ? u.deletionRequestedAt.toISOString() : null,
       createdAt: u.createdAt.toISOString(),
     })),
     cards: cardsList.map((c) => ({

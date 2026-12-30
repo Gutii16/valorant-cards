@@ -4,6 +4,10 @@ Historial de versiones de **GUTACREW CARDS** (`https://cards.gutacrew.com`) nume
 
 ---
 
+## [0.1.6] — 2026-12-30 · Papelera de Reciclaje de Perfiles (Decisión Final del Admin)
+- El borrado de perfil por parte del usuario ahora deshabilita la cuenta y la envía a la **papelera de revisión del administrador** conservando intactas todas sus cartas, saldo y logros.
+- En `/admin` se muestra la etiqueta **`🗑️ En papelera`** junto al botón **«Restaurar perfil»** (1 clic) y el botón **«Eliminar»** definitivo, dejando la última palabra exclusivamente al administrador.
+
 ## [0.1.5] — 2026-12-30 · Interfaz de Apertura Ampliada, Etiqueta «REPETIDA» y Botón «Reciclar»
 - Ampliada la interfaz de apertura de sobres (`max-w-7xl`) y añadida la etiqueta **`REPETIDA · xN`** en ámbar para cartas duplicadas.
 - Unificado el botón de reciclaje rápido en `/inventory` a **«Reciclar Comunes–Raras (X → +Y GC)»**.

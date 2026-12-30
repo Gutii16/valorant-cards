@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   lastStreamDay: text("last_stream_day"),
   showcaseCardIds: uuid("showcase_card_ids").array().notNull().default([]),
   isBanned: boolean("is_banned").notNull().default(false),
+  deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

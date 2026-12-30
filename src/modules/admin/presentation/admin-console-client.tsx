@@ -1411,6 +1411,9 @@ export function AdminConsoleClient({
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {u.isAdmin ? <Badge variant="legendary">ADMIN</Badge> : null}
+                                {u.deletionRequestedAt ? (
+                                  <Badge variant="legendary">🗑️ En papelera</Badge>
+                                ) : null}
                                 <Badge variant={u.isBanned ? "crimson" : "uncommon"}>
                                   {u.isBanned ? "Suspendido" : "Activo"}
                                 </Badge>
@@ -1517,6 +1520,24 @@ export function AdminConsoleClient({
                                 >
                                   {u.isBanned ? "Reactivar" : "Suspender"}
                                 </Button>
+
+                                {u.deletionRequestedAt ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="primary"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      runAdminRequest(
+                                        `/api/v1/admin/users/${u.id}/restore`,
+                                        { method: "POST" },
+                                        `Perfil @${u.username} restaurado desde la papelera con todas sus cartas.`,
+                                      )
+                                    }
+                                  >
+                                    Restaurar perfil
+                                  </Button>
+                                ) : null}
 
                                 {!u.isAdmin ? (
                                   confirmDeleteUserId === u.id ? (
