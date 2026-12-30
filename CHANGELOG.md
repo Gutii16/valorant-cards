@@ -15,6 +15,15 @@ Todos los cambios relevantes de **VALORANT COLLECTION | GUTACREW** (`valorantcar
 
 ---
 
+## [1.5.2] — 2026-12-30 · Portada Solo Épicas/Legendarias, Hero Clicable, Podio Oro/Plata/Bronce y Tag Ámbar
+
+### Mejorado
+- **Portada 100% Épicas y Legendarias clicables**: tanto las 2 cartas de la cabecera (Hero) como las 4 de *Cartas Destacadas* muestran exclusivamente cartas `EPIC` y `LEGENDARY` aleatorias en cada recarga y permiten abrir el visor 3D (reverso + Lore).
+- **Podio de Temporada Oro / Plata / Bronce**: diferenciación visual para **#1 👑 LÍDER** (oro), **#2 🥈 PODIO** (plata) y **#3 🥉 PODIO** (bronce).
+- **Etiqueta de versión en el Footer**: restaurado el estilo amarillo/ámbar para el badge dinámico (`v1.5.2`).
+
+---
+
 ## [1.5.0] — 2026-12-30 · Versión Dinámica, Home Interactiva con Cartas Aleatorias, Podio Unificado y Logro Secreto del 100%
 
 ### Añadido

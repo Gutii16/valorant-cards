@@ -51,12 +51,12 @@ async function getRandomFeaturedCards(): Promise<CardCatalogItem[]> {
         and(
           eq(schema.cards.isActive, true),
           isNull(schema.cards.deletedAt),
-          inArray(schema.rarities.code, ["LEGENDARY", "EPIC", "RARE"]),
+          inArray(schema.rarities.code, ["LEGENDARY", "EPIC"]),
           sql`${schema.cards.frontImageUrl} IS NOT NULL AND ${schema.cards.frontImageUrl} != ''`,
         ),
       )
       .orderBy(sql`RANDOM()`)
-      .limit(4);
+      .limit(6);
 
     return rows.map((row) => ({
       id: row.card.id,
@@ -251,7 +251,9 @@ export default async function HomePage() {
     }
   }
   const userCompletionPct = auth ? (auth.stats.albumCompletionBps / 100).toFixed(1) : "0.0";
-  const featuredCards = await getRandomFeaturedCards();
+  const allFeaturedCards = await getRandomFeaturedCards();
+  const heroCards = allFeaturedCards.slice(0, 2);
+  const featuredCards = allFeaturedCards.slice(2, 6);
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
@@ -341,10 +343,16 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 lg:col-span-5">
-            {SHOWCASE_CARDS.slice(0, 2).map((card) => (
-              <TacticalCardPreview key={card.code} {...card} />
-            ))}
+          <div className="lg:col-span-5">
+            {heroCards.length > 0 ? (
+              <HomeFeaturedCardsClient cards={heroCards} columns={2} />
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                {SHOWCASE_CARDS.slice(0, 2).map((card) => (
+                  <TacticalCardPreview key={card.code} {...card} />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -779,23 +787,46 @@ export default async function HomePage() {
             </Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            {community.topCollectors.slice(0, 3).map((entry) => (
-              <Link
-                key={`podium-${entry.userId}`}
-                href={`/profile/${entry.username}`}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-amber-400/35 bg-graphite-900/85 p-5 text-center transition-transform hover:-translate-y-1 hover:border-amber-300"
-              >
-                <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-0.5 font-mono text-xs font-black text-amber-300">
-                  #{entry.rank} {entry.rank === 1 ? "👑 LÍDER" : "PODIO"}
-                </span>
-                <p className="font-display text-lg font-black uppercase text-white">
-                  {entry.displayName}
-                </p>
-                <p className="font-mono text-xs text-slate-300">
-                  {entry.uniqueCardsCount} cartas únicas · {entry.albumCompletionPct}% álbum
-                </p>
-              </Link>
-            ))}
+            {community.topCollectors.slice(0, 3).map((entry) => {
+              const podiumStyle =
+                entry.rank === 1
+                  ? {
+                      card: "border-amber-400/50 bg-gradient-to-b from-amber-500/10 to-graphite-900/90 hover:border-amber-300 shadow-[0_0_24px_rgba(245,158,11,0.14)]",
+                      badge: "border-amber-400/60 bg-amber-500/15 text-amber-300",
+                      label: "#1 👑 LÍDER",
+                    }
+                  : entry.rank === 2
+                    ? {
+                        card: "border-slate-300/45 bg-gradient-to-b from-slate-300/10 to-graphite-900/90 hover:border-slate-200 shadow-[0_0_20px_rgba(203,213,225,0.1)]",
+                        badge: "border-slate-300/55 bg-slate-300/15 text-slate-200",
+                        label: "#2 🥈 PODIO",
+                      }
+                    : {
+                        card: "border-orange-400/45 bg-gradient-to-b from-orange-500/10 to-graphite-900/90 hover:border-orange-300 shadow-[0_0_20px_rgba(251,146,60,0.1)]",
+                        badge: "border-orange-400/55 bg-orange-500/15 text-orange-300",
+                        label: "#3 🥉 PODIO",
+                      };
+
+              return (
+                <Link
+                  key={`podium-${entry.userId}`}
+                  href={`/profile/${entry.username}`}
+                  className={`flex flex-col items-center gap-2 rounded-2xl border p-5 text-center transition-transform hover:-translate-y-1 ${podiumStyle.card}`}
+                >
+                  <span
+                    className={`rounded-full border px-3 py-0.5 font-mono text-xs font-black ${podiumStyle.badge}`}
+                  >
+                    {podiumStyle.label}
+                  </span>
+                  <p className="font-display text-lg font-black uppercase text-white">
+                    {entry.displayName}
+                  </p>
+                  <p className="font-mono text-xs text-slate-300">
+                    {entry.uniqueCardsCount} cartas únicas · {entry.albumCompletionPct}% álbum
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </section>
       ) : null}
