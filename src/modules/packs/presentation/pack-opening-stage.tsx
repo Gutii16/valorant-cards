@@ -64,7 +64,10 @@ export function PackOpeningStage({
   onBalanceUpdated?: (newBalance: number) => void;
 }) {
   const isLegendaryTearPack =
-    opening.pack.code === "LEGENDARY_PACK" || opening.pack.packType === "LEGENDARY_PACK";
+    opening.pack.code === "LEGENDARY_PACK" ||
+    opening.pack.packType === "LEGENDARY_PACK" ||
+    opening.pack.code === "RADIANT_PACK" ||
+    opening.pack.packType === "RADIANT_PACK";
   const [stage, setStage] = React.useState<"tear" | "burst" | "reveal">(
     isLegendaryTearPack ? "tear" : "burst",
   );
