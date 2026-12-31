@@ -175,7 +175,7 @@ async function resolveGiveawayWinner(g: ActiveGiveawayState) {
   const entries = Array.from(g.participants.values());
   const winner = pickRandomParticipant(entries);
   if (!winner) {
-    sendChat(g.channel, `🎲 Sorteo finalizado sin participantes. ¡La próxima vez escribe !vc entrar!`);
+    sendChat(g.channel, `🎲 Sorteo finalizado sin participantes. ¡La próxima vez escribe !entrar (o !vc entrar)!`);
     return;
   }
 
@@ -347,7 +347,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     const modExtra = event.isModOrBroadcaster ? " · !vc sorteo · !vc regalar" : "";
     sendChat(
       event.channel,
-      `@${event.displayName} 🎴 !vc = Valorant Cards: !pack (gratis c/10m) · !vc album · !vc top · !entrar / !salir (sorteos) · !cards · !web${modExtra} | 30m en directo = +50 GC y desbloqueo web → ${cleanHost}`,
+      `@${event.displayName} 🎴 !vc = Valorant Cards: !pack (gratis c/10m) · !vc album · !vc top · !entrar / !salir (o !vc entrar) · !cards · !web${modExtra} → ${cleanHost}`,
     );
     return;
   }
@@ -558,9 +558,9 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
       if (remSec <= 1) return;
       sendChat(
         giveaway.channel,
-        `🎲 Sorteo activo (${giveaway.quantity}x ${giveaway.packLabel}): ${giveaway.participants.size} participantes · quedan ${remSec}s · Escribe !vc entrar para participar (o !vc salir).`,
+        `🎲 Sorteo activo (${giveaway.quantity}x ${giveaway.packLabel}): ${giveaway.participants.size} participantes · quedan ${remSec}s · Escribe !entrar (o !vc entrar) para participar.`,
       );
-    }, 10_000);
+    }, 20_000);
 
     giveaway.endTimer = setTimeout(() => {
       if (activeGiveaway === giveaway) {
@@ -574,7 +574,7 @@ async function handleActionEvent(event: BotActionEvent): Promise<void> {
     const qtyText = parsed.quantity === 1 ? "1x" : `${parsed.quantity}x`;
     sendChat(
       event.channel,
-      `🎲 ¡SORTEO ABIERTO (${parsed.durationSeconds}s)! Premio: ${qtyText} ${parsed.packLabel} · Escribe !vc entrar en el chat para participar (gratis) 🎁`,
+      `🎲 ¡SORTEO ABIERTO (${parsed.durationSeconds}s)! Premio: ${qtyText} ${parsed.packLabel} · Escribe !entrar (o !vc entrar) en el chat para participar (gratis) 🎁`,
     );
     return;
   }
