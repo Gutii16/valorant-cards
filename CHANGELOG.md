@@ -4,6 +4,9 @@ Historial de versiones de **GUTACREW CARDS** (`https://cards.gutacrew.com`) nume
 
 ---
 
+## [0.1.7] — 2026-12-31 · Muro de Pioneros en el Ranking (Tributo a ivooonnne)
+- Añadida una placa conmemorativa dorada «Muro de Pioneros · Memoria GutaCrew» al final de `/leaderboard` en honor a `ivooonnne` con enlace directo a `https://www.twitch.tv/ivooonnne`.
+
 ## [0.1.6] — 2026-12-30 · Papelera de Reciclaje de Perfiles (Decisión Final del Admin)
 - El borrado de perfil por parte del usuario ahora deshabilita la cuenta y la envía a la **papelera de revisión del administrador** conservando intactas todas sus cartas, saldo y logros.
 - En `/admin` se muestra la etiqueta **`🗑️ En papelera`** junto al botón **«Restaurar perfil»** (1 clic) y el botón **«Eliminar»** definitivo, dejando la última palabra exclusivamente al administrador.
