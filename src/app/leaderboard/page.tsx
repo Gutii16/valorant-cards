@@ -353,38 +353,24 @@ export default async function LeaderboardPage({
         </div>
       )}
 
-      {/* Muro de Pioneros — Tributo a ivooonnne */}
-      <TacticalPanel className="relative overflow-hidden border-amber-400/40 bg-gradient-to-r from-amber-950/35 via-graphite-900/95 to-purple-950/30 shadow-[0_0_32px_rgba(245,158,11,0.12)]">
-        <div className="pointer-events-none absolute -top-20 -right-20 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
-        <TacticalPanelContent className="relative z-10 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
-              <Crown className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-amber-300">
-                Muro de Pioneros · Memoria GutaCrew
-              </p>
-              <h2 className="mt-1 font-display text-xl font-black uppercase tracking-wide text-white">
-                En honor a ivooonnne
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-300">
-                «Aquí nació una leyenda que ayudó a dar vida a este álbum… y se esfumó con el
-                viento. Gracias por formar parte del origen de GutaCrew Cards.»
-              </p>
-            </div>
-          </div>
-
-          <a
-            href="https://www.twitch.tv/ivooonnne"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-purple-400/50 bg-purple-500/15 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-purple-200 transition-all hover:border-purple-300 hover:bg-purple-500/25 hover:text-white"
-          >
-            twitch.tv/ivooonnne →
-          </a>
-        </TacticalPanelContent>
-      </TacticalPanel>
+      {/* Discreet minimalist tribute at the very bottom of /leaderboard */}
+      <div className="mt-4 flex flex-col items-center justify-center gap-1.5 border-t border-white/5 pt-6 text-center text-xs text-slate-500">
+        <p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
+          <Crown className="h-3 w-3 text-amber-400/50" />
+          <span>
+            En memoria de{" "}
+            <a
+              href="https://www.twitch.tv/ivooonnne"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 underline decoration-white/15 underline-offset-4 transition-colors hover:text-amber-300"
+            >
+              ivooonnne
+            </a>{" "}
+            — aquí nació una leyenda y se esfumó con el viento.
+          </span>
+        </p>
+      </div>
     </div>
   );
 }
